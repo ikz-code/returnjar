@@ -111,4 +111,10 @@ One order can contain multiple tracked items. An import can yield multiple candi
 
 ## Start here when picking up work
 
+The dependency-free UI model is in `frontend/`. Open `frontend/index.html`
+directly in a browser to review the dashboard states and interactions. It uses
+sample data and does not require a backend or separate repository. The real
+React/TypeScript implementation should remain under `frontend/` and be packaged
+into the Spring Boot application as described above.
+
 Read `SYSTEM_DESIGN.md` for rationale and edge cases. Use `openapi.yaml` and the Spring Flyway migrations as the source of truth when the design notes differ from the code. Existing checks are `scripts/test-schema.sql` and `scripts/test-email-api.py`. Prioritize the shortest path from adding a return to knowing the next action and completing it before the deadline.

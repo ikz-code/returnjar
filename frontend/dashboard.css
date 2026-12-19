@@ -1,0 +1,79 @@
+:root {
+  --ink: #172820;
+  --muted: #68766f;
+  --green: #20513c;
+  --green-soft: #e8f0ea;
+  --cream: #f4f5f0;
+  --white: #ffffff;
+  --line: #dde4de;
+  --amber: #b85c20;
+  --amber-soft: #fff0e6;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font: 15px/1.45 Inter, "Avenir Next", system-ui, sans-serif;
+}
+
+.app-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+.sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 28px; padding: 28px 20px; border-right: 1px solid var(--line); background: var(--white); }
+.brand { color: var(--green); font-size: 22px; font-weight: 800; letter-spacing: -0.04em; text-decoration: none; }
+.sidebar nav { display: grid; gap: 6px; }
+.nav-link { padding: 10px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; }
+.nav-link.active { background: var(--green-soft); color: var(--green); font-weight: 750; }
+.account-button { margin-top: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--white); color: var(--muted); padding: 10px; text-align: left; }
+
+main { width: min(980px, calc(100% - 48px)); margin: 0 auto; padding: 36px 0 64px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.eyebrow { margin: 0 0 4px; color: var(--green); font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { margin-bottom: 0; font: 700 38px/1 Georgia, serif; letter-spacing: -0.04em; }
+h2 { margin-bottom: 0; }
+.primary-button { border: 0; border-radius: 8px; background: var(--green); color: var(--white); padding: 11px 14px; font-weight: 750; cursor: pointer; }
+
+.summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 28px 0 20px; }
+.summary-card { display: flex; align-items: center; justify-content: space-between; min-height: 82px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.summary-card span { color: var(--muted); }
+.summary-card strong { font: 700 30px/1 Georgia, serif; }
+
+.toolbar { display: flex; gap: 12px; margin-bottom: 12px; }
+.toolbar label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 700; }
+select, input { border: 1px solid var(--line); border-radius: 8px; background: var(--white); color: var(--ink); padding: 9px 10px; }
+
+.return-list { display: grid; gap: 10px; }
+.return-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 18px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 12px; background: var(--white); }
+.return-card.urgent { border-left-color: var(--amber); }
+.return-card.completed { border-left-color: #83968d; }
+.return-meta { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-bottom: 5px; }
+.return-meta strong { font-size: 17px; }
+.badge { border-radius: 999px; background: var(--green-soft); color: var(--green); padding: 3px 8px; font-size: 11px; font-weight: 800; }
+.badge.high-value { background: var(--amber-soft); color: var(--amber); }
+.return-details { color: var(--muted); }
+.deadline { min-width: 132px; text-align: right; }
+.deadline strong { display: block; }
+.deadline span { color: var(--muted); font-size: 12px; }
+
+dialog { width: min(440px, calc(100% - 32px)); border: 0; border-radius: 14px; box-shadow: 0 24px 80px rgba(23, 40, 32, 0.22); }
+dialog::backdrop { background: rgba(23, 40, 32, 0.38); }
+form { display: grid; gap: 14px; }
+form label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.dialog-heading { display: flex; justify-content: space-between; }
+.icon-button { align-self: start; border: 0; background: transparent; color: var(--muted); font-size: 24px; cursor: pointer; }
+
+@media (max-width: 760px) {
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 14px 16px; }
+  .sidebar nav { display: flex; margin-left: auto; }
+  .nav-link { padding: 8px; }
+  .account-button { display: none; }
+  main { width: calc(100% - 32px); padding-top: 24px; }
+  .summary-grid { grid-template-columns: 1fr; }
+  .summary-card { min-height: 64px; }
+  .toolbar { align-items: end; }
+  .return-card { grid-template-columns: 1fr; }
+  .deadline { text-align: left; }
+}
