@@ -1,1 +1,69 @@
 # returnjar
+
+ReturnJar is a U.S. returns-tracking service. The existing landing page remains
+at the repository root; the Java REST API lives in `backend/`.
+
+## Backend
+
+The backend uses Java 21, Spring Boot, PostgreSQL, and Flyway. Flyway applies
+versioned migrations automatically when the application starts. The initial
+migration establishes the migration baseline without creating business tables;
+those will be added when their requirements are defined.
+
+### Run locally
+
+Prerequisites: Java 21, Maven 3.9+, and a PostgreSQL database.
+
+1. Create a PostgreSQL database named `returnjar` and a database user with
+   permission to connect and create the Flyway schema history table.
+2. Copy `.env.example` to `.env` and set the database URL, username, and
+   password for your local database. `.env` is ignored by Git.
+3. Export the values and start the API:
+
+   ```sh
+   set -a
+   . ./.env
+   set +a
+   cd backend
+   mvn spring-boot:run
+   ```
+
+Run the automated tests with `mvn test` from `backend/`. Tests do not require a
+running PostgreSQL instance.
+
+### Run in Docker
+
+Build the image from the repository root:
+
+```sh
+docker build -t returnjar-backend ./backend
+```
+
+Run it with environment variables for a PostgreSQL instance reachable from the
+container. For a database running on the host, set
+`SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/returnjar`
+where `host.docker.internal` is available; on Linux, configure the Docker host
+gateway or use a container network. Then run:
+
+```sh
+docker run --rm --env-file .env -p 8080:8080 returnjar-backend
+```
+
+The application listens on port `8080` by default (`PORT` can override it).
+Container logs are written to standard output and can be collected by the
+container runtime.
+For deployment, run the container on compatible backend compute with
+PostgreSQL hosted separately; Cloudflare can provide the public DNS and
+supported edge services.
+
+### Health APIs
+
+| Method | Path | Behavior |
+|---|---|---|
+| `GET` | `/api/health` | Returns `200` and `{"status":"UP"}` when the application is running. |
+| `GET` | `/api/health/db` | Queries PostgreSQL; returns `200` and `{"status":"UP"}` when reachable, or `503` and `{"status":"DOWN"}` otherwise. |
+
+Database configuration is supplied through `SPRING_DATASOURCE_URL`,
+`SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`. No production
+credentials are stored in the repository. The landing page is independent of
+the backend and is not modified by backend builds or deployment.
