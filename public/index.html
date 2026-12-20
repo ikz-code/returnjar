@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Preview ReturnJar as a guest. Explore sample orders and return deadlines.">
   <meta name="theme-color" content="#f5f7f2">
   <title>ReturnJar — Guest demo</title>
@@ -20,7 +20,7 @@
     .note{margin-top:22px;padding:13px 14px;background:#edf1eb;border-radius:13px;color:#536158;font-size:12px}
     dialog{width:min(100% - 28px,430px);border:1px solid var(--line);border-radius:18px;padding:0;box-shadow:0 20px 70px #18251e30}dialog::backdrop{background:#14201866}.modal{padding:20px}.modal h2{margin:0 0 5px}.modal p{color:var(--muted);font-size:13px}.modal-actions{display:flex;gap:8px;margin-top:16px}.modal-actions>*{flex:1}.detail-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
     label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px}
-    @media(max-width:650px){.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.toolbar #add{grid-column:1/-1}}@media(max-width:430px){.shell{width:min(100% - 24px,760px);padding-top:16px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:22px}.toolbar{grid-template-columns:1fr 1fr}.toolbar select{max-width:none}.order{padding:12px;gap:10px}.product-icon{width:42px;height:42px}.order-title{font-size:14px}.order-meta{font-size:11px}}
+    dialog{max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}.field,.button{min-height:44px} .order{min-height:72px} @media(max-width:650px){.shell{padding-bottom:calc(28px + env(safe-area-inset-bottom))}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.toolbar #add{grid-column:1/-1}.toolbar select{max-width:none}.button{min-height:46px}.field{min-height:46px}.modal{padding:18px}}@media(max-width:430px){.shell{width:min(100% - 24px,760px);padding-top:16px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:22px}.stat span{font-size:11px}.toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.toolbar select{font-size:13px;padding:10px 8px}.order{padding:12px;gap:10px}.product-icon{width:42px;height:42px}.order-title{font-size:14px}.order-meta{font-size:11px}.order-side{max-width:112px}.status{font-size:10px;padding:4px 6px}.detail-row{gap:12px;font-size:13px}.detail-row strong{text-align:right;overflow-wrap:anywhere}}@media(max-width:350px){.guest{font-size:10px;padding:5px 8px}.brand{font-size:19px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}.toolbar{grid-template-columns:1fr}.toolbar input,.toolbar #add{grid-column:auto}.order{gap:8px}.order-side{max-width:100px}.order-meta{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
   </style>
 </head>
 <body>
