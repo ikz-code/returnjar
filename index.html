@@ -10,10 +10,10 @@
     :root{color-scheme:light;--ink:#18251e;--muted:#68756d;--line:#e5eae3;--paper:#fff;--wash:#f5f7f2;--green:#24563d;--green-soft:#e8f1e9;--amber:#fff3dd;--amber-ink:#8a5712;--red:#fce9e6;--red-ink:#a33d30}
     *{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     button,input,select{font:inherit}button{cursor:pointer}.shell{width:min(100% - 32px,760px);margin:auto;padding:22px 0 48px}
-    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}.brand{font-size:21px;font-weight:800;letter-spacing:-.7px}.guest{font-size:12px;color:var(--green);background:var(--green-soft);padding:6px 10px;border-radius:99px;font-weight:700}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}.brand{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;letter-spacing:-.7px}.brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--green);color:#fff}.brand-mark svg{width:22px;height:22px;display:block}.guest{font-size:12px;color:var(--green);background:var(--green-soft);padding:6px 10px;border-radius:99px;font-weight:700}
     h1{font-size:clamp(28px,7vw,38px);line-height:1.12;letter-spacing:-1.3px;margin:0 0 7px}.sub{margin:0;color:var(--muted)}.intro{margin-bottom:22px}
     .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 25px}.stat,.panel,.order{background:var(--paper);border:1px solid var(--line);border-radius:16px}.stat{padding:14px}.stat strong{display:block;font-size:25px;letter-spacing:-.7px}.stat span{font-size:12px;color:var(--muted)}
-    .toolbar{display:flex;gap:9px;margin:0 0 13px}.toolbar input{min-width:0;flex:1}.field{width:100%;border:1px solid var(--line);background:white;border-radius:11px;padding:11px 12px;color:var(--ink)}.button{border:0;border-radius:11px;padding:11px 14px;background:var(--green);color:#fff;font-weight:700}.button.secondary{background:#edf1eb;color:var(--ink);border:1px solid var(--line)}
+    .toolbar{display:flex;gap:9px;margin:0 0 13px}.toolbar input{min-width:0;flex:1}.toolbar select{max-width:160px}.field{width:100%;border:1px solid var(--line);background:white;border-radius:11px;padding:11px 12px;color:var(--ink)}.button{border:0;border-radius:11px;padding:11px 14px;background:var(--green);color:#fff;font-weight:700}.button.secondary{background:#edf1eb;color:var(--ink);border:1px solid var(--line)}
     .section-head{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px}.section-head h2{font-size:18px;margin:0;letter-spacing:-.4px}.sample{font-size:11px;color:var(--muted)}
     #orders{display:grid;gap:10px}.order{padding:14px;display:flex;align-items:center;gap:13px}.product-icon{width:48px;height:48px;flex:none;border-radius:13px;background:var(--wash);display:grid;place-items:center;font-size:23px}.order-main{min-width:0;flex:1}.order-title{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.order-meta{font-size:12px;color:var(--muted)}.order-side{text-align:right;flex:none}.price{font-weight:750}.status{display:inline-block;margin-top:4px;padding:4px 8px;border-radius:99px;font-size:11px;font-weight:700}.soon{background:var(--amber);color:var(--amber-ink)}.open{background:var(--green-soft);color:var(--green)}.expired{background:var(--red);color:var(--red-ink)}
     .empty{padding:26px;text-align:center;color:var(--muted);background:white;border:1px dashed var(--line);border-radius:14px}
@@ -25,7 +25,7 @@
 </head>
 <body>
   <main class="shell">
-    <header><div class="brand">returnjar</div><span class="guest">GUEST DEMO</span></header>
+    <header><div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 7.5h12v9H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 7.5V5.8A1.8 1.8 0 0 1 10.8 4h2.4A1.8 1.8 0 0 1 15 5.8v1.7M9 12h6m-3-2v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>returnjar</div><span class="guest">GUEST DEMO</span></header>
     <section class="intro"><h1>Your orders, in one place.</h1><p class="sub">See what you bought and when your return window closes.</p></section>
     <section class="stats" aria-label="Order summary">
       <div class="stat"><strong id="total">6</strong><span>Sample orders</span></div>
@@ -33,14 +33,14 @@
       <div class="stat"><strong id="urgent">2</strong><span>Due in 7 days</span></div>
     </section>
     <div class="section-head"><h2>Recent orders</h2><span class="sample">DEMO DATA</span></div>
-    <div class="toolbar"><input id="search" class="field" type="search" placeholder="Search products or stores" aria-label="Search orders"><select id="filter" class="field" aria-label="Filter orders" style="max-width:145px"><option value="all">All orders</option><option value="open">Return open</option><option value="expired">Window ended</option></select><button class="button" id="add">＋ Add order</button></div>
+    <div class="toolbar"><input id="search" class="field" type="search" placeholder="Search products or stores" aria-label="Search orders"><select id="platform-filter" class="field" aria-label="Filter by platform"><option value="all">All platforms</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Nike</option><option>Apple</option><option>Other</option></select><select id="filter" class="field" aria-label="Filter orders" style="max-width:145px"><option value="all">All orders</option><option value="open">Return open</option><option value="expired">Window ended</option></select><button class="button" id="add">＋ Add order</button></div>
     <section id="orders" aria-live="polite"></section>
     <p class="note">You’re browsing as a guest. These are example orders only; no account, email access, Java service or database is connected. Your manually added demo orders stay in this browser.</p>
   </main>
   <dialog id="details"><div class="modal"><h2 id="detail-title">Order details</h2><p id="detail-store"></p><div id="detail-rows"></div><div class="modal-actions"><button class="button secondary" id="close-details">Close</button></div></div></dialog>
   <dialog id="add-dialog"><form class="modal" id="add-form"><h2>Add a demo order</h2><p>Enter an order to try the tracker. This is saved only in this browser.</p>
     <label for="product">Product</label><input class="field" id="product" required maxlength="70" placeholder="e.g. Running shoes">
-    <label for="store">Store</label><input class="field" id="store" required maxlength="50" placeholder="e.g. Example Store">
+    <label for="store">Shopping platform</label><select class="field" id="store" required><option value="">Choose a platform</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Nike</option><option>Apple</option><option>Other</option></select>
     <label for="amount">Price ($)</label><input class="field" id="amount" required type="number" min="0" step=".01" placeholder="89.00">
     <label for="purchased">Purchase date</label><input class="field" id="purchased" required type="date">
     <div class="modal-actions"><button type="button" class="button secondary" id="cancel-add">Cancel</button><button class="button" type="submit">Save order</button></div>
@@ -49,12 +49,12 @@
     const today = new Date(); today.setHours(0,0,0,0);
     const dateOffset = days => { const d=new Date(today); d.setDate(d.getDate()+days); return d.toISOString().slice(0,10); };
     const seed = [
-      {id:1,product:"Running shoes",store:"Nike",price:89,purchased:dateOffset(-18),days:12,icon:"👟"},
-      {id:2,product:"Wireless earbuds",store:"Apple",price:199,purchased:dateOffset(-9),days:21,icon:"🎧"},
-      {id:3,product:"Denim jacket",store:"Everyday Co.",price:65,purchased:dateOffset(-27),days:3,icon:"🧥"},
-      {id:4,product:"Coffee maker",store:"Home Market",price:119,purchased:dateOffset(-42),days:-12,icon:"☕"},
-      {id:5,product:"Backpack",store:"Outdoor Supply",price:74,purchased:dateOffset(-5),days:25,icon:"🎒"},
-      {id:6,product:"Desk lamp",store:"Bright Living",price:42,purchased:dateOffset(-31),days: -1,icon:"💡"}
+      {id:1,product:"Air Max running shoes",store:"Nike",platform:"Nike",orderId:"NK-48291",price:89.99,purchased:dateOffset(-18),days:12,icon:"👟"},
+      {id:2,product:"AirPods Pro",store:"Apple",platform:"Apple",orderId:"AP-19384",price:199,purchased:dateOffset(-9),days:21,icon:"🎧"},
+      {id:3,product:"Classic denim jacket",store:"Target",platform:"Target",orderId:"TG-73105",price:65.5,purchased:dateOffset(-27),days:3,icon:"🧥"},
+      {id:4,product:"12-cup coffee maker",store:"Walmart",platform:"Walmart",orderId:"WM-52017",price:119,purchased:dateOffset(-42),days:-12,icon:"☕"},
+      {id:5,product:"Everyday carry backpack",store:"Amazon",platform:"Amazon",orderId:"AM-90642",price:74.95,purchased:dateOffset(-5),days:25,icon:"🎒"},
+      {id:6,product:"Adjustable desk lamp",store:"Best Buy",platform:"Best Buy",orderId:"BB-31478",price:42.99,purchased:dateOffset(-31),days:-1,icon:"💡"}
     ];
     let orders = [...seed];
     try { const saved=JSON.parse(localStorage.getItem("returnjar-demo-orders")||"null"); if(Array.isArray(saved)) orders=saved; } catch {}
@@ -62,8 +62,8 @@
     const dateText = s => new Date(s+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
     const statusFor = o => o.days<0?{text:"Window ended",cls:"expired"}:o.days<=7?{text:o.days===0?"Due today":o.days+" days left",cls:"soon"}:{text:"Return window open",cls:"open"};
     function render(){
-      const q=document.querySelector("#search").value.trim().toLowerCase(), f=document.querySelector("#filter").value;
-      const shown=orders.filter(o=>(o.product+" "+o.store).toLowerCase().includes(q)&&(f==="all"||(f==="open"?o.days>=0:o.days<0)));
+      const q=document.querySelector("#search").value.trim().toLowerCase(), f=document.querySelector("#filter").value, p=document.querySelector("#platform-filter").value;
+      const shown=orders.filter(o=>(o.product+" "+o.store+" "+(o.orderId||"")).toLowerCase().includes(q)&&(p==="all"?(true):(o.platform||o.store)===p)&&(f==="all"||(f==="open"?o.days>=0:o.days<0)));
       document.querySelector("#total").textContent=orders.length;
       document.querySelector("#pending").textContent=orders.filter(o=>o.days>=0).length;
       document.querySelector("#urgent").textContent=orders.filter(o=>o.days>=0&&o.days<=7).length;
@@ -84,16 +84,16 @@
     }
     function showDetails(o){
       const s=statusFor(o);document.querySelector("#detail-title").textContent=o.product;document.querySelector("#detail-store").textContent=o.store;
-      const rows=[["Purchase date",dateText(o.purchased)],["Order total",money(o.price)],["Return status",s.text],["Return deadline",o.days<0?"Example deadline passed":dateText(dateOffset(o.days))]];
+      const rows=[["Platform",o.platform||o.store],["Order number",o.orderId||"DEMO-"+String(o.id).slice(-5)],["Purchase date",dateText(o.purchased)],["Order total",money(o.price)],["Return status",s.text],["Return deadline",dateText(dateOffset(o.days))]];
       const root=document.querySelector("#detail-rows");root.replaceChildren();rows.forEach(([k,v])=>{const row=document.createElement("div");row.className="detail-row";const a=document.createElement("span"),b=document.createElement("strong");a.textContent=k;b.textContent=v;row.append(a,b);root.append(row);});document.querySelector("#details").showModal();
     }
-    document.querySelector("#search").addEventListener("input",render);document.querySelector("#filter").addEventListener("change",render);
+    document.querySelector("#search").addEventListener("input",render);document.querySelector("#filter").addEventListener("change",render);document.querySelector("#platform-filter").addEventListener("change",render);
     document.querySelector("#close-details").addEventListener("click",()=>document.querySelector("#details").close());
     document.querySelector("#add").addEventListener("click",()=>document.querySelector("#add-dialog").showModal());
     document.querySelector("#cancel-add").addEventListener("click",()=>document.querySelector("#add-dialog").close());
     document.querySelector("#add-form").addEventListener("submit",e=>{
       e.preventDefault();const purchased=document.querySelector("#purchased").value, days=Math.max(0,30-Math.floor((today-new Date(purchased+"T00:00:00"))/86400000));
-      orders.unshift({id:Date.now(),product:document.querySelector("#product").value.trim(),store:document.querySelector("#store").value.trim(),price:Number(document.querySelector("#amount").value),purchased,days,icon:"📦"});
+      const platform=document.querySelector("#store").value;orders.unshift({id:Date.now(),product:document.querySelector("#product").value.trim(),store:platform,platform,orderId:"DEMO-"+String(Date.now()).slice(-6),price:Number(document.querySelector("#amount").value),purchased,days,icon:"📦"});
       try{localStorage.setItem("returnjar-demo-orders",JSON.stringify(orders));}catch{} e.target.reset();document.querySelector("#add-dialog").close();render();
     });
     render();
