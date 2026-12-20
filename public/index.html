@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Preview ReturnJar as a guest. Explore sample orders and return deadlines.">
+  <meta name="description" content="ReturnJar is coming soon. Explore this demo with sample orders to see how return tracking will work.">
   <meta name="theme-color" content="#f5f7f2">
-  <title>ReturnJar — Guest demo</title>
+  <title>ReturnJar — Coming soon</title>
   <style>
     :root{color-scheme:light;--ink:#18251e;--muted:#68756d;--line:#e5eae3;--paper:#fff;--wash:#f5f7f2;--green:#24563d;--green-soft:#e8f1e9;--amber:#fff3dd;--amber-ink:#8a5712;--red:#fce9e6;--red-ink:#a33d30}
     *{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     button,input,select{font:inherit}button{cursor:pointer}.shell{width:min(100% - 32px,760px);margin:auto;padding:22px 0 48px}
     header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}.brand{font-size:21px;font-weight:800;letter-spacing:-.7px}.guest{font-size:12px;color:var(--green);background:var(--green-soft);padding:6px 10px;border-radius:99px;font-weight:700}
-    h1{font-size:clamp(28px,7vw,38px);line-height:1.12;letter-spacing:-1.3px;margin:0 0 7px}.sub{margin:0;color:var(--muted)}.intro{margin-bottom:22px}
+    h1{font-size:clamp(28px,7vw,38px);line-height:1.12;letter-spacing:-1.3px;margin:0 0 7px}.sub{margin:0;color:var(--muted)}.intro{margin-bottom:22px}.coming{display:inline-flex;align-items:center;gap:7px;margin:0 0 12px;padding:6px 10px;border-radius:99px;background:#fff3dd;color:#80520e;font-size:12px;font-weight:800;letter-spacing:.2px}.intro h1{max-width:560px}.intro .sub{max-width:570px;font-size:16px}.demo-explain{margin:14px 0 0;color:var(--muted);font-size:13px}
     .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 25px}.stat,.panel,.order{background:var(--paper);border:1px solid var(--line);border-radius:16px}.stat{padding:14px}.stat strong{display:block;font-size:25px;letter-spacing:-.7px}.stat span{font-size:12px;color:var(--muted)}
     .toolbar{display:flex;gap:9px;margin:0 0 13px}.toolbar input{min-width:0;flex:1}.field{width:100%;border:1px solid var(--line);background:white;border-radius:11px;padding:11px 12px;color:var(--ink)}.button{border:0;border-radius:11px;padding:11px 14px;background:var(--green);color:#fff;font-weight:700}.button.secondary{background:#edf1eb;color:var(--ink);border:1px solid var(--line)}
     .section-head{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px}.section-head h2{font-size:18px;margin:0;letter-spacing:-.4px}.sample{font-size:11px;color:var(--muted)}
@@ -26,16 +26,16 @@
 <body>
   <main class="shell">
     <header><div class="brand">returnjar</div><span class="guest">GUEST DEMO</span></header>
-    <section class="intro"><h1>Your orders, in one place.</h1><p class="sub">See what you bought and when your return window closes.</p></section>
+    <section class="intro"><span class="coming">RETURNJAR IS COMING SOON</span><h1>Never lose track of a return again.</h1><p class="sub">ReturnJar is being built to help you keep your purchases and return deadlines together in one simple place.</p><p class="demo-explain">You’re viewing a preview, not a live account. Explore the sample orders below to see how it could work.</p></section>
     <section class="stats" aria-label="Order summary">
       <div class="stat"><strong id="total">6</strong><span>Sample orders</span></div>
       <div class="stat"><strong id="pending">3</strong><span>Return windows open</span></div>
       <div class="stat"><strong id="urgent">2</strong><span>Due in 7 days</span></div>
     </section>
-    <div class="section-head"><h2>Recent orders</h2><span class="sample">DEMO DATA</span></div>
+    <div class="section-head"><h2>Example orders</h2><span class="sample">SAMPLE DATA ONLY</span></div>
     <div class="toolbar"><input id="search" class="field" type="search" placeholder="Search products or stores" aria-label="Search orders"><select id="filter" class="field" aria-label="Filter orders" style="max-width:145px"><option value="all">All orders</option><option value="open">Return open</option><option value="expired">Window ended</option></select><button class="button" id="add">＋ Add order</button></div>
     <section id="orders" aria-live="polite"></section>
-    <p class="note">You’re browsing as a guest. These are example orders only; no account, email access, Java service or database is connected. Your manually added demo orders stay in this browser.</p>
+    <p class="note">DEMO PREVIEW: Every order shown here is fictional sample data. This page is not connected to a real account, inbox, store, backend service or database. Adding an order only saves it in this browser. ReturnJar is not available yet — sign-up and real order tracking are coming soon.</p>
   </main>
   <dialog id="details"><div class="modal"><h2 id="detail-title">Order details</h2><p id="detail-store"></p><div id="detail-rows"></div><div class="modal-actions"><button class="button secondary" id="close-details">Close</button></div></div></dialog>
   <dialog id="add-dialog"><form class="modal" id="add-form"><h2>Add a demo order</h2><p>Enter an order to try the tracker. This is saved only in this browser.</p>
