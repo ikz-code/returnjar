@@ -1,0 +1,135 @@
+name: ReturnJar Pages Operations
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Operation to perform on the production site
+        required: true
+        type: choice
+        options:
+          - deploy
+          - pause
+          - resume
+          - rollback
+      deployment_id:
+        description: Required only for rollback (Cloudflare Pages deployment UUID)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: returnjar-cloudflare-pages-operations
+  cancel-in-progress: false
+
+jobs:
+  operate:
+    name: Run Cloudflare Pages operation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate configuration and request
+        env:
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          ACTION: ${{ inputs.action }}
+          DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+        run: |
+          test -n "$ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret."; exit 1; }
+          test -n "$API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN secret."; exit 1; }
+          test -n "$PROJECT_NAME" || { echo "::error::Missing CLOUDFLARE_PAGES_PROJECT variable."; exit 1; }
+          if ! [[ "$PROJECT_NAME" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::error::CLOUDFLARE_PAGES_PROJECT must be a valid Pages project slug."
+            exit 1
+          fi
+          if [[ "$ACTION" == "rollback" ]] && ! [[ "$DEPLOYMENT_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+            echo "::error::Rollback requires a valid Cloudflare deployment UUID."
+            exit 1
+          fi
+
+      - name: Deploy latest production branch
+        if: inputs.action == 'deploy'
+        env:
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+        run: |
+          curl --fail --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/pages/projects/$PROJECT_NAME/deployments" \
+            --output response.json
+          jq -e '.success == true and .result.id != null' response.json >/dev/null || {
+            echo "::error::Cloudflare did not accept the deployment request."
+            jq -r '.errors[]?.message // empty' response.json
+            exit 1
+          }
+          echo "Deployment queued: $(jq -r '.result.id' response.json)"
+          echo "Deployment URL: $(jq -r '.result.url // "not yet assigned"' response.json)"
+
+      - name: Pause or resume automatic production deployments
+        if: inputs.action == 'pause' || inputs.action == 'resume'
+        env:
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          ENABLED: ${{ inputs.action == 'resume' }}
+        run: |
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/pages/projects/$PROJECT_NAME" \
+            --output project.json
+          jq -e '.success == true and .result.source.config != null' project.json >/dev/null || {
+            echo "::error::Unable to read Cloudflare Pages project settings."
+            jq -r '.errors[]?.message // empty' project.json
+            exit 1
+          }
+
+          payload="$(jq -c --argjson enabled "$ENABLED" '
+            {
+              source: {
+                type: .result.source.type,
+                config: (.result.source.config + {
+                  production_deployments_enabled: $enabled
+                })
+              }
+            }
+          ' project.json)"
+
+          curl --fail --silent --show-error \
+            --request PATCH \
+            --header "Authorization: Bearer $API_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data "$payload" \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/pages/projects/$PROJECT_NAME" \
+            --output response.json
+          jq -e --argjson expected "$ENABLED" '.success == true and .result.source.config.production_deployments_enabled == $expected' response.json >/dev/null || {
+            echo "::error::Cloudflare did not confirm the requested setting."
+            jq -r '.errors[]?.message // empty' response.json
+            exit 1
+          }
+          echo "Automatic production deployments enabled: $ENABLED"
+
+      - name: Roll back production to selected deployment
+        if: inputs.action == 'rollback'
+        env:
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+        run: |
+          curl --fail --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/pages/projects/$PROJECT_NAME/deployments/$DEPLOYMENT_ID/rollback" \
+            --output response.json
+          jq -e '.success == true and .result.id != null' response.json >/dev/null || {
+            echo "::error::Cloudflare rollback failed. Confirm the deployment is a successful production deployment."
+            jq -r '.errors[]?.message // empty' response.json
+            exit 1
+          }
+          echo "Production rolled back to deployment: $(jq -r '.result.id' response.json)"
+          echo "Deployment URL: $(jq -r '.result.url // "not available"' response.json)"
