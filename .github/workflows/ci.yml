@@ -28,9 +28,9 @@ jobs:
           from html.parser import HTMLParser
           from pathlib import Path
 
-          html_file = Path("index.html")
+          html_file = Path("public/index.html")
           if not html_file.is_file():
-              raise SystemExit("index.html is missing")
+              raise SystemExit("public/index.html is missing")
 
           source = html_file.read_text(encoding="utf-8")
           if not source.lstrip().lower().startswith("<!doctype html>"):
