@@ -1,0 +1,58 @@
+const { test, expect } = require("@playwright/test");
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+});
+
+test("shows the guest demo and four sample retailers", async ({ page }) => {
+  await expect(page.getByRole("heading", { name: "Get your money back." })).toBeVisible();
+  await expect(page.locator(".return-card")).toHaveCount(4);
+  for (const retailer of ["Amazon", "Walmart", "eBay", "Target"]) {
+    await expect(page.locator(".return-card").filter({ hasText: retailer }).first()).toBeVisible();
+  }
+  await expect(page.getByText("SAMPLE DATA")).toBeVisible();
+});
+
+test("filters the return list by platform", async ({ page }) => {
+  await page.locator("#retailer-filter").selectOption("Amazon");
+  await expect(page.locator(".return-card")).toHaveCount(1);
+  await expect(page.locator(".return-card").first()).toContainText("Wireless headphones");
+});
+
+test("adds a return from the quick-entry dialog", async ({ page }) => {
+  await page.getByRole("button", { name: /add a return/i }).click();
+  await page.locator("#return-retailer").selectOption("Target");
+  await page.locator('#return-form input[name="item"]').fill("Desk lamp");
+  await page.locator('#return-form input[name="value"]').fill("25.50");
+  await page.getByRole("button", { name: "Add to demo" }).click();
+
+  await expect(page.locator(".return-card")).toHaveCount(5);
+  await expect(page.locator(".return-card").first()).toContainText("Desk lamp");
+  await expect(page.locator("#to-return-count")).toHaveText("3");
+});
+
+test("moves a return from to-return to refund-pending", async ({ page }) => {
+  const amazon = page.locator(".return-card").filter({ hasText: "Wireless headphones" });
+  await amazon.getByRole("button", { name: "Mark as sent" }).click();
+  await expect(amazon.locator(".badge.pending")).toHaveText("Refund pending");
+  await expect(page.locator("#pending-count")).toHaveText("2");
+});
+
+test("labels the email preview as sample data", async ({ page }) => {
+  await page.getByRole("button", { name: "Preview email import" }).click();
+  const dialog = page.getByRole("dialog", { name: "Email import preview" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Sample email only. No inbox is connected");
+  await expect(dialog).toContainText("Wireless headphones");
+});
+
+test("keeps the mobile layout within the viewport", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Mobile viewport check");
+  await expect(page.getByRole("heading", { name: "Get your money back." })).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
+  await expect(page.getByRole("button", { name: /add a return/i })).toBeVisible();
+});
