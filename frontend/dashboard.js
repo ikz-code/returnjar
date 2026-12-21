@@ -279,43 +279,24 @@ function populateRetailers() {
   filter.value = returns.some((item) => item.retailer === selectedRetailer) ? selectedRetailer : "all";
 }
 
-function setupRetailerSelect(selectSelector, customFieldSelector, selectedRetailer = "") {
+function setupRetailerSelect(selectSelector, selectedRetailer = "") {
   const select = element(selectSelector);
-  const customField = element(customFieldSelector);
-  const customInput = customField.querySelector("input");
   [...popularRetailers].sort((a, b) => a.localeCompare(b)).forEach((retailer) => {
     select.add(new Option(retailer, retailer));
   });
-  select.add(new Option("Other", "Other"));
-  select.value = selectedRetailer;
-
-  const updateCustomField = () => {
-    const isCustom = select.value === "Other";
-    customField.hidden = !isCustom;
-    customInput.required = isCustom;
-  };
-  select.addEventListener("change", updateCustomField);
-  select.form.addEventListener("reset", () => requestAnimationFrame(updateCustomField));
-  updateCustomField();
-
-  return { select, customInput, updateCustomField };
+  if (selectedRetailer) select.value = selectedRetailer;
+  return select;
 }
 
-function setRetailerValue(control, retailer) {
-  if (popularRetailers.includes(retailer)) {
-    control.select.value = retailer;
-    control.customInput.value = "";
-  } else {
-    control.select.value = "Other";
-    control.customInput.value = retailer;
+function setRetailerValue(select, retailer) {
+  if (![...select.options].some((option) => option.value === retailer)) {
+    select.add(new Option(retailer, retailer));
   }
-  control.updateCustomField();
+  select.value = retailer;
 }
 
 function retailerFromForm(data) {
-  return data.get("retailer") === "Other"
-    ? data.get("customRetailer").trim()
-    : data.get("retailer");
+  return data.get("retailer");
 }
 
 function addReturn(data) {
@@ -343,8 +324,8 @@ element("#add-return").addEventListener("click", () => {
   element("#add-dialog").showModal();
 });
 element("#close-dialog").addEventListener("click", () => element("#add-dialog").close());
-const returnRetailer = setupRetailerSelect("#return-retailer", "#return-custom-retailer-field");
-const emailRetailer = setupRetailerSelect("#email-retailer", "#email-custom-retailer-field", "Patagonia");
+const returnRetailer = setupRetailerSelect("#return-retailer");
+setupRetailerSelect("#email-retailer", "Patagonia");
 element("#return-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
