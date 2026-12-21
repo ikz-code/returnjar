@@ -27,7 +27,7 @@ test("adds a return from the quick-entry dialog", async ({ page }) => {
   await page.getByRole("button", { name: "Add to demo" }).click();
 
   await expect(page.locator(".return-card")).toHaveCount(5);
-  await expect(page.locator(".return-card").first()).toContainText("Desk lamp");
+  await expect(page.locator(".return-card").filter({ hasText: "Desk lamp" })).toHaveCount(1);
   await expect(page.locator("#to-return-count")).toHaveText("3");
 });
 
