@@ -96,3 +96,6 @@ main{width:min(100% - 36px,760px);padding:32px 0 48px}
  .toolbar{gap:6px}
  .toolbar label{font-size:11px}
 }
+
+/* Clear, compact preview notice */
+.demo-notice{display:flex;align-items:center;justify-content:center;gap:9px;min-height:36px;padding:7px 16px;background:#edf3ed;border-bottom:1px solid #dce7dc;color:#31513e;font-size:12px;text-align:center}.demo-notice-label{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;background:#d9e8da;color:#20513c;font-size:10px;font-weight:800;letter-spacing:.07em}@media(max-width:480px){.demo-notice{font-size:11px;gap:7px;padding:7px 10px}}
