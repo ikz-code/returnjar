@@ -21,6 +21,7 @@ test("filters the return list by platform", async ({ page }) => {
 
 test("adds a return from the quick-entry dialog", async ({ page }) => {
   await page.getByRole("button", { name: /add a return/i }).click();
+  await page.getByRole("tab", { name: "Enter manually" }).click();
   await page.locator("#return-retailer").selectOption("Target");
   await page.locator('#return-form input[name="item"]').fill("Desk lamp");
   await page.locator('#return-form input[name="value"]').fill("25.50");
