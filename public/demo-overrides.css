@@ -21,3 +21,78 @@ main{width:min(100% - 32px,768px);padding:clamp(26px,5vw,50px) 0 56px}.topbar h1
 @media(max-width:360px){.header-inner{width:calc(100% - 20px)}main{width:calc(100% - 24px)}.brand{width:124px}.account-actions .primary-button{padding:0 8px}.timeline{gap:4px}.milestone{font-size:.63rem}.milestone strong{font-size:.67rem}}
 /* Keep the guest demo header control visible, as expected by the existing browser test. */
 .sign-out{display:inline-flex}
+
+/* Minimal demo pass: keep the return list as the visual focus. */
+body{background:#f7f8f5;color:#172820}
+.site-header{height:64px}
+.header-inner{width:min(100% - 36px,760px)}
+.brand{width:148px;height:48px}
+.brand-logo{max-height:44px}
+.account-actions{gap:10px}
+.sign-out{display:none}
+.account-actions .primary-button{min-height:40px;padding:0 15px;font-size:13px}
+main{width:min(100% - 36px,760px);padding:32px 0 48px}
+.topbar h1{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:clamp(30px,5vw,40px);font-weight:650;letter-spacing:-.04em;line-height:1.12;margin:0 0 7px}
+.intro-copy{display:none}
+.due-soon{margin:8px 0 0;font-size:13px;font-weight:550;color:#536259}
+.quick-links{gap:18px;margin-top:12px}
+.quick-links a{font-size:12px;font-weight:600;text-decoration:none;color:#536259}
+.topbar-actions{margin-top:14px}
+.topbar-actions .secondary-button{min-height:38px;padding:0 13px;font-size:13px}
+.status-tabs{margin:22px 0 14px;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #e1e6df;border-radius:10px;background:#fff;overflow:hidden}
+.status-tabs .summary-card{min-height:58px;padding:9px 12px;gap:3px;flex-direction:column;align-items:flex-start;border:0;border-radius:0;background:transparent}
+.status-tabs .summary-card+.summary-card{border-left:1px solid #edf0eb}
+.status-tabs .summary-card.active{background:#edf3ed;color:#20513c;border:0}
+.status-tabs .summary-card span{font-size:12px;font-weight:550;color:inherit}
+.status-tabs .summary-card strong{font-size:17px;font-weight:650}
+.list-label{display:none}
+.toolbar{margin:0 0 10px;padding:0;border:0;background:transparent;gap:8px 16px}
+.toolbar label{gap:6px;font-size:12px}
+.toolbar select{min-height:34px;padding:4px 22px 4px 6px;border:0;border-bottom:1px solid #dce3da;border-radius:0;background:transparent;font-size:13px}
+.return-list{gap:8px}
+.return-card{padding:14px;border:1px solid #e4e8e2;border-radius:10px;box-shadow:none}
+.return-main{gap:12px}
+.product-thumbnail{width:48px;height:48px;border-radius:8px}
+.timeline{margin-top:10px;padding:8px 0 0;background:transparent;border-top:1px solid #edf0eb;border-radius:0}
+.milestone{font-size:11px}
+.milestone strong{font-size:11px}
+.info-section,.policy-section{margin-top:28px;padding-top:18px}
+.info-intro h2{font-size:24px}
+.info-intro p:not(.eyebrow){font-size:13px;line-height:1.55}
+.info-benefits,.policy-grid{gap:10px}
+.info-benefits article,.policy-card{padding:12px;border:1px solid #e4e8e2;border-radius:9px;background:#fff}
+.info-benefits h3,.policy-card h3{font-size:14px}
+.info-benefits p,.policy-card p{font-size:12px;line-height:1.5}
+.policy-reminder{padding:14px;border-radius:9px;background:#fff;border:1px solid #e4e8e2}
+#add-dialog,#email-dialog{border:1px solid #e4e8e2;border-radius:14px;box-shadow:0 18px 60px #1728201a}
+@media(max-width:700px){
+ .site-header{height:60px}
+ .header-inner{width:calc(100% - 28px)}
+ .brand{width:132px;height:42px}
+ main{width:calc(100% - 28px);padding:25px 0 38px}
+ .topbar h1{font-size:32px}
+ .quick-links{gap:14px}
+ .topbar-actions{margin-top:12px}
+ .topbar-actions button{width:auto;min-height:36px}
+ .status-tabs{margin:18px 0 12px}
+ .status-tabs .summary-card{min-height:54px;padding:8px}
+ .status-tabs .summary-card span{font-size:11px}
+ .status-tabs .summary-card strong{font-size:16px}
+ .toolbar{display:flex;gap:8px 14px;padding:0}
+ .toolbar label{display:flex;gap:5px;min-width:0}
+ .toolbar select{max-width:130px;min-width:0}
+ .return-card{padding:12px}
+ .return-main{flex-direction:row;align-items:center;gap:10px}
+ .next-action{max-width:48%;width:auto}
+ .timeline{gap:6px}
+ .milestone{font-size:10px}
+ .milestone strong{font-size:10px}
+ .info-benefits,.policy-grid{grid-template-columns:1fr}
+}
+@media(max-width:360px){
+ .quick-links{gap:10px}
+ .quick-links a{font-size:11px}
+ .status-tabs .summary-card{padding:7px 5px}
+ .toolbar{gap:6px}
+ .toolbar label{font-size:11px}
+}
