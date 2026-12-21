@@ -1,0 +1,76 @@
+name: ReturnJar quality checks
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: returnjar-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Static quality gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request code safely
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check public/dashboard.js
+          node --check frontend/dashboard.js
+
+      - name: Check mirrored frontend files
+        run: |
+          cmp public/index.html frontend/index.html
+          cmp public/dashboard.css frontend/dashboard.css
+          cmp public/dashboard.js frontend/dashboard.js
+
+      - name: Check local asset references and brand assets
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const files = ['public/index.html', 'frontend/index.html'];
+          for (const htmlFile of files) {
+            const html = fs.readFileSync(htmlFile, 'utf8');
+            const refs = [...html.matchAll(/(?:src|href)=["']([^"'#]+)["']/g)]
+              .map(match => match[1])
+              .filter(ref => !/^(https?:|data:|mailto:|tel:|\/\/)/i.test(ref));
+            for (const ref of refs) {
+              const target = path.resolve(path.dirname(htmlFile), ref.split('?')[0]);
+              if (!fs.existsSync(target)) throw new Error(`${htmlFile}: missing local asset ${ref}`);
+            }
+            for (const required of ['./dashboard.css', './dashboard.js', './returnjar-logo.svg', './returnjar-icon.svg']) {
+              if (!html.includes(required)) throw new Error(`${htmlFile}: missing required reference ${required}`);
+            }
+          }
+          for (const file of ['public/favicon.svg','public/returnjar-icon.svg','frontend/favicon.svg','frontend/returnjar-icon.svg']) {
+            if (!fs.existsSync(file) || !fs.readFileSync(file, 'utf8').includes('<svg')) throw new Error(`Missing or invalid SVG asset: ${file}`);
+          }
+          if (fs.readFileSync('public/favicon.svg','utf8') !== fs.readFileSync('public/returnjar-icon.svg','utf8')) throw new Error('public favicon and icon must match');
+          if (fs.readFileSync('frontend/favicon.svg','utf8') !== fs.readFileSync('frontend/returnjar-icon.svg','utf8')) throw new Error('frontend favicon and icon must match');
+          console.log('Local asset references and brand icon checks passed.');
+          NODE
+
+      - name: Validate SVG XML
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          for folder in ('public', 'frontend'):
+              for name in ('favicon.svg', 'returnjar-icon.svg', 'returnjar-logo.svg'):
+                  file = Path(folder) / name
+                  ET.parse(file)
+                  print(f'Valid SVG: {file}')
+          PY
