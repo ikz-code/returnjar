@@ -14,7 +14,6 @@ function getToday() {
 }
 
 const popularRetailers = [
-  "Abercrombie & Fitch",
   "Academy Sports + Outdoors",
   "Adidas",
   "Amazon",
@@ -49,6 +48,7 @@ const popularRetailers = [
   "Nike",
   "Nordstrom",
   "Old Navy",
+  "Patagonia",
   "Petco",
   "PetSmart",
   "REI",
@@ -263,7 +263,7 @@ function render() {
   const list = element("#returns");
   list.replaceChildren();
   if (visible.length === 0) {
-    list.append(createText("p", "empty-state", "No returns for this retailer yet. Add one to try the demo."));
+    list.append(createText("p", "empty-state", "No returns for this platform yet. Add one to try the demo."));
     return;
   }
   visible.forEach((item) => list.append(createReturnCard(item)));
@@ -272,29 +272,57 @@ function render() {
 function populateRetailers() {
   const filter = element("#retailer-filter");
   const selectedRetailer = filter.value;
-  filter.replaceChildren(new Option("All retailers", "all"));
+  filter.replaceChildren(new Option("All platforms", "all"));
   [...new Set(returns.map((item) => item.retailer))]
     .sort((a, b) => a.localeCompare(b))
     .forEach((retailer) => filter.add(new Option(retailer, retailer)));
   filter.value = returns.some((item) => item.retailer === selectedRetailer) ? selectedRetailer : "all";
 }
 
-function renderPopularRetailers() {
-  const list = element("#popular-retailers");
-  list.replaceChildren();
+function setupRetailerSelect(selectSelector, customFieldSelector, selectedRetailer = "") {
+  const select = element(selectSelector);
+  const customField = element(customFieldSelector);
+  const customInput = customField.querySelector("input");
   [...popularRetailers].sort((a, b) => a.localeCompare(b)).forEach((retailer) => {
-    const button = createText("button", "retailer-chip", retailer);
-    button.type = "button";
-    button.dataset.retailer = retailer;
-    list.append(button);
+    select.add(new Option(retailer, retailer));
   });
+  select.add(new Option("Other", "Other"));
+  select.value = selectedRetailer;
+
+  const updateCustomField = () => {
+    const isCustom = select.value === "Other";
+    customField.hidden = !isCustom;
+    customInput.required = isCustom;
+  };
+  select.addEventListener("change", updateCustomField);
+  select.form.addEventListener("reset", () => requestAnimationFrame(updateCustomField));
+  updateCustomField();
+
+  return { select, customInput, updateCustomField };
+}
+
+function setRetailerValue(control, retailer) {
+  if (popularRetailers.includes(retailer)) {
+    control.select.value = retailer;
+    control.customInput.value = "";
+  } else {
+    control.select.value = "Other";
+    control.customInput.value = retailer;
+  }
+  control.updateCustomField();
+}
+
+function retailerFromForm(data) {
+  return data.get("retailer") === "Other"
+    ? data.get("customRetailer").trim()
+    : data.get("retailer");
 }
 
 function addReturn(data) {
   const value = data.get("value").trim();
   returns.unshift({
     id: Date.now(),
-    retailer: data.get("retailer").trim(),
+    retailer: retailerFromForm(data),
     item: data.get("item").trim(),
     orderReference: "",
     status: "TO_RETURN",
@@ -315,15 +343,8 @@ element("#add-return").addEventListener("click", () => {
   element("#add-dialog").showModal();
 });
 element("#close-dialog").addEventListener("click", () => element("#add-dialog").close());
-element("#popular-retailers").addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-retailer]");
-  if (!button) return;
-  editingId = null;
-  element("#add-title").textContent = "Add a return";
-  element("#return-form").reset();
-  element("#return-form").elements.retailer.value = button.dataset.retailer;
-  element("#add-dialog").showModal();
-});
+const returnRetailer = setupRetailerSelect("#return-retailer", "#return-custom-retailer-field");
+const emailRetailer = setupRetailerSelect("#email-retailer", "#email-custom-retailer-field", "Patagonia");
 element("#return-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -332,7 +353,7 @@ element("#return-form").addEventListener("submit", (event) => {
     addReturn(data);
   } else {
     const item = returns.find((entry) => entry.id === editingId);
-    item.retailer = data.get("retailer").trim();
+    item.retailer = retailerFromForm(data);
     item.item = data.get("item").trim();
     item.deadline = data.get("deadline") || "";
     const value = data.get("value").trim();
@@ -354,7 +375,7 @@ element("#returns").addEventListener("click", (event) => {
   if (button.dataset.action === "edit") {
     editingId = item.id;
     const form = element("#return-form");
-    form.elements.retailer.value = item.retailer;
+    setRetailerValue(returnRetailer, item.retailer);
     form.elements.namedItem("item").value = item.item;
     form.elements.deadline.value = item.deadline;
     form.elements.value.value = item.value || "";
@@ -390,5 +411,4 @@ element("#email-form").addEventListener("submit", (event) => {
 });
 
 populateRetailers();
-renderPopularRetailers();
 render();
