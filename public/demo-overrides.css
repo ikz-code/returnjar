@@ -24,3 +24,84 @@ main{padding-top:54px}
  .topbar h1{font-size:42px}
  .topbar-actions{margin-top:28px}
 }
+
+/* Returnjar UI source: apply its paper, forest, and compact shell to the guest demo. */
+:root{
+  --ink:#172820;
+  --muted:#536259;
+  --green:#20513c;
+  --green-soft:#e8f0e8;
+  --line:#dce3da;
+  --surface:#fff;
+  --canvas:#f4f5f0;
+  --amber:#83421f;
+  --amber-soft:#faeddf;
+}
+body{background:var(--canvas);font-family:"Avenir Next",system-ui,sans-serif}
+.site-header{height:70px;background:var(--surface);border-bottom:1px solid var(--line)}
+.header-inner{width:min(100% - 32px,768px);gap:12px}
+.brand{width:164px;height:48px}
+.brand-logo{max-width:100%;max-height:46px;object-fit:contain;object-position:left center}
+.account-actions{gap:8px}
+.sign-out{display:none}
+main{width:min(100% - 32px,768px);padding:clamp(26px,5vw,50px) 0 56px}
+.topbar h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.1rem,6vw,3.6rem);line-height:1.06;font-weight:500;letter-spacing:-.055em}
+.intro-copy{max-width:700px;color:var(--muted);font-size:.9rem;line-height:1.5}
+.due-soon{color:var(--green);font-size:.875rem;font-weight:650}
+.quick-links{gap:8px;margin-top:10px}
+.quick-links a{min-height:44px;display:inline-flex;align-items:center;padding:6px 8px;margin-left:-8px;font-size:.8125rem}
+.topbar-actions{margin-top:18px}
+.topbar-actions .secondary-button{min-height:44px;border-color:var(--line);border-radius:8px;background:#fff;color:var(--green)}
+.status-tabs{margin:24px 0 18px;border-bottom:1px solid var(--line)}
+.status-tabs .summary-card{min-height:64px;padding:10px 12px}
+.status-tabs .summary-card span{font-size:.84rem}
+.status-tabs .summary-card strong{font-size:1rem;font-weight:750}
+.sample-label{display:inline-flex;align-items:center;min-height:24px;padding:3px 8px;border-radius:5px;background:var(--green-soft);color:var(--green);font-size:.68rem;font-weight:750;letter-spacing:.06em}
+.list-label{display:flex;justify-content:flex-end;margin:0 0 8px}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.toolbar label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.8rem}
+.toolbar select{min-width:0;max-width:180px;min-height:38px;padding:5px 28px 5px 8px;border:1px solid transparent;background:#fff;color:var(--ink);font-size:.875rem}
+.return-list{display:grid;gap:10px;border:0}
+.return-card{margin:0;padding:15px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.return-main{align-items:center;gap:14px}
+.product-thumbnail{width:54px;height:54px;border-radius:10px}
+.next-action{max-width:220px}
+.timeline{margin-top:13px;padding:10px 11px;border:0;border-radius:8px;background:#f7f8f4}
+.milestone{font-size:.75rem}
+.milestone strong{font-size:.78rem}
+.info-section,.policy-section{margin-top:42px;padding-top:26px}
+.info-intro h2{font-family:Georgia,"Times New Roman",serif;font-weight:500}
+@media(max-width:700px){
+ .site-header{height:66px}
+ .header-inner{width:calc(100% - 28px)}
+ .brand{width:138px;height:44px}
+ .account-actions .primary-button{min-height:42px;padding:0 11px;font-size:.78rem}
+ main{width:calc(100% - 28px);padding:28px 0 42px}
+ .topbar h1{font-size:clamp(2.35rem,10vw,2.8rem)}
+ .topbar-actions{width:100%;margin-top:14px}
+ .topbar-actions button{width:100%}
+ .status-tabs{margin:22px 0 16px}
+ .status-tabs .summary-card{min-height:64px;padding:8px 7px}
+ .status-tabs .summary-card span{font-size:.72rem;line-height:1.2}
+ .status-tabs .summary-card strong{font-size:.95rem}
+ .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+ .toolbar label{display:grid;gap:4px;min-width:0}
+ .toolbar label span{font-size:.72rem}
+ .toolbar select{width:100%;max-width:none;min-width:0}
+ .return-card{padding:14px 11px}
+ .return-main{align-items:stretch;gap:10px}
+ .next-action{max-width:none;width:100%;align-items:flex-start;text-align:left}
+ .timeline{gap:7px;padding:9px}
+ .milestone{font-size:.68rem}
+ .milestone strong{font-size:.72rem;overflow-wrap:anywhere}
+ .info-benefits,.policy-grid{grid-template-columns:1fr}
+}
+@media(max-width:360px){
+ .header-inner{width:calc(100% - 20px)}
+ main{width:calc(100% - 24px)}
+ .brand{width:124px}
+ .account-actions .primary-button{padding:0 8px}
+ .timeline{gap:4px}
+ .milestone{font-size:.63rem}
+ .milestone strong{font-size:.67rem}
+}
