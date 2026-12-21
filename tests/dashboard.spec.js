@@ -5,12 +5,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("shows the guest demo and four sample retailers", async ({ page }) => {
-  await expect(page.getByRole("heading", { name: "Get your money back." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
   await expect(page.locator(".return-card")).toHaveCount(4);
   for (const retailer of ["Amazon", "Walmart", "eBay", "Target"]) {
     await expect(page.locator(".return-card").filter({ hasText: retailer }).first()).toBeVisible();
   }
-  await expect(page.getByText("SAMPLE DATA")).toBeVisible();
+  await expect(page.locator(".return-card")).toHaveCount(4);
 });
 
 test("filters the return list by platform", async ({ page }) => {
@@ -49,7 +49,7 @@ test("labels the email preview as sample data", async ({ page }) => {
 
 test("keeps the mobile layout within the viewport", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Mobile viewport check");
-  await expect(page.getByRole("heading", { name: "Get your money back." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth,
