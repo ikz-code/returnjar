@@ -18,8 +18,8 @@ button, input, select { font: inherit; }
 button { cursor: pointer; }
 .app-shell { min-height: 100vh; }
 .site-header { height: 72px; display:flex; align-items:center; justify-content:space-between; padding:0 max(24px, calc((100% - 1120px)/2)); border-bottom:1px solid var(--line); }
-.brand { display:inline-flex; align-items:center; gap:9px; color:var(--ink); font-size:21px; font-weight:750; letter-spacing:-.045em; text-decoration:none; }
-.brand-icon { width:32px; height:32px; color:var(--green); }
+.brand { display:inline-flex; align-items:center; width:176px; height:58px; text-decoration:none; }
+.brand-logo { display:block; width:100%; height:auto; max-height:54px; object-fit:contain; object-position:left center; }
 .guest-chip { color:var(--muted); font-size:12px; }
 main { width:min(1000px, calc(100% - 48px)); margin:0 auto; padding:52px 0 64px; }
 .topbar { display:flex; align-items:flex-end; justify-content:space-between; gap:28px; }
