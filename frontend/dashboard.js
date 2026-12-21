@@ -13,90 +13,73 @@ function getToday() {
   return dateOffset(0);
 }
 
-const popularRetailers = [
-  "Academy Sports + Outdoors",
-  "Adidas",
-  "Amazon",
-  "Apple",
-  "AT&T",
-  "AutoZone",
-  "Bath & Body Works",
-  "Best Buy",
-  "BJ's Wholesale Club",
-  "Chewy",
-  "Costco",
-  "Crate & Barrel",
-  "CVS",
-  "Dick's Sporting Goods",
-  "DSW",
-  "eBay",
-  "Etsy",
-  "GameStop",
-  "Gap",
-  "H&M",
-  "Home Depot",
-  "HomeGoods",
-  "IKEA",
-  "J.Crew",
-  "Kohl's",
-  "Kroger",
-  "Lowe's",
-  "Lululemon",
-  "Macy's",
-  "Marshalls",
-  "New Balance",
-  "Nike",
-  "Nordstrom",
-  "Old Navy",
-  "Patagonia",
-  "Petco",
-  "PetSmart",
-  "REI",
-  "Ross",
-  "Sam's Club",
-  "Sephora",
-  "Staples",
-  "Target",
-  "TJ Maxx",
-  "Trader Joe's",
-  "Ulta Beauty",
-  "Verizon",
-  "Walgreens",
-  "Walmart",
-  "Wayfair",
-];
+const popularRetailers = ["Amazon", "Walmart", "eBay", "Target"];
+
+const retailerVisuals = {
+  Amazon: {
+    logo: "https://cdn.simpleicons.org/amazon/111111",
+    product: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=240&h=180&fit=crop",
+    alt: "Wireless over-ear headphones",
+  },
+  Walmart: {
+    logo: "https://cdn.simpleicons.org/walmart/0071CE",
+    product: "https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=240&h=180&fit=crop",
+    alt: "Kitchen coffee maker",
+  },
+  eBay: {
+    logo: "https://cdn.simpleicons.org/ebay/E53238",
+    product: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=240&h=180&fit=crop",
+    alt: "Red running shoe",
+  },
+  Target: {
+    logo: "https://cdn.simpleicons.org/target/CC0000",
+    product: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=240&h=180&fit=crop",
+    alt: "Home storage organizer",
+  },
+};
 
 const sampleReturns = [
   {
     id: 1,
-    retailer: "Patagonia",
-    item: "Winter jacket",
-    orderReference: "P-10482",
+    retailer: "Amazon",
+    item: "Wireless headphones",
+    orderReference: "A-20481",
     status: "TO_RETURN",
-    deadline: dateOffset(1),
-    value: 129,
+    deadline: dateOffset(2),
+    value: 79.99,
     handoffDate: "",
     refundDate: "",
   },
   {
     id: 2,
-    retailer: "REI",
-    item: "Hiking boots",
-    orderReference: "R-20816",
+    retailer: "Walmart",
+    item: "Coffee maker",
+    orderReference: "W-58103",
     status: "REFUND_PENDING",
-    deadline: dateOffset(7),
-    value: 84,
+    deadline: dateOffset(5),
+    value: 49.98,
     handoffDate: dateOffset(-2),
     refundDate: "",
   },
   {
     id: 3,
+    retailer: "eBay",
+    item: "Running shoes",
+    orderReference: "E-73019",
+    status: "TO_RETURN",
+    deadline: dateOffset(8),
+    value: 64.50,
+    handoffDate: "",
+    refundDate: "",
+  },
+  {
+    id: 4,
     retailer: "Target",
     item: "Kitchen organizer",
     orderReference: "T-48012",
     status: "COMPLETED",
     deadline: dateOffset(-11),
-    value: 42,
+    value: 34.99,
     handoffDate: dateOffset(-8),
     refundDate: dateOffset(-3),
   },
@@ -197,8 +180,29 @@ function createReturnCard(item) {
 
   const main = createText("div", "return-main");
   const content = document.createElement("div");
+  const visual = retailerVisuals[item.retailer] || {};
+  const productRow = createText("div", "product-row");
+  const productImage = document.createElement("img");
+  productImage.className = "product-thumbnail";
+  productImage.src = visual.product || "";
+  productImage.alt = visual.alt || item.item;
+  productImage.loading = "lazy";
+  productImage.addEventListener("error", () => { productImage.hidden = true; }, { once: true });
+  const productInfo = createText("div", "product-info");
+  const retailerLine = createText("div", "retailer-line");
+  const retailerLogo = document.createElement("img");
+  retailerLogo.className = "retailer-logo";
+  retailerLogo.src = visual.logo || "";
+  retailerLogo.alt = "";
+  retailerLogo.loading = "lazy";
+  retailerLogo.addEventListener("error", () => {
+    retailerLogo.replaceWith(createText("span", "retailer-fallback", item.retailer.slice(0, 1)));
+  }, { once: true });
+  retailerLine.append(retailerLogo, createText("span", "retailer-name", item.retailer));
+  productInfo.append(retailerLine, createText("h3", "return-title", item.item));
+  productRow.append(productImage, productInfo);
+  content.append(productRow);
   const meta = createText("div", "return-meta");
-  meta.append(createText("h3", "return-title", item.item));
   const statusClass = item.status === "REFUND_PENDING" ? "pending" : item.status.toLowerCase();
   meta.append(createBadge(statusLabels[item.status], statusClass));
   if (item.value > 100) meta.append(createBadge("High value", "high-value"));
