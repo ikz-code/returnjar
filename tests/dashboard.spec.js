@@ -8,7 +8,7 @@ test("shows the guest demo and four sample retailers", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
   await expect(page.locator(".return-card")).toHaveCount(4);
   for (const retailer of ["Amazon", "Walmart", "eBay", "Target"]) {
-    await expect(page.locator(".return-card").filter({ hasText: retailer }).first()).toBeVisible();
+    await expect(page.locator(".return-card").filter({ hasText: retailer })).toHaveCount(1);
   }
   await expect(page.locator(".return-card")).toHaveCount(4);
 });
