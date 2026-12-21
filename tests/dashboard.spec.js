@@ -40,7 +40,7 @@ test("moves a return from to-return to refund-pending", async ({ page }) => {
 });
 
 test("labels the email preview as sample data", async ({ page }) => {
-  await page.getByRole("button", { name: "Preview email import" }).click();
+  await page.getByRole("button", { name: "Review emails" }).click();
   const dialog = page.getByRole("dialog", { name: "Email import preview" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("Sample email only. No inbox is connected");
