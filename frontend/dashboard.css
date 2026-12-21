@@ -164,6 +164,26 @@ h2 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
 .section-heading p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .sample-label { flex: none; background: #eef0ed; color: var(--muted); font-size: 10px; letter-spacing: 0.06em; }
 
+.retailer-directory { margin: 0 0 30px; }
+.retailer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 13px;
+}
+.retailer-chip {
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--white);
+  color: var(--ink);
+  padding: 8px 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.retailer-chip:hover { border-color: #9ab8a2; background: var(--green-soft); color: var(--green); }
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;

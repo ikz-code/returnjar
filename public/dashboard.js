@@ -12,6 +12,60 @@ function dateOffset(days) {
 function getToday() {
   return dateOffset(0);
 }
+
+const popularRetailers = [
+  "Abercrombie & Fitch",
+  "Academy Sports + Outdoors",
+  "Adidas",
+  "Amazon",
+  "Apple",
+  "AT&T",
+  "AutoZone",
+  "Bath & Body Works",
+  "Best Buy",
+  "BJ's Wholesale Club",
+  "Chewy",
+  "Costco",
+  "Crate & Barrel",
+  "CVS",
+  "Dick's Sporting Goods",
+  "DSW",
+  "eBay",
+  "Etsy",
+  "GameStop",
+  "Gap",
+  "H&M",
+  "Home Depot",
+  "HomeGoods",
+  "IKEA",
+  "J.Crew",
+  "Kohl's",
+  "Kroger",
+  "Lowe's",
+  "Lululemon",
+  "Macy's",
+  "Marshalls",
+  "New Balance",
+  "Nike",
+  "Nordstrom",
+  "Old Navy",
+  "Petco",
+  "PetSmart",
+  "REI",
+  "Ross",
+  "Sam's Club",
+  "Sephora",
+  "Staples",
+  "Target",
+  "TJ Maxx",
+  "Trader Joe's",
+  "Ulta Beauty",
+  "Verizon",
+  "Walgreens",
+  "Walmart",
+  "Wayfair",
+];
+
 const sampleReturns = [
   {
     id: 1,
@@ -225,6 +279,17 @@ function populateRetailers() {
   filter.value = returns.some((item) => item.retailer === selectedRetailer) ? selectedRetailer : "all";
 }
 
+function renderPopularRetailers() {
+  const list = element("#popular-retailers");
+  list.replaceChildren();
+  [...popularRetailers].sort((a, b) => a.localeCompare(b)).forEach((retailer) => {
+    const button = createText("button", "retailer-chip", retailer);
+    button.type = "button";
+    button.dataset.retailer = retailer;
+    list.append(button);
+  });
+}
+
 function addReturn(data) {
   const value = data.get("value").trim();
   returns.unshift({
@@ -250,6 +315,15 @@ element("#add-return").addEventListener("click", () => {
   element("#add-dialog").showModal();
 });
 element("#close-dialog").addEventListener("click", () => element("#add-dialog").close());
+element("#popular-retailers").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-retailer]");
+  if (!button) return;
+  editingId = null;
+  element("#add-title").textContent = "Add a return";
+  element("#return-form").reset();
+  element("#return-form").elements.retailer.value = button.dataset.retailer;
+  element("#add-dialog").showModal();
+});
 element("#return-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -316,4 +390,5 @@ element("#email-form").addEventListener("submit", (event) => {
 });
 
 populateRetailers();
+renderPopularRetailers();
 render();
