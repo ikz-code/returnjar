@@ -1,10 +1,9 @@
 name: ReturnJar quality checks
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
-  push:
+  pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -18,11 +17,11 @@ jobs:
   quality:
     name: Static quality gate
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Check out pull request code safely
+      - name: Check out source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Check JavaScript syntax
@@ -41,39 +40,29 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const path = require('node:path');
-          const files = ['public/index.html', 'frontend/index.html'];
-          for (const htmlFile of files) {
+          for (const htmlFile of ['public/index.html', 'frontend/index.html']) {
             const html = fs.readFileSync(htmlFile, 'utf8');
             const refs = [...html.matchAll(/(?:src|href)=["']([^"'#]+)["']/g)]
               .map(match => match[1])
               .filter(ref => !/^(https?:|data:|mailto:|tel:|\/\/)/i.test(ref));
             for (const ref of refs) {
               const target = path.resolve(path.dirname(htmlFile), ref.split('?')[0]);
-              if (!fs.existsSync(target)) {
-                throw new Error(`${htmlFile}: missing local asset ${ref}`);
-              }
+              if (!fs.existsSync(target)) throw new Error(`${htmlFile}: missing local asset ${ref}`);
             }
             for (const required of ['./dashboard.css', './dashboard.js', './returnjar-logo.svg', './returnjar-icon.svg']) {
-              if (!html.includes(required)) {
-                throw new Error(`${htmlFile}: missing required reference ${required}`);
+              if (!html.includes(required)) throw new Error(`${htmlFile}: missing required reference ${required}`);
+            }
+          }
+          for (const folder of ['public', 'frontend']) {
+            for (const name of ['favicon.svg', 'returnjar-icon.svg', 'returnjar-logo.svg']) {
+              const file = path.join(folder, name);
+              if (!fs.existsSync(file) || !fs.readFileSync(file, 'utf8').includes('<svg')) {
+                throw new Error(`Missing or invalid SVG asset: ${file}`);
               }
             }
-          }
-          for (const file of [
-            'public/favicon.svg',
-            'public/returnjar-icon.svg',
-            'frontend/favicon.svg',
-            'frontend/returnjar-icon.svg',
-          ]) {
-            if (!fs.existsSync(file) || !fs.readFileSync(file, 'utf8').includes('<svg')) {
-              throw new Error(`Missing or invalid SVG asset: ${file}`);
+            if (fs.readFileSync(path.join(folder, 'favicon.svg'), 'utf8') !== fs.readFileSync(path.join(folder, 'returnjar-icon.svg'), 'utf8')) {
+              throw new Error(`${folder}: favicon and ReturnJar icon must match`);
             }
-          }
-          if (fs.readFileSync('public/favicon.svg', 'utf8') !== fs.readFileSync('public/returnjar-icon.svg', 'utf8')) {
-            throw new Error('public/favicon.svg and public/returnjar-icon.svg must match');
-          }
-          if (fs.readFileSync('frontend/favicon.svg', 'utf8') !== fs.readFileSync('frontend/returnjar-icon.svg', 'utf8')) {
-            throw new Error('frontend favicon and icon must match');
           }
           console.log('Local asset references and brand icon checks passed.');
           NODE
