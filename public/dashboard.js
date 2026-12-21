@@ -329,7 +329,7 @@ element("#add-return").addEventListener("click", () => {
 });
 element("#close-dialog").addEventListener("click", () => element("#add-dialog").close());
 const returnRetailer = setupRetailerSelect("#return-retailer");
-setupRetailerSelect("#email-retailer", "Patagonia");
+setupRetailerSelect("#email-retailer", "Amazon");
 element("#return-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
