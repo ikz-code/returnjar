@@ -367,3 +367,52 @@ form { display: grid; gap: 13px; }
   .milestone strong { font-size: 11px; }
   .section-heading { align-items: center; }
 }
+
+
+.product-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 10px;
+}
+.product-thumbnail {
+  display: block;
+  width: 76px;
+  height: 68px;
+  flex: none;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f7f8f5;
+}
+.product-info { min-width: 0; }
+.retailer-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.retailer-logo {
+  display: block;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.retailer-fallback {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+}
+.product-info .return-title { font-size: 17px; }
+@media (max-width: 380px) {
+  .product-thumbnail { width: 62px; height: 58px; }
+}
