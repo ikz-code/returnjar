@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f0">
+  <meta name="description" content="Try returnjar with a simple guest demo. Track return deadlines and refunds.">
+  <title>returnjar — Guest demo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./dashboard.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Demo navigation">
+      <a class="brand" href="./index.html" aria-label="returnjar home">
+        <span class="brand-mark" aria-hidden="true">r</span>
+        <span>returnjar</span>
+      </a>
+      <span class="guest-chip">Guest demo</span>
+    </aside>
+
+    <main id="dashboard">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Coming soon</p>
+          <h1>Get your money back.</h1>
+          <p class="intro-copy">A simple place to keep return deadlines and refunds on track.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="secondary-button" type="button" id="preview-email">Preview email import</button>
+          <button class="primary-button" type="button" id="add-return">+ Add a return</button>
+        </div>
+      </header>
+
+      <section class="summary-grid" aria-label="Return summary">
+        <article class="summary-card"><span>To return</span><strong id="to-return-count">0</strong></article>
+        <article class="summary-card"><span>Refund pending</span><strong id="pending-count">0</strong></article>
+        <article class="summary-card"><span>Completed</span><strong id="completed-count">0</strong></article>
+      </section>
+
+      <section class="section-heading">
+        <div>
+          <h2>Your return list</h2>
+          <p>Deadlines first. Update a return as it moves along.</p>
+        </div>
+        <span class="sample-label">SAMPLE DATA</span>
+      </section>
+
+      <section class="toolbar" aria-label="Return list controls">
+        <label>
+          <span>Retailer</span>
+          <select id="retailer-filter">
+            <option value="all">All retailers</option>
+          </select>
+        </label>
+        <label>
+          <span>Sort by</span>
+          <select id="sort-order">
+            <option value="deadline">Deadline first</option>
+            <option value="value">Highest value</option>
+            <option value="retailer">Retailer A–Z</option>
+          </select>
+        </label>
+      </section>
+
+      <section id="returns" class="return-list" aria-live="polite"></section>
+
+      <p class="demo-note">You’re trying returnjar as a guest. This is a preview; the full returnjar experience is coming soon. Sample information only—nothing is sent or saved. Check your order or email to confirm a retailer’s actual return deadline.</p>
+    </main>
+  </div>
+
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <form id="return-form">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Quick entry</p>
+          <h2 id="add-title">Add a return</h2>
+        </div>
+        <button class="icon-button" id="close-dialog" type="button" aria-label="Close">×</button>
+      </div>
+      <label>Retailer<input name="retailer" required maxlength="80" placeholder="e.g. Patagonia"></label>
+      <label>Item or order reference<input name="item" required maxlength="120" placeholder="e.g. Winter jacket"></label>
+      <label>Return deadline <span class="label-hint">Leave blank if you need to check</span><input name="deadline" type="date"></label>
+      <label>Refund value <span class="label-hint">Optional</span><input name="value" type="number" min="0" step="0.01" placeholder="129.00"></label>
+      <button class="primary-button" type="submit">Add to demo</button>
+    </form>
+  </dialog>
+
+  <dialog id="email-dialog" aria-labelledby="email-title">
+    <form id="email-form">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Review before adding</p>
+          <h2 id="email-title">Email import preview</h2>
+        </div>
+        <button class="icon-button" id="close-email" type="button" aria-label="Close">×</button>
+      </div>
+      <p class="dialog-copy">Here’s an example of what you would review before sharing an email with returnjar.</p>
+      <div class="email-preview">
+        <p><strong>From</strong> orders@patagonia.example</p>
+        <p><strong>Subject</strong> Your order has shipped</p>
+        <p class="email-body">Winter jacket · Order P-10482<br>Order total: $129.00<br>Return by tomorrow</p>
+      </div>
+      <div class="draft-heading"><strong>Suggested return</strong><span>Check these details</span></div>
+      <label>Retailer<input name="retailer" required value="Patagonia"></label>
+      <label>Item or order reference<input name="item" required value="Winter jacket · P-10482"></label>
+      <label>Return deadline<input name="deadline" type="date" required></label>
+      <label>Refund value<input name="value" type="number" min="0" step="0.01" value="129.00" required></label>
+      <div class="dialog-actions">
+        <button class="secondary-button" id="cancel-email" type="button">Cancel</button>
+        <button class="primary-button" type="submit">Add reviewed return</button>
+      </div>
+      <p class="privacy-note">Sample email only. No inbox is connected, and no email is uploaded.</p>
+    </form>
+  </dialog>
+
+  <script src="./dashboard.js"></script>
+</body>
+</html>
