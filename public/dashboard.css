@@ -125,3 +125,20 @@ form { display:grid; gap:13px; }
  .milestone { font-size:10px; }
  .milestone strong { font-size:11px; }
 }
+
+/* About ReturnJar and retailer policy guidance */
+.info-section,.policy-section{margin:64px 0 0;padding:34px 0;border-top:1px solid var(--line)}
+.info-intro{max-width:760px}
+.info-intro h2{margin:8px 0 12px;font-size:clamp(28px,4vw,40px);letter-spacing:-.035em;line-height:1.12}
+.info-intro>p:last-child{color:var(--muted);line-height:1.7}
+.info-benefits,.policy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
+.info-benefits article,.policy-card{padding:18px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.info-benefits h3,.policy-card h3{margin:0 0 8px;font-size:16px}
+.info-benefits p,.policy-card p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+.policy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.policy-card a{display:inline-block;margin-top:14px;color:var(--green);font-size:13px;font-weight:700;text-decoration:none}
+.policy-card a:hover{text-decoration:underline}
+.policy-reminder{margin-top:18px;padding:20px;border-radius:12px;background:var(--green-soft)}
+.policy-reminder ul{margin:12px 0 0;padding-left:20px;color:var(--muted);line-height:1.8;font-size:14px}
+.info-footnote{margin-top:20px;color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:700px){.info-section,.policy-section{margin-top:42px;padding-top:26px}.info-benefits,.policy-grid{grid-template-columns:1fr}.info-benefits article,.policy-card{padding:16px}}
