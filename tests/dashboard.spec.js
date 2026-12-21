@@ -20,7 +20,7 @@ test("filters the return list by platform", async ({ page }) => {
 });
 
 test("adds a return from the quick-entry dialog", async ({ page }) => {
-  await page.getByRole("button", { name: /add a return/i }).click();
+  await page.getByRole("button", { name: /add return/i }).click();
   await page.getByRole("tab", { name: "Enter manually" }).click();
   await page.locator("#return-retailer").selectOption("Target");
   await page.locator('#return-form input[name="item"]').fill("Desk lamp");
@@ -55,5 +55,15 @@ test("keeps the mobile layout within the viewport", async ({ page, isMobile }) =
     content: document.documentElement.scrollWidth,
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
-  await expect(page.getByRole("button", { name: /add a return/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /add return/i })).toBeVisible();
+});
+
+test("matches the signed-in dashboard shell in the reference layout", async ({ page }) => {
+  const header = page.locator(".site-header");
+  await expect(header.getByRole("link", { name: "returnjar home" })).toBeVisible();
+  await expect(header.getByRole("link", { name: "Sign out of demo" })).toBeVisible();
+  await expect(header.getByRole("button", { name: "+ Add return" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review emails" })).toBeVisible();
+  await expect(page.locator(".status-tabs [data-status-tab]")).toHaveCount(3);
 });
