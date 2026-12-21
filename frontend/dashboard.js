@@ -9,7 +9,9 @@ function dateOffset(days) {
   ].join("-");
 }
 
-const today = dateOffset(0);
+function getToday() {
+  return dateOffset(0);
+}
 const sampleReturns = [
   {
     id: 1,
@@ -85,7 +87,7 @@ function formatValue(value) {
 function daysUntil(value) {
   if (!value) return null;
   const [year, month, day] = value.split("-").map(Number);
-  const [todayYear, todayMonth, todayDay] = today.split("-").map(Number);
+  const [todayYear, todayMonth, todayDay] = getToday().split("-").map(Number);
   const date = Date.UTC(year, month - 1, day);
   const currentDate = Date.UTC(todayYear, todayMonth - 1, todayDay);
   return Math.round((date - currentDate) / 86400000);
@@ -289,10 +291,10 @@ element("#returns").addEventListener("click", (event) => {
 
   if (item.status === "TO_RETURN") {
     item.status = "REFUND_PENDING";
-    item.handoffDate = today;
+    item.handoffDate = getToday();
   } else if (item.status === "REFUND_PENDING") {
     item.status = "COMPLETED";
-    item.refundDate = today;
+    item.refundDate = getToday();
   }
   render();
 });

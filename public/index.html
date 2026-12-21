@@ -2,242 +2,118 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Preview ReturnJar as a guest. Explore sample orders and return deadlines.">
-  <meta name="theme-color" content="#f5f7f2">
-  <title>ReturnJar — Guest demo</title>
-  <style>
-    :root{color-scheme:light;--ink:#18251e;--muted:#68756d;--line:#e5eae3;--paper:#fff;--wash:#f5f7f2;--green:#24563d;--green-soft:#e8f1e9;--amber:#fff3dd;--amber-ink:#8a5712;--red:#fce9e6;--red-ink:#a33d30}
-    *{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    button,input,select{font:inherit}button{cursor:pointer}.shell{width:min(100% - 32px,760px);margin:auto;padding:22px 0 48px}
-    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}.brand{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;letter-spacing:-.7px}.brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--green);color:#fff}.brand-mark svg{width:22px;height:22px;display:block}.guest{font-size:12px;color:var(--green);background:var(--green-soft);padding:6px 10px;border-radius:99px;font-weight:700}
-    h1{font-size:clamp(28px,7vw,38px);line-height:1.12;letter-spacing:-1.3px;margin:0 0 7px}.sub{margin:0;color:var(--muted)}.intro{margin-bottom:22px}
-    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 25px}.stat,.panel,.order{background:var(--paper);border:1px solid var(--line);border-radius:16px}.stat{padding:14px}.stat strong{display:block;font-size:25px;letter-spacing:-.7px}.stat span{font-size:12px;color:var(--muted)}
-    .toolbar{display:grid;grid-template-columns:minmax(180px,1fr) 155px 145px auto;gap:9px;margin:0 0 13px}.field{width:100%;min-width:0;border:1px solid var(--line);background:white;border-radius:11px;padding:11px 12px;color:var(--ink)}.field:focus-visible,button:focus-visible,.order:focus-visible{outline:3px solid #9ab8a2;outline-offset:2px}.button{border:0;border-radius:11px;padding:11px 14px;background:var(--green);color:#fff;font-weight:700;white-space:nowrap}.button:hover{background:#193f2c}.button.secondary{background:#edf1eb;color:var(--ink);border:1px solid var(--line)}
-    .section-head{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px}.section-head h2{font-size:18px;margin:0;letter-spacing:-.4px}.sample{font-size:11px;color:var(--muted)}
-    #orders{display:grid;gap:10px}.order{padding:14px;display:flex;align-items:center;gap:13px;cursor:pointer;transition:border-color .15s,transform .15s}.order:hover{border-color:#b8c9ba;transform:translateY(-1px)}.product-icon{width:48px;height:48px;flex:none;border-radius:13px;background:var(--wash);display:grid;place-items:center;font-size:23px}.order-main{min-width:0;flex:1}.order-title{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.order-meta{font-size:12px;color:var(--muted)}.order-side{text-align:right;flex:none}.price{font-weight:750}.status{display:inline-block;margin-top:4px;padding:4px 8px;border-radius:99px;font-size:11px;font-weight:700}.soon{background:var(--amber);color:var(--amber-ink)}.open{background:var(--green-soft);color:var(--green)}.expired{background:var(--red);color:var(--red-ink)}
-    .empty{padding:26px;text-align:center;color:var(--muted);background:white;border:1px dashed var(--line);border-radius:14px}
-    .note{margin-top:22px;padding:13px 14px;background:#edf1eb;border-radius:13px;color:#536158;font-size:12px}
-    dialog{width:min(100% - 28px,430px);border:1px solid var(--line);border-radius:18px;padding:0;box-shadow:0 20px 70px #18251e30}dialog::backdrop{background:#14201866}.modal{padding:20px}.modal h2{margin:0 0 5px}.modal p{color:var(--muted);font-size:13px}.modal-actions{display:flex;gap:8px;margin-top:16px}.modal-actions>*{flex:1}.detail-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
-    label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px}
-    dialog{max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}.field,.button{min-height:44px} .order{min-height:72px} @media(max-width:650px){.shell{padding-bottom:calc(28px + env(safe-area-inset-bottom))}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.toolbar #add{grid-column:1/-1}.toolbar select{max-width:none}.button{min-height:46px}.field{min-height:46px}.modal{padding:18px}}@media(max-width:430px){.shell{width:min(100% - 24px,760px);padding-top:16px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:22px}.stat span{font-size:11px}.toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.toolbar select{font-size:13px;padding:10px 8px}.order{padding:12px;gap:10px}.product-icon{width:42px;height:42px}.order-title{font-size:14px}.order-meta{font-size:11px}.order-side{max-width:112px}.status{font-size:10px;padding:4px 6px}.detail-row{gap:12px;font-size:13px}.detail-row strong{text-align:right;overflow-wrap:anywhere}}@media(max-width:350px){.guest{font-size:10px;padding:5px 8px}.brand{font-size:19px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}.toolbar{grid-template-columns:1fr}.toolbar input,.toolbar #add{grid-column:auto}.order{gap:8px}.order-side{max-width:100px}.order-meta{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f0">
+  <meta name="description" content="Try returnjar with a simple guest demo. Track return deadlines and refunds.">
+  <title>returnjar — Guest demo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./dashboard.css">
 </head>
 <body>
-  <main class="shell">
-    <header><div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 7.5h12v9H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 7.5V5.8A1.8 1.8 0 0 1 10.8 4h2.4A1.8 1.8 0 0 1 15 5.8v1.7M9 12h6m-3-2v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>returnjar</div><span class="guest">GUEST DEMO</span></header>
-    <section class="intro"><h1>Your returns in one place.</h1><p class="sub">See what you bought and when your return window closes.</p></section>
-    <section class="stats" aria-label="Order summary">
-      <div class="stat"><strong id="total">6</strong><span>Sample orders</span></div>
-      <div class="stat"><strong id="pending">3</strong><span>Return windows open</span></div>
-      <div class="stat"><strong id="urgent">2</strong><span>Due in 7 days</span></div>
-    </section>
-    <div class="section-head"><h2>Recent orders</h2><span class="sample">DEMO DATA</span></div>
-    <div class="toolbar"><input id="search" class="field" type="search" placeholder="Search products or stores" aria-label="Search orders"><select id="platform-filter" class="field" aria-label="Filter by platform"><option value="all">All platforms</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Lowe’s</option><option>Macy’s</option><option>Sephora</option><option>Chewy</option><option>Wayfair</option><option>Kohl’s</option><option>Nike</option><option>Apple</option><option>Other</option></select><select id="filter" class="field" aria-label="Filter orders" style="max-width:145px"><option value="all">All orders</option><option value="open">Return open</option><option value="expired">Window ended</option></select><button class="button" id="add">＋ Add order</button></div>
-    <section id="orders" aria-live="polite"></section>
-    <p class="note">You’re browsing as a guest. These are example orders only; no account, email access, Java service or database is connected. Your manually added demo orders stay in this browser.</p>
-  </main>
-  <dialog id="details"><div class="modal"><h2 id="detail-title">Order details</h2><p id="detail-store"></p><div id="detail-rows"></div><div class="modal-actions"><button class="button secondary" id="close-details">Close</button></div></div></dialog>
-  <dialog id="add-dialog"><form class="modal" id="add-form"><h2>Add a demo order</h2><p>Enter an order to try the tracker. This is saved only in this browser.</p>
-    <label for="product">Product</label><input class="field" id="product" required maxlength="70" placeholder="e.g. Running shoes">
-    <label for="store">Shopping platform</label><select class="field" id="store" required><option value="">Choose a platform</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Lowe’s</option><option>Macy’s</option><option>Sephora</option><option>Chewy</option><option>Wayfair</option><option>Kohl’s</option><option>Nike</option><option>Apple</option><option>Other</option></select>
-    <label for="amount">Price ($)</label><input class="field" id="amount" required type="number" min="0" step=".01" placeholder="89.00">
-    <label for="purchased">Purchase date</label><input class="field" id="purchased" required type="date">
-    <div class="modal-actions"><button type="button" class="button secondary" id="cancel-add">Cancel</button><button class="button" type="submit">Save order</button></div>
-  </form></dialog>
-  <script>
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Demo navigation">
+      <a class="brand" href="./index.html" aria-label="returnjar home">
+        <span class="brand-mark" aria-hidden="true">r</span>
+        <span>returnjar</span>
+      </a>
+      <span class="guest-chip">Guest demo</span>
+    </aside>
 
-    const dateOffset = (days) => {
-      const date = new Date(today);
-      date.setDate(date.getDate() + days);
-      return date.toISOString().slice(0, 10);
-    };
+    <main id="dashboard">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Coming soon</p>
+          <h1>Get your money back.</h1>
+          <p class="intro-copy">A simple place to keep return deadlines and refunds on track.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="secondary-button" type="button" id="preview-email">Preview email import</button>
+          <button class="primary-button" type="button" id="add-return">+ Add a return</button>
+        </div>
+      </header>
 
-    const sampleOrders = [
-      { id: 1, product: "Air Max running shoes", store: "Nike", platform: "Nike", orderId: "NK-48291", price: 89.99, purchased: dateOffset(-18), days: 12, icon: "👟" },
-      { id: 2, product: "AirPods Pro", store: "Apple", platform: "Apple", orderId: "AP-19384", price: 199, purchased: dateOffset(-9), days: 21, icon: "🎧" },
-      { id: 3, product: "Classic denim jacket", store: "Target", platform: "Target", orderId: "TG-73105", price: 65.5, purchased: dateOffset(-27), days: 3, icon: "🧥" },
-      { id: 4, product: "12-cup coffee maker", store: "Walmart", platform: "Walmart", orderId: "WM-52017", price: 119, purchased: dateOffset(-42), days: -12, icon: "☕" },
-      { id: 5, product: "Everyday carry backpack", store: "Amazon", platform: "Amazon", orderId: "AM-90642", price: 74.95, purchased: dateOffset(-5), days: 25, icon: "🎒" },
-      { id: 6, product: "Adjustable desk lamp", store: "Best Buy", platform: "Best Buy", orderId: "BB-31478", price: 42.99, purchased: dateOffset(-31), days: -1, icon: "💡" }
-    ];
+      <section class="summary-grid" aria-label="Return summary">
+        <article class="summary-card"><span>To return</span><strong id="to-return-count">0</strong></article>
+        <article class="summary-card"><span>Refund pending</span><strong id="pending-count">0</strong></article>
+        <article class="summary-card"><span>Completed</span><strong id="completed-count">0</strong></article>
+      </section>
 
-    const money = (amount) => new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD"
-    }).format(amount);
+      <section class="section-heading">
+        <div>
+          <h2>Your return list</h2>
+          <p>Deadlines first. Update a return as it moves along.</p>
+        </div>
+        <span class="sample-label">SAMPLE DATA</span>
+      </section>
 
-    const dateText = (value) => new Date(value + "T12:00:00").toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric"
-    });
+      <section class="toolbar" aria-label="Return list controls">
+        <label>
+          <span>Retailer</span>
+          <select id="retailer-filter">
+            <option value="all">All retailers</option>
+          </select>
+        </label>
+        <label>
+          <span>Sort by</span>
+          <select id="sort-order">
+            <option value="deadline">Deadline first</option>
+            <option value="value">Highest value</option>
+            <option value="retailer">Retailer A–Z</option>
+          </select>
+        </label>
+      </section>
 
-    const statusFor = (order) => {
-      if (order.days < 0) return { text: "Window ended", className: "expired" };
-      if (order.days <= 7) return {
-        text: order.days === 0 ? "Due today" : order.days + " days left",
-        className: "soon"
-      };
-      return { text: "Return window open", className: "open" };
-    };
+      <section id="returns" class="return-list" aria-live="polite"></section>
 
-    let orders = [...sampleOrders];
-    try {
-      const savedOrders = JSON.parse(localStorage.getItem("returnjar-demo-orders") || "null");
-      if (Array.isArray(savedOrders)) orders = savedOrders;
-    } catch {
-      // Ignore invalid browser demo data and use the sample orders.
-    }
+      <p class="demo-note">You’re trying returnjar as a guest. This is a preview; the full returnjar experience is coming soon. Sample information only—nothing is sent or saved. Check your order or email to confirm a retailer’s actual return deadline.</p>
+    </main>
+  </div>
 
-    const element = (selector) => document.querySelector(selector);
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <form id="return-form">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Quick entry</p>
+          <h2 id="add-title">Add a return</h2>
+        </div>
+        <button class="icon-button" id="close-dialog" type="button" aria-label="Close">×</button>
+      </div>
+      <label>Retailer<input name="retailer" required maxlength="80" placeholder="e.g. Patagonia"></label>
+      <label>Item or order reference<input name="item" required maxlength="120" placeholder="e.g. Winter jacket"></label>
+      <label>Return deadline <span class="label-hint">Leave blank if you need to check</span><input name="deadline" type="date"></label>
+      <label>Refund value <span class="label-hint">Optional</span><input name="value" type="number" min="0" step="0.01" placeholder="129.00"></label>
+      <button class="primary-button" type="submit">Add to demo</button>
+    </form>
+  </dialog>
 
-    function renderOrders() {
-      const query = element("#search").value.trim().toLowerCase();
-      const statusFilter = element("#filter").value;
-      const platformFilter = element("#platform-filter").value;
-      const visibleOrders = orders.filter((order) => {
-        const searchableText = [order.product, order.store, order.orderId || ""].join(" ").toLowerCase();
-        const matchesQuery = searchableText.includes(query);
-        const matchesPlatform = platformFilter === "all" || (order.platform || order.store) === platformFilter;
-        const matchesStatus = statusFilter === "all"
-          || (statusFilter === "open" ? order.days >= 0 : order.days < 0);
-        return matchesQuery && matchesPlatform && matchesStatus;
-      });
+  <dialog id="email-dialog" aria-labelledby="email-title">
+    <form id="email-form">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Review before adding</p>
+          <h2 id="email-title">Email import preview</h2>
+        </div>
+        <button class="icon-button" id="close-email" type="button" aria-label="Close">×</button>
+      </div>
+      <p class="dialog-copy">Here’s an example of what you would review before sharing an email with returnjar.</p>
+      <div class="email-preview">
+        <p><strong>From</strong> orders@patagonia.example</p>
+        <p><strong>Subject</strong> Your order has shipped</p>
+        <p class="email-body">Winter jacket · Order P-10482<br>Order total: $129.00<br>Return by tomorrow</p>
+      </div>
+      <div class="draft-heading"><strong>Suggested return</strong><span>Check these details</span></div>
+      <label>Retailer<input name="retailer" required value="Patagonia"></label>
+      <label>Item or order reference<input name="item" required value="Winter jacket · P-10482"></label>
+      <label>Return deadline<input name="deadline" type="date" required></label>
+      <label>Refund value<input name="value" type="number" min="0" step="0.01" value="129.00" required></label>
+      <div class="dialog-actions">
+        <button class="secondary-button" id="cancel-email" type="button">Cancel</button>
+        <button class="primary-button" type="submit">Add reviewed return</button>
+      </div>
+      <p class="privacy-note">Sample email only. No inbox is connected, and no email is uploaded.</p>
+    </form>
+  </dialog>
 
-      element("#total").textContent = orders.length;
-      element("#pending").textContent = orders.filter((order) => order.days >= 0).length;
-      element("#urgent").textContent = orders.filter((order) => order.days >= 0 && order.days <= 7).length;
-
-      const orderList = element("#orders");
-      orderList.replaceChildren();
-
-      if (visibleOrders.length === 0) {
-        const emptyState = document.createElement("div");
-        emptyState.className = "empty";
-        emptyState.textContent = "No matching orders. Try another search or add an order.";
-        orderList.append(emptyState);
-        return;
-      }
-
-      visibleOrders.forEach((order) => {
-        const status = statusFor(order);
-        const card = document.createElement("article");
-        card.className = "order";
-        card.setAttribute("role", "button");
-        card.setAttribute("aria-label", "View " + order.product);
-        card.tabIndex = 0;
-
-        const icon = document.createElement("div");
-        icon.className = "product-icon";
-        icon.textContent = order.icon || "📦";
-
-        const main = document.createElement("div");
-        main.className = "order-main";
-
-        const title = document.createElement("div");
-        title.className = "order-title";
-        title.textContent = order.product;
-
-        const meta = document.createElement("div");
-        meta.className = "order-meta";
-        meta.textContent = order.store + " · " + dateText(order.purchased);
-        main.append(title, meta);
-
-        const side = document.createElement("div");
-        side.className = "order-side";
-
-        const price = document.createElement("div");
-        price.className = "price";
-        price.textContent = money(order.price);
-
-        const badge = document.createElement("span");
-        badge.className = "status " + status.className;
-        badge.textContent = status.text;
-        side.append(price, badge);
-
-        const openDetails = () => showOrderDetails(order);
-        card.append(icon, main, side);
-        card.addEventListener("click", openDetails);
-        card.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            openDetails();
-          }
-        });
-        orderList.append(card);
-      });
-    }
-
-    function showOrderDetails(order) {
-      const status = statusFor(order);
-      element("#detail-title").textContent = order.product;
-      element("#detail-store").textContent = order.store;
-
-      const rows = [
-        ["Platform", order.platform || order.store],
-        ["Order number", order.orderId || "DEMO-" + String(order.id).slice(-5)],
-        ["Purchase date", dateText(order.purchased)],
-        ["Order total", money(order.price)],
-        ["Return status", status.text],
-        ["Return deadline", dateText(dateOffset(order.days))]
-      ];
-
-      const details = element("#detail-rows");
-      details.replaceChildren();
-      rows.forEach(([label, value]) => {
-        const row = document.createElement("div");
-        row.className = "detail-row";
-        const name = document.createElement("span");
-        const content = document.createElement("strong");
-        name.textContent = label;
-        content.textContent = value;
-        row.append(name, content);
-        details.append(row);
-      });
-      element("#details").showModal();
-    }
-
-    element("#search").addEventListener("input", renderOrders);
-    element("#filter").addEventListener("change", renderOrders);
-    element("#platform-filter").addEventListener("change", renderOrders);
-    element("#close-details").addEventListener("click", () => element("#details").close());
-    element("#add").addEventListener("click", () => element("#add-dialog").showModal());
-    element("#cancel-add").addEventListener("click", () => element("#add-dialog").close());
-
-    element("#add-form").addEventListener("submit", (event) => {
-      event.preventDefault();
-      const purchased = element("#purchased").value;
-      const days = Math.max(0, 30 - Math.floor((today - new Date(purchased + "T00:00:00")) / 86400000));
-      const platform = element("#store").value;
-      const id = Date.now();
-
-      orders.unshift({
-        id,
-        product: element("#product").value.trim(),
-        store: platform,
-        platform,
-        orderId: "DEMO-" + String(id).slice(-6),
-        price: Number(element("#amount").value),
-        purchased,
-        days,
-        icon: "📦"
-      });
-
-      try {
-        localStorage.setItem("returnjar-demo-orders", JSON.stringify(orders));
-      } catch {
-        // The order remains visible for this page session if storage is unavailable.
-      }
-
-      event.target.reset();
-      element("#add-dialog").close();
-      renderOrders();
-    });
-
-    renderOrders();
-  </script>
+  <script src="./dashboard.js"></script>
 </body>
 </html>
