@@ -205,6 +205,9 @@ function createReturnCard(item) {
   const meta = createText("div", "return-meta");
   const statusClass = item.status === "REFUND_PENDING" ? "pending" : item.status.toLowerCase();
   meta.append(createBadge(statusLabels[item.status], statusClass));
+  if (item.status === "REFUND_PENDING" || item.status === "COMPLETED") {
+    meta.append(createBadge("Demo update", "sample-update"));
+  }
   if (item.value > 100) meta.append(createBadge("High value", "high-value"));
   if (item.status === "TO_RETURN" && remaining !== null && remaining <= 7) {
     meta.append(createBadge(remaining < 0 ? "Overdue" : "Due soon", "urgent"));
