@@ -17,7 +17,7 @@ public class ReturnEventRepository {
 
     public List<Map<String, Object>> findForReturn(UUID returnId, UUID userId) {
         return jdbc.queryForList("""
-                SELECT e.id, e.event_type, e.event_at, e.details
+                SELECT e.id, e.event_type, e.event_at, e.details::text AS details
                 FROM return_events e
                 JOIN returns r ON r.id = e.return_id
                 JOIN orders o ON o.id = r.order_id
