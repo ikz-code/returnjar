@@ -205,10 +205,17 @@ class DatabaseMigrationIntegrationTest {
                 .extracting(row -> row.get("provider_message_id"))
                 .containsExactly("alice-message")
                 .doesNotContain("bob-message");
-        assertThat(returns.updateStatus(aliceReturn, alice, "RETURNED")).isEqualTo(1);
+        assertThat(returns.updateStatus(aliceReturn, alice, "returned")).isEqualTo(1);
         assertThat(jdbc.queryForObject(
                 "SELECT status FROM returns WHERE id = ?", String.class, aliceReturn))
                 .isEqualTo("RETURNED");
+        assertThat(events.findForReturn(aliceReturn, alice)).hasSize(2);
+
+        assertThat(returns.updateStatus(aliceReturn, alice, "REFUND_RECEIVED")).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                "SELECT refund_received_at FROM returns WHERE id = ?",
+                java.time.OffsetDateTime.class, aliceReturn)).isNotNull();
+        assertThat(events.findForReturn(aliceReturn, alice)).hasSize(3);
     }
 
     private UUID createUser(String email) {
