@@ -12,12 +12,13 @@ The core PostgreSQL schema is defined in
 `backend/src/main/resources/db/migration/`:
 
 - V1 establishes the Flyway migration baseline.
-- V2 creates accounts, orders, item-level returns, return events, email inboxes,
-  email imports and review items, and retailer policy records.
+- V2 creates five core tables: accounts, orders, item-level returns, return
+  events, and email imports.
 
 See [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) for the ER diagram,
-relationships, data rules, and Supabase/Railway deployment notes. Do not edit
-an already-applied migration; add a new versioned migration instead.
+relationships, data rules, and Supabase/Railway deployment notes. Keep the
+schema small and add new versioned migrations as features require them. Do not
+edit a migration after it has been applied to a shared database.
 
 ### Run locally
 
