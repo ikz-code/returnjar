@@ -25,3 +25,15 @@ test("opens the top-level email preview once with the default Amazon sample", as
   await expect(dialog.locator("#email-preview-retailer")).toHaveText("Amazon · Return confirmation");
   await expect(dialog.locator("#email-preview-order")).toHaveText("Wireless headphones · Order A-20481");
 });
+
+test("shows a clear empty preview when All retailers is selected", async ({ page }) => {
+  await page.getByRole("button", { name: /add return/i }).click();
+  await page.locator("#email-retailer").selectOption("");
+  await page.locator("#review-email-link").click();
+
+  const dialog = page.getByRole("dialog", { name: "Email import preview" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("#email-preview-retailer")).toHaveText("Select a platform");
+  await expect(dialog.locator("#email-preview-order")).toContainText("Choose a retailer");
+  await expect(dialog.locator("#email-preview-deadline")).toHaveText("No sample deadline selected.");
+});
