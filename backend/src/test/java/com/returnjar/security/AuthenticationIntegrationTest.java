@@ -61,6 +61,12 @@ class AuthenticationIntegrationTest {
     @Test
     void storesHashedPasswordsAndRejectsDuplicateAccounts() throws Exception {
         register("bob@example.com");
+        String storedHash = jdbc.queryForObject(
+                "SELECT password_hash FROM app_users WHERE email = ?",
+                String.class, "bob@example.com");
+        org.assertj.core.api.Assertions.assertThat(storedHash)
+                .startsWith("$2a$")
+                .isNotEqualTo("a-strong-test-password");
 
         mvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
