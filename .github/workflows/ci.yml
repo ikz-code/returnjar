@@ -28,9 +28,11 @@ jobs:
           from html.parser import HTMLParser
           from pathlib import Path
 
-          html_file = Path("public/index.html")
+          public_entry = Path("public/index.html")
+          frontend_entry = Path("frontend/index.html")
+          html_file = public_entry if public_entry.is_file() else frontend_entry
           if not html_file.is_file():
-              raise SystemExit("public/index.html is missing")
+              raise SystemExit("No supported HTML entry point found (public/index.html or frontend/index.html)")
 
           source = html_file.read_text(encoding="utf-8")
           if not source.lstrip().lower().startswith("<!doctype html>"):
