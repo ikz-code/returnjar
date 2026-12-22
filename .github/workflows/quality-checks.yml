@@ -1,0 +1,44 @@
+name: ReturnJar quality checks
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: returnjar-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Check syntax and mirrored files
+        run: |
+          node --check public/dashboard.js
+          node --check public/demo-add-return.js
+          cmp public/index.html frontend/index.html
+          cmp public/dashboard.css frontend/dashboard.css
+          cmp public/dashboard.js frontend/dashboard.js
+          cmp public/demo-overrides.css frontend/demo-overrides.css
+          cmp public/demo-add-return.js frontend/demo-add-return.js
+          cmp public/favicon.svg frontend/favicon.svg
+          cmp public/returnjar-logo.svg frontend/returnjar-logo.svg
+      - name: Validate SVG assets
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          for folder in ('public','frontend'):
+              for name in ('favicon.svg','returnjar-logo.svg'):
+                  ET.parse(Path(folder)/name)
+          PY
+      - name: Install and run browser tests
+        run: |
+          npm install --no-package-lock --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run test:e2e

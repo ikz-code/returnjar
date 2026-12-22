@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, "feature/**", "fix/**", "chore/**", "returnjar-**"]
+    branches: [main, "feature/**", "fix/**", "chore/**"]
   workflow_dispatch:
 
 permissions:
@@ -28,11 +28,9 @@ jobs:
           from html.parser import HTMLParser
           from pathlib import Path
 
-          public_entry = Path("public/index.html")
-          frontend_entry = Path("frontend/index.html")
-          html_file = public_entry if public_entry.is_file() else frontend_entry
+          html_file = Path("public/index.html")
           if not html_file.is_file():
-              raise SystemExit("No supported HTML entry point found (public/index.html or frontend/index.html)")
+              raise SystemExit("public/index.html is missing")
 
           source = html_file.read_text(encoding="utf-8")
           if not source.lstrip().lower().startswith("<!doctype html>"):
