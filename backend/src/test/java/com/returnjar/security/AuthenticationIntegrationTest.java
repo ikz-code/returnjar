@@ -150,6 +150,20 @@ class AuthenticationIntegrationTest {
                         .header("Authorization", "Bearer " + aliceToken))
                 .andExpect(status().isNotFound());
 
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/returns/" + aliceReturn + "/status")
+                        .header("Authorization", "Bearer " + aliceToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status":"RETURNED"}
+                                """))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/returns/" + aliceReturn + "/events")
+                        .header("Authorization", "Bearer " + aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
+
         mvc.perform(get("/api/email-imports").header("Authorization", "Bearer " + aliceToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
