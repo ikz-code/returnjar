@@ -83,8 +83,9 @@ class AuthenticationIntegrationTest {
                 JwtClaimsSet.builder()
                         .issuer("returnjar")
                         .subject(UUID.randomUUID().toString())
+                        .claim("email", "expired@example.com")
                         .issuedAt(now.minusSeconds(3600))
-                        .expiresAt(now.minusSeconds(1))
+                        .expiresAt(now.minusSeconds(300))
                         .build())).getTokenValue();
 
         mvc.perform(get("/api/account/me")
