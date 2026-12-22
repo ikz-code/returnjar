@@ -16,9 +16,10 @@ The core PostgreSQL schema is defined in
   events, and email imports.
 
 See [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) for the ER diagram,
-relationships, data rules, and Supabase/Railway deployment notes. Keep the
-schema small and add new versioned migrations as features require them. Do not
-edit a migration after it has been applied to a shared database.
+relationships, real-user database scenarios, and Supabase/Railway deployment
+notes. Keep the schema small and add new versioned migrations as features
+require them. Do not edit a migration after it has been applied to a shared
+database.
 
 ### Run locally
 
@@ -38,8 +39,22 @@ Prerequisites: Java 21, Maven 3.9+, and a PostgreSQL database.
    mvn spring-boot:run
    ```
 
-Run the automated tests with `mvn test` from `backend/`. Tests do not require a
-running PostgreSQL instance.
+### Run tests
+
+Run all backend tests from `backend/`:
+
+```sh
+mvn --batch-mode verify
+```
+
+The database integration tests use Testcontainers to start a disposable
+PostgreSQL 16 container, apply every Flyway migration, and exercise order,
+multi-item return, refund timeline, account-scope query, import deduplication,
+unique order references, and money constraints. Docker must be available.
+These tests never connect to or modify Railway or shared Supabase data.
+
+GitHub Actions runs the backend suite for pull requests that change
+`backend/`.
 
 ### Run in Docker
 
