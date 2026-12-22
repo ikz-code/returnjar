@@ -322,6 +322,19 @@ function addReturn(data) {
   populateRetailers();
 }
 
+document.querySelectorAll("[data-open-info]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const dialog = document.getElementById(button.dataset.openInfo);
+    if (dialog instanceof HTMLDialogElement) dialog.showModal();
+  });
+});
+document.querySelectorAll("dialog.info-section, dialog.policy-section").forEach((dialog) => {
+  dialog.querySelector("[data-close-info]")?.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+});
+
 element("#retailer-filter").addEventListener("change", render);
 element("#sort-order").addEventListener("change", render);
 element("#add-return").addEventListener("click", () => {
