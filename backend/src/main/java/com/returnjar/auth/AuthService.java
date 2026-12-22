@@ -11,8 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
-import java.util.UUID;
 
 @Service
 public class AuthService {
@@ -85,7 +85,7 @@ public class AuthService {
     }
 
     private void validatePassword(String password) {
-        if (password == null || password.length() < 12 || password.length() > 72) {
+        if (password == null || password.length() < 12 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Password must contain between 12 and 72 characters");
         }
