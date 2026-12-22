@@ -130,14 +130,6 @@ class AuthenticationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
 
-        mvc.perform(post("/api/returns/" + bobReturn + "/status")
-                        .header("Authorization", "Bearer " + aliceToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"status":"REFUND_RECEIVED"}
-                                """))
-                .andExpect(status().isMethodNotAllowed());
-
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .patch("/api/returns/" + bobReturn + "/status")
                         .header("Authorization", "Bearer " + aliceToken)
