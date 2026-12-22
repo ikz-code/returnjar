@@ -101,3 +101,87 @@ main{width:min(100% - 36px,760px);padding:32px 0 48px}
 .demo-notice{display:flex;align-items:center;justify-content:center;gap:9px;min-height:36px;padding:7px 16px;background:#edf3ed;border-bottom:1px solid #dce7dc;color:#31513e;font-size:12px;text-align:center}.demo-notice-label{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;background:#d9e8da;color:#20513c;font-size:10px;font-weight:800;letter-spacing:.07em}@media(max-width:480px){.demo-notice{font-size:11px;gap:7px;padding:7px 10px}}
 
 .demo-notice{display:flex;align-items:center;justify-content:center;gap:9px;padding:8px 16px;background:#edf3ed;color:#405448;border-bottom:1px solid #dce3da;font-size:12px;line-height:1.35;text-align:center}.demo-notice-label{font-size:10px;font-weight:800;letter-spacing:.08em;color:#20513c}@media(max-width:480px){.demo-notice{align-items:flex-start;font-size:11px;padding:8px 12px}}
+
+
+/* Screenshot-matched ReturnJar dashboard: restore the supplied reference hierarchy. */
+body{background:#f7f8f5;color:#172820}
+.site-header{height:70px}
+.header-inner{width:min(920px,calc(100% - 48px));gap:20px}
+.brand{width:180px;height:54px}
+.brand-logo{max-width:100%;max-height:50px;object-fit:contain;object-position:left center}
+.account-actions{gap:22px}
+.sign-out{display:none}
+.account-actions .primary-button{min-height:48px;padding:0 18px;font-size:14px}
+main{width:min(920px,calc(100% - 48px));padding:50px 0 58px}
+.topbar{display:block}
+.topbar h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(46px,6.3vw,68px);font-weight:500;letter-spacing:-.055em;line-height:1.05;margin:0 0 10px}
+.intro-copy{display:block;max-width:900px;color:#536259;font-size:16px;line-height:1.5}
+.due-soon{margin:12px 0 14px;color:#536259;font-size:15px;font-weight:500}
+.quick-links{display:flex;gap:26px;margin-top:8px}
+.quick-links a{min-height:30px;padding:0;margin:0;color:#536259;font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:2px}
+.topbar-actions{margin-top:22px}
+.topbar-actions .secondary-button{min-height:46px;padding:0 17px;font-size:14px}
+.status-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0 14px;border:0;border-bottom:1px solid #dce3da;border-radius:0;background:transparent;overflow:visible}
+.status-tabs .summary-card{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;min-height:58px;padding:10px 16px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;text-align:left}
+.status-tabs .summary-card+.summary-card{border-left:0}
+.status-tabs .summary-card.active{border:0;border-bottom:3px solid #20513c;background:transparent;color:#20513c}
+.status-tabs .summary-card span{color:inherit;font-size:15px;font-weight:650}
+.status-tabs .summary-card strong{color:inherit;font-size:16px;font-weight:650}
+.toolbar{display:flex;align-items:center;gap:10px 24px;margin:0 0 14px;padding:0;border:0;background:transparent}
+.toolbar label{display:flex;align-items:center;gap:10px;color:#536259;font-size:14px;font-weight:500}
+.toolbar select{min-width:130px;max-width:190px;min-height:38px;padding:4px 24px 4px 4px;border:0;background:transparent;color:#172820;font-size:14px}
+.return-list{display:grid;gap:10px;border:0}
+.return-card{margin:0;padding:17px 18px;border:1px solid #e1e6df;border-radius:14px;background:#fff;box-shadow:none}
+.return-main{align-items:center;gap:14px}
+.product-thumbnail{width:54px;height:54px;border-radius:10px}
+.timeline{margin-top:14px;padding:10px 12px 0;border:0;border-top:1px solid #edf0eb;border-radius:0;background:transparent}
+.milestone{font-size:13px;color:#536259}
+.milestone strong{font-size:14px;color:#172820}
+.info-section,.policy-section{margin-top:36px;padding-top:24px}
+#add-dialog{width:min(850px,calc(100% - 28px));max-height:92vh;padding:28px}
+.add-dialog-content{gap:16px}
+.dialog-heading h2{font-size:28px}
+.entry-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #dce3da}
+.entry-tab{padding:13px 10px;font-size:14px}
+.entry-panel{gap:13px}
+.gmail-action{min-height:50px}
+.search-options{gap:11px;padding-top:13px}
+.search-options summary{font-size:15px}
+.search-options>label{margin-top:2px}
+.range-options{max-width:100%;grid-template-columns:1fr 1fr}
+.range-option{min-height:46px;padding:10px}
+.search-options select{min-height:44px}
+@media(max-width:700px){
+ .site-header{height:62px}
+ .header-inner{width:calc(100% - 28px);gap:10px}
+ .brand{width:138px;height:44px}
+ .account-actions{gap:10px}
+ .account-actions .primary-button{min-height:40px;padding:0 11px;font-size:12px}
+ main{width:calc(100% - 28px);padding:30px 0 42px}
+ .topbar h1{font-size:clamp(40px,10vw,48px)}
+ .intro-copy{font-size:14px}
+ .due-soon{font-size:13px;margin:10px 0}
+ .quick-links{gap:14px}
+ .quick-links a{font-size:12px}
+ .topbar-actions{margin-top:16px}
+ .topbar-actions .secondary-button{min-height:40px}
+ .status-tabs{margin:20px 0 12px}
+ .status-tabs .summary-card{min-height:54px;padding:8px 6px;gap:6px;flex-direction:column;align-items:flex-start;justify-content:center}
+ .status-tabs .summary-card span{font-size:11px;line-height:1.2}
+ .status-tabs .summary-card strong{font-size:15px}
+ .toolbar{display:flex;gap:7px 12px}
+ .toolbar label{display:grid;gap:3px;font-size:11px}
+ .toolbar select{min-width:0;max-width:140px;width:100%;font-size:12px}
+ .return-card{padding:13px 11px}
+ .return-main{flex-direction:row;align-items:center;gap:9px}
+ .product-thumbnail{width:46px;height:46px}
+ .timeline{gap:6px;padding:9px 0 0}
+ .milestone{font-size:10px}
+ .milestone strong{font-size:11px}
+ #add-dialog{padding:18px}
+}
+@media(max-width:380px){
+ .status-tabs .summary-card{padding:7px 4px}
+ .status-tabs .summary-card span{font-size:10px}
+ .toolbar{gap:6px}
+}
