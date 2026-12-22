@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 test("shows the selected retailer and matching sample order in the email preview", async ({ page }) => {
   await page.getByRole("button", { name: /add return/i }).click();
   await page.locator("#email-retailer").selectOption("Target");
-  await page.getByRole("button", { name: "Review emails" }).click();
+  await page.locator("#review-email-link").click();
 
   const dialog = page.getByRole("dialog", { name: "Email import preview" });
   await expect(dialog).toBeVisible();
