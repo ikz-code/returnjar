@@ -63,6 +63,33 @@ erDiagram
   approves it. Approval creates or updates orders and returns in one
   transaction.
 
+## Real user workflows and database expectations
+
+The database integration suite exercises these production-shaped scenarios
+against a fresh disposable PostgreSQL 16 instance:
+
+1. A shopper has an account and imports an order from a retailer.
+2. One order contains multiple returnable items, each with its own deadline.
+3. A shopper records handoff and refund milestones; each milestone is stored
+   in `return_events` while the current return status and refund fields update.
+4. Account-scoped queries join `returns -> orders` and filter by the
+   authenticated `user_id`; the test verifies one shopper sees only their own
+   rows. The API must enforce this pattern on every read and write.
+5. Repeated provider message IDs and duplicate retailer/order references are
+   rejected by unique indexes.
+6. Negative item values and refund amounts are rejected by database checks.
+7. New status strings remain possible without a schema migration.
+
+Run the suite from `backend/` with:
+
+```sh
+mvn --batch-mode verify
+```
+
+The integration test uses Testcontainers and requires Docker. GitHub Actions
+runs it on pull requests that change backend files. It creates and destroys its
+own PostgreSQL container; it does not connect to or modify Railway or Supabase.
+
 ## Keep it easy to extend
 
 - Add a new Flyway migration (V3, V4, ...) for future tables or columns. Never
@@ -83,7 +110,9 @@ erDiagram
 ## Account safety and hosting
 
 Orders and imports are account-owned. Every API query must scope data to the
-authenticated account; never trust a user ID supplied by the browser.
+authenticated account; never trust a user ID supplied by the browser. Returns
+derive ownership through their parent order, so all return queries must join
+to `orders` and filter by `orders.user_id`.
 
 Railway hosts the Spring Boot API and Supabase hosts PostgreSQL. Keep database
 credentials in Railway environment variables. The browser should call the
@@ -93,5 +122,6 @@ access is added later, implement and test Row Level Security policies first.
 ## Migration rollout
 
 V1 is the existing Flyway baseline. V2 creates the five core tables above.
-Test the migration against a disposable PostgreSQL database before applying it
-to shared or production Supabase data.
+Automated integration tests apply both migrations to an empty disposable
+PostgreSQL database before shared or production rollout. Do not point these
+tests at the shared Supabase database.
