@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import com.returnjar.repository.EmailImportRepository;
 import com.returnjar.repository.ReturnEventRepository;
 import com.returnjar.repository.ReturnRepository;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -21,8 +21,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Testcontainers
 class DatabaseMigrationIntegrationTest {
     @Container
-    static final PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine");
+    static final PostgreSQLContainer postgres =
+            new PostgreSQLContainer("postgres:16-alpine");
 
     private static JdbcTemplate jdbc;
 
