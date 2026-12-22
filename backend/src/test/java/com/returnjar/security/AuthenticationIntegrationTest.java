@@ -6,6 +6,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -15,6 +18,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import java.time.Instant;
+import java.util.UUID;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -42,6 +47,9 @@ class AuthenticationIntegrationTest {
     @Autowired
     JdbcTemplate jdbc;
 
+    @Autowired
+    JwtEncoder jwtEncoder;
+
     @Test
     void protectsAccountEndpointAndAcceptsOnlyValidBearerTokens() throws Exception {
         mvc.perform(get("/api/account/me"))
@@ -55,6 +63,29 @@ class AuthenticationIntegrationTest {
                 .andExpect(jsonPath("$.userId").isNotEmpty());
 
         mvc.perform(get("/api/account/me").header("Authorization", "Bearer " + token + "tampered"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rejectsExpiredTokensAndProtectsAllAccountDataRoutes() throws Exception {
+        mvc.perform(get("/api/returns"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/email-imports"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/returns/" + UUID.randomUUID() + "/events"))
+                .andExpect(status().isUnauthorized());
+
+        Instant now = Instant.now();
+        String expiredToken = jwtEncoder.encode(JwtEncoderParameters.from(
+                JwtClaimsSet.builder()
+                        .issuer("returnjar")
+                        .subject(UUID.randomUUID().toString())
+                        .issuedAt(now.minusSeconds(3600))
+                        .expiresAt(now.minusSeconds(1))
+                        .build())).getTokenValue();
+
+        mvc.perform(get("/api/account/me")
+                        .header("Authorization", "Bearer " + expiredToken))
                 .andExpect(status().isUnauthorized());
     }
 
