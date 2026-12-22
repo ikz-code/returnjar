@@ -77,3 +77,25 @@ test("labels demo behavior and calculates the initial due-soon count", async ({ 
   await expect(notice).toContainText("Full features are coming soon");
   await expect(page.locator("#due-soon")).toHaveText("1 due in the next 7 days");
 });
+
+
+test("opens About ReturnJar in a dialog instead of rendering it below the returns", async ({ page }) => {
+  const about = page.getByRole("dialog", { name: /Returns, without the guesswork/i });
+  await expect(about).toBeHidden();
+  await page.getByRole("button", { name: "About returnjar" }).click();
+  await expect(about).toBeVisible();
+  await expect(about).toContainText("Never miss a deadline");
+  await about.getByRole("button", { name: "Close About returnjar" }).click();
+  await expect(about).toBeHidden();
+});
+
+test("opens return policy guidance in a dialog on click", async ({ page }) => {
+  const policies = page.getByRole("dialog", { name: /Know the rules before you send it back/i });
+  await expect(policies).toBeHidden();
+  await page.getByRole("button", { name: "Return policies" }).click();
+  await expect(policies).toBeVisible();
+  await expect(policies).toContainText("Amazon return help");
+  await expect(policies).toContainText("Before you return anything");
+  await policies.getByRole("button", { name: "Close Return policies" }).click();
+  await expect(policies).toBeHidden();
+});
