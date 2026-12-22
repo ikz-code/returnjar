@@ -72,9 +72,10 @@ against a fresh disposable PostgreSQL 16 instance:
 2. One order contains multiple returnable items, each with its own deadline.
 3. A shopper records handoff and refund milestones; each milestone is stored
    in `return_events` while the current return status and refund fields update.
-4. Account-scoped queries join `returns -> orders` and filter by the
-   authenticated `user_id`; the test verifies one shopper sees only their own
-   rows. The API must enforce this pattern on every read and write.
+4. Account-scoped repository queries join `returns -> orders` and filter by
+   the user ID taken from the verified bearer token. Integration tests verify
+   that another account cannot read, update, or delete a return, inspect its
+   events, or read its email imports.
 5. Repeated provider message IDs and duplicate retailer/order references are
    rejected by unique indexes.
 6. Negative item values and refund amounts are rejected by database checks.
@@ -109,15 +110,31 @@ own PostgreSQL container; it does not connect to or modify Railway or Supabase.
 
 ## Account safety and hosting
 
-Orders and imports are account-owned. Every API query must scope data to the
-authenticated account; never trust a user ID supplied by the browser. Returns
-derive ownership through their parent order, so all return queries must join
-to `orders` and filter by `orders.user_id`.
+The API uses Spring Security with stateless HS256 bearer tokens. Registration
+stores BCrypt password hashes; login issues a 15-minute access token. Set
+`RETURNJAR_JWT_SECRET` to a base64-encoded random secret containing at least
+32 bytes (generate one with `openssl rand -base64 32`). Keep it in Railway's
+secret environment configuration and never commit the real value.
+
+The authenticated user ID comes only from the verified token subject. Never
+accept an owner ID from browser input. `ReturnRepository` scopes return reads,
+updates, and deletes through `returns -> orders -> app_users`;
+`ReturnEventRepository` scopes timeline reads through the same ownership
+relationship; and `EmailImportRepository` filters by the authenticated user.
+New repositories and endpoints must follow the same rule.
+
+Authentication integration tests exercise registration, password login,
+valid and tampered bearer tokens, and protected account access. PostgreSQL
+integration tests exercise two-account isolation for returns, events, and
+imports, including blocked cross-account updates and deletes. These tests run
+against disposable Testcontainers databases.
 
 Railway hosts the Spring Boot API and Supabase hosts PostgreSQL. Keep database
-credentials in Railway environment variables. The browser should call the
-Spring API, not query these tables directly. If direct browser-to-Supabase
-access is added later, implement and test Row Level Security policies first.
+credentials and the JWT signing secret in Railway environment variables. The
+browser should call the Spring API, not query these tables directly. The
+current frontend is not yet wired to this authentication API. If direct
+browser-to-Supabase access is added later, implement and test Row Level
+Security policies first.
 
 ## Migration rollout
 
