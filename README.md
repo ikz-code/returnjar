@@ -21,6 +21,30 @@ notes. Keep the schema small and add new versioned migrations as features
 require them. Do not edit a migration after it has been applied to a shared
 database.
 
+### Authentication and account isolation
+
+The API exposes `POST /api/auth/register` and `POST /api/auth/login`.
+Registration hashes passwords with BCrypt; successful registration/login
+returns a 15-minute HS256 bearer token. Send it on protected requests as
+`Authorization: Bearer <accessToken>`. `GET /api/account/me` returns the
+identity verified from that token.
+
+Set `RETURNJAR_JWT_SECRET` to a base64-encoded random secret with at least
+32 bytes (generate it using `openssl rand -base64 32`). Keep the value in
+Railway's secret environment variables. Do not use the example placeholder
+as a production secret.
+
+Account-owned repository queries derive the user ID from the verified token.
+Return reads/updates/deletes are scoped through the owning order; event reads
+are scoped through the return and order; email imports are scoped by owner.
+Never accept a user ID from the browser as authorization.
+
+The Testcontainers suites verify registration/login, invalid and tampered
+tokens, protected endpoints, and two-account isolation for returns, events,
+and email imports. They require Docker and run in the
+`Backend database tests` GitHub Actions workflow. The frontend is not yet
+connected to these auth endpoints, and no production auth rollout is implied.
+
 ### Run locally
 
 Prerequisites: Java 21, Maven 3.9+, and a PostgreSQL database.
