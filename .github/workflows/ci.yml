@@ -64,3 +64,21 @@ jobs:
 
           print("Static site HTML checks passed.")
           PY
+
+  backend-tests:
+    name: Backend and PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Run backend tests against disposable PostgreSQL
+        run: mvn --batch-mode --no-transfer-progress verify
+        working-directory: backend
