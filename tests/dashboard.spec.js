@@ -58,12 +58,22 @@ test("keeps the mobile layout within the viewport", async ({ page, isMobile }) =
   await expect(page.getByRole("button", { name: /add return/i })).toBeVisible();
 });
 
-test("matches the signed-in dashboard shell in the reference layout", async ({ page }) => {
+test("matches the guest demo header and keeps account-only sign-out hidden", async ({ page }) => {
   const header = page.locator(".site-header");
   await expect(header.getByRole("link", { name: "returnjar home" })).toBeVisible();
-  await expect(header.getByRole("link", { name: "Sign out of demo" })).toBeVisible();
+  await expect(header.getByRole("link", { name: "Sign out of demo" })).toBeHidden();
   await expect(header.getByRole("button", { name: "+ Add return" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Review emails" })).toBeVisible();
   await expect(page.locator(".status-tabs [data-status-tab]")).toHaveCount(3);
+});
+
+
+test("labels demo behavior and calculates the initial due-soon count", async ({ page }) => {
+  const notice = page.locator(".demo-notice");
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("DEMO");
+  await expect(notice).toContainText("no real push notifications are sent");
+  await expect(notice).toContainText("Full features are coming soon");
+  await expect(page.locator("#due-soon")).toHaveText("2 due in the next 7 days");
 });
