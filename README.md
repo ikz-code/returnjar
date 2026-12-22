@@ -6,9 +6,18 @@ at the repository root; the Java REST API lives in `backend/`.
 ## Backend
 
 The backend uses Java 21, Spring Boot, PostgreSQL, and Flyway. Flyway applies
-versioned migrations automatically when the application starts. The initial
-migration establishes the migration baseline without creating business tables;
-those will be added when their requirements are defined.
+versioned migrations automatically when the application starts.
+
+The core PostgreSQL schema is defined in
+`backend/src/main/resources/db/migration/`:
+
+- V1 establishes the Flyway migration baseline.
+- V2 creates accounts, orders, item-level returns, return events, email inboxes,
+  email imports and review items, and retailer policy records.
+
+See [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) for the ER diagram,
+relationships, data rules, and Supabase/Railway deployment notes. Do not edit
+an already-applied migration; add a new versioned migration instead.
 
 ### Run locally
 
@@ -51,10 +60,9 @@ docker run --rm --env-file .env -p 8080:8080 returnjar-backend
 
 The application listens on port `8080` by default (`PORT` can override it).
 Container logs are written to standard output and can be collected by the
-container runtime.
-For deployment, run the container on compatible backend compute with
-PostgreSQL hosted separately; Cloudflare can provide the public DNS and
-supported edge services.
+container runtime. For deployment, run the container on compatible backend
+compute with PostgreSQL hosted separately; Cloudflare can provide public DNS
+and supported edge services.
 
 ### Health APIs
 
