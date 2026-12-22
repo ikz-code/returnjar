@@ -17,7 +17,7 @@ public class EmailImportRepository {
 
     public List<Map<String, Object>> findAllForUser(UUID userId) {
         return jdbc.queryForList("""
-                SELECT id, source, status, parsed_data::text AS parsed_data, received_at, created_at
+                SELECT id, source, provider_message_id, status, parsed_data::text AS parsed_data, received_at, created_at
                 FROM email_imports
                 WHERE user_id = ?
                 ORDER BY created_at DESC
