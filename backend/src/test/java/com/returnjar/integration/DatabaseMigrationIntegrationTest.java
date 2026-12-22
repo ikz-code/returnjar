@@ -5,6 +5,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import com.returnjar.repository.EmailImportRepository;
+import com.returnjar.repository.ReturnEventRepository;
+import com.returnjar.repository.ReturnRepository;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -167,6 +170,45 @@ class DatabaseMigrationIntegrationTest {
         assertThat(jdbc.queryForObject(
                 "SELECT status FROM returns WHERE id = ?", String.class, returnId))
                 .isEqualTo("WAITING_FOR_CARRIER_SCAN");
+    }
+
+    @Test
+    void repositoriesEnforceOwnershipForReturnsEventsAndEmailImports() {
+        UUID alice = createUser("alice-scope@example.com");
+        UUID bob = createUser("bob-scope@example.com");
+        UUID aliceOrder = createOrder(alice, "Amazon", "ALICE-1");
+        UUID bobOrder = createOrder(bob, "Amazon", "BOB-1");
+        UUID aliceReturn = createReturn(aliceOrder, "Headphones", "2026-12-30",
+                "TO_RETURN", "79.00");
+        UUID bobReturn = createReturn(bobOrder, "Tablet", "2026-12-30",
+                "TO_RETURN", "199.00");
+        jdbc.update("""
+                INSERT INTO return_events (return_id, event_type)
+                VALUES (?, 'RETURN_STARTED'), (?, 'RETURN_STARTED')
+                """, aliceReturn, bobReturn);
+        insertEmailImport(alice, "gmail", "alice-message");
+        insertEmailImport(bob, "gmail", "bob-message");
+
+        ReturnRepository returns = new ReturnRepository(jdbc);
+        ReturnEventRepository events = new ReturnEventRepository(jdbc);
+        EmailImportRepository imports = new EmailImportRepository(jdbc);
+
+        assertThat(returns.findAllForUser(alice))
+                .extracting(row -> row.get("id"))
+                .containsExactly(aliceReturn)
+                .doesNotContain(bobReturn);
+        assertThat(returns.updateStatus(bobReturn, alice, "REFUND_RECEIVED")).isZero();
+        assertThat(returns.delete(bobReturn, alice)).isZero();
+        assertThat(events.findForReturn(bobReturn, alice)).isEmpty();
+        assertThat(events.findForReturn(aliceReturn, alice)).hasSize(1);
+        assertThat(imports.findAllForUser(alice))
+                .extracting(row -> row.get("provider_message_id"))
+                .containsExactly("alice-message")
+                .doesNotContain("bob-message");
+        assertThat(returns.updateStatus(aliceReturn, alice, "RETURNED")).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM returns WHERE id = ?", String.class, aliceReturn))
+                .isEqualTo("RETURNED");
     }
 
     private UUID createUser(String email) {
