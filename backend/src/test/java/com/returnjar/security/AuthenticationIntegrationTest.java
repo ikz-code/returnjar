@@ -111,6 +111,23 @@ class AuthenticationIntegrationTest {
     }
 
     @Test
+    void rejectsWeakAndOverlongRegistrationPasswords() throws Exception {
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"weak@example.com","password":"short"}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"long@example.com","password":"%s"}
+                                """.formatted("a".repeat(73))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void loginIssuesAWorkingTokenAndRejectsWrongPasswords() throws Exception {
         register("carol@example.com");
 
@@ -155,7 +172,7 @@ class AuthenticationIntegrationTest {
         jdbc.update("INSERT INTO email_imports (user_id, source, provider_message_id) VALUES (?, 'gmail', 'bob-mail')",
                 bobId);
 
-        mvc.perform(get("/api/returns").header("Authorization", "Bearer " + aliceToken))
+        mvc.perform(get("/api/returns?userId=" + bobId).header("Authorization", "Bearer " + aliceToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].item_name").value("Alice jacket"));
