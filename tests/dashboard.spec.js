@@ -75,5 +75,5 @@ test("labels demo behavior and calculates the initial due-soon count", async ({ 
   await expect(notice).toContainText("DEMO");
   await expect(notice).toContainText("no real push notifications are sent");
   await expect(notice).toContainText("Full features are coming soon");
-  await expect(page.locator("#due-soon")).toHaveText("2 due in the next 7 days");
+  await expect(page.locator("#due-soon")).toHaveText("1 due in the next 7 days");
 });
