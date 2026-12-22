@@ -1,0 +1,84 @@
+name: Frontend CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feature/**", "fix/**", "chore/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate static site
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate HTML entry point
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          html_file = Path("public/index.html")
+          if not html_file.is_file():
+              raise SystemExit("public/index.html is missing")
+
+          source = html_file.read_text(encoding="utf-8")
+          if not source.lstrip().lower().startswith("<!doctype html>"):
+              raise SystemExit("index.html must declare an HTML5 doctype")
+
+          class SiteParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.tags = set()
+                  self.ids = set()
+                  self.duplicate_ids = set()
+
+              def handle_starttag(self, tag, attrs):
+                  self.tags.add(tag)
+                  for name, value in attrs:
+                      if name == "id" and value:
+                          if value in self.ids:
+                              self.duplicate_ids.add(value)
+                          self.ids.add(value)
+
+          parser = SiteParser()
+          parser.feed(source)
+          parser.close()
+
+          required = {"html", "head", "title", "body", "main"}
+          missing = required - parser.tags
+          if missing:
+              raise SystemExit(f"Missing required HTML elements: {', '.join(sorted(missing))}")
+          if parser.duplicate_ids:
+              raise SystemExit(f"Duplicate HTML ids: {', '.join(sorted(parser.duplicate_ids))}")
+
+          print("Static site HTML checks passed.")
+          PY
+
+  backend-tests:
+    name: Backend and PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Run backend tests against disposable PostgreSQL
+        run: mvn --batch-mode --no-transfer-progress verify
+        working-directory: backend
