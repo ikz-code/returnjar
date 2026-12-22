@@ -42,6 +42,9 @@ public class AuthService {
 
     public Map<String, Object> login(String email, String password) {
         String normalizedEmail = normalizeEmail(email);
+        if (password == null || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+        }
         String[] account;
         try {
             account = jdbc.queryForObject(
