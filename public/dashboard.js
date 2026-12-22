@@ -345,7 +345,29 @@ element("#add-return").addEventListener("click", () => {
 });
 element("#close-dialog").addEventListener("click", () => element("#add-dialog").close());
 const returnRetailer = setupRetailerSelect("#return-retailer");
-setupRetailerSelect("#email-retailer", "Amazon");
+const emailRetailer = setupRetailerSelect("#email-retailer", "Amazon");
+
+function updateEmailPreview() {
+  const sample = sampleReturns.find((item) => item.retailer === emailRetailer.value);
+  const previewForm = element("#email-form");
+
+  if (!sample) {
+    element("#email-preview-retailer").textContent = "Select a platform";
+    element("#email-preview-order").textContent = "Choose a retailer to see a matching sample order.";
+    element("#email-preview-deadline").textContent = "No sample deadline selected.";
+    previewForm.elements.deadline.value = "";
+    return;
+  }
+
+  element("#email-preview-retailer").textContent = sample.retailer + " · Return confirmation";
+  element("#email-preview-order").textContent = sample.item + " · Order " + sample.orderReference;
+  element("#email-preview-deadline").textContent = "Return deadline: " + deadlineText(sample.deadline);
+  previewForm.elements.deadline.value = sample.deadline;
+}
+
+emailRetailer.addEventListener("change", updateEmailPreview);
+element("#review-email-link").addEventListener("click", updateEmailPreview);
+updateEmailPreview();
 element("#return-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -397,8 +419,7 @@ element("#returns").addEventListener("click", (event) => {
 
 const emailDialog = element("#email-dialog");
 element("#preview-email").addEventListener("click", () => {
-  const form = element("#email-form");
-  form.elements.deadline.value = dateOffset(1);
+  updateEmailPreview();
   emailDialog.showModal();
 });
 element("#close-email").addEventListener("click", () => emailDialog.close());
