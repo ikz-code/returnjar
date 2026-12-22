@@ -27,7 +27,7 @@ The API exposes `POST /api/auth/register` and `POST /api/auth/login`.
 Registration hashes passwords with BCrypt; successful registration/login
 returns a 15-minute HS256 bearer token. Send it on protected requests as
 `Authorization: Bearer <accessToken>`. `GET /api/account/me` returns the
-identity verified from that token.
+identity verified from that token. Protected data routes include `GET /api/returns`, `GET /api/returns/{id}/events`, `PATCH /api/returns/{id}/status`, `DELETE /api/returns/{id}`, and `GET /api/email-imports`.
 
 Set `RETURNJAR_JWT_SECRET` to a base64-encoded random secret with at least
 32 bytes (generate it using `openssl rand -base64 32`). Keep the value in
