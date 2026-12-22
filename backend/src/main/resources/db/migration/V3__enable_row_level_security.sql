@@ -1,0 +1,17 @@
+-- Keep application data accessible only through the trusted Spring backend.
+ALTER TABLE public.app_users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.returns ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.return_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.email_imports ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL PRIVILEGES ON TABLE
+  public.app_users,
+  public.orders,
+  public.returns,
+  public.return_events,
+  public.email_imports
+FROM anon, authenticated;
+
+-- This Supabase-managed event-trigger helper is not an application RPC.
+REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
