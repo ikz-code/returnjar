@@ -1,0 +1,67 @@
+package com.returnjar.controller;
+
+import com.returnjar.repository.ReturnEventRepository;
+import com.returnjar.repository.ReturnRepository;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/returns")
+public class ReturnController {
+    private final ReturnRepository returns;
+    private final ReturnEventRepository events;
+
+    public ReturnController(ReturnRepository returns, ReturnEventRepository events) {
+        this.returns = returns;
+        this.events = events;
+    }
+
+    @GetMapping
+    public List<Map<String, Object>> list(@AuthenticationPrincipal Jwt jwt) {
+        return returns.findAllForUser(userId(jwt));
+    }
+
+    @GetMapping("/{returnId}/events")
+    public List<Map<String, Object>> events(@PathVariable UUID returnId,
+                                             @AuthenticationPrincipal Jwt jwt) {
+        return events.findForReturn(returnId, userId(jwt));
+    }
+
+    @PatchMapping("/{returnId}/status")
+    public void updateStatus(@PathVariable UUID returnId,
+                             @Valid @RequestBody StatusUpdate update,
+                             @AuthenticationPrincipal Jwt jwt) {
+        if (returns.updateStatus(returnId, userId(jwt), update.status()) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Return not found");
+        }
+    }
+
+    @DeleteMapping("/{returnId}")
+    public void delete(@PathVariable UUID returnId, @AuthenticationPrincipal Jwt jwt) {
+        if (returns.delete(returnId, userId(jwt)) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Return not found");
+        }
+    }
+
+    private UUID userId(Jwt jwt) {
+        return UUID.fromString(jwt.getSubject());
+    }
+
+    public record StatusUpdate(@NotBlank @Size(max = 30) String status) {}
+}
