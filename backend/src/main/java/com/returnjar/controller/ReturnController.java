@@ -20,10 +20,14 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Set;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/returns")
 public class ReturnController {
+    private static final Set<String> ALLOWED_STATUSES = Set.of(
+            "TO_RETURN", "RETURNED", "REFUND_PENDING", "REFUND_RECEIVED", "CANCELLED");
     private final ReturnRepository returns;
     private final ReturnEventRepository events;
 
@@ -47,7 +51,11 @@ public class ReturnController {
     public void updateStatus(@PathVariable UUID returnId,
                              @Valid @RequestBody StatusUpdate update,
                              @AuthenticationPrincipal Jwt jwt) {
-        if (returns.updateStatus(returnId, userId(jwt), update.status()) == 0) {
+        String status = update.status().trim().toUpperCase(Locale.ROOT);
+        if (!ALLOWED_STATUSES.contains(status)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported return status");
+        }
+        if (returns.updateStatus(returnId, userId(jwt), status) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Return not found");
         }
     }
