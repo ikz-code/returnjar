@@ -2,6 +2,7 @@ package com.returnjar.repository;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -26,15 +27,29 @@ public class ReturnRepository {
                 """, userId);
     }
 
+    @Transactional
     public int updateStatus(UUID returnId, UUID userId, String status) {
-        return jdbc.update("""
+        String normalizedStatus = status.trim().toUpperCase(java.util.Locale.ROOT);
+        int updated = jdbc.update("""
                 UPDATE returns r
-                SET status = ?, updated_at = now()
+                SET status = ?,
+                    refund_received_at = CASE
+                        WHEN ? = 'REFUND_RECEIVED' THEN COALESCE(r.refund_received_at, now())
+                        ELSE r.refund_received_at
+                    END,
+                    updated_at = now()
                 FROM orders o
                 WHERE r.order_id = o.id
                   AND o.user_id = ?
                   AND r.id = ?
-                """, status, userId, returnId);
+                """, normalizedStatus, normalizedStatus, userId, returnId);
+        if (updated == 1) {
+            jdbc.update("""
+                    INSERT INTO return_events (return_id, event_type, details)
+                    VALUES (?, 'STATUS_CHANGED', jsonb_build_object('status', ?))
+                    """, returnId, normalizedStatus);
+        }
+        return updated;
     }
 
     public int delete(UUID returnId, UUID userId) {
