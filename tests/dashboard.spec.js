@@ -1,16 +1,79 @@
 const { test, expect } = require("@playwright/test");
 
+async function mockSupabase(page, user = { id: "11111111-1111-4111-8111-111111111111", email: "shopper@example.com" }) {
+  await page.addInitScript((initialUser) => {
+    window.__mockAuthUser = initialUser;
+  }, user);
+
+  await page.route("https://esm.sh/@supabase/supabase-js@2.105.0", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/javascript",
+      headers: { "access-control-allow-origin": "*" },
+      body: `
+        export function createClient() {
+          return {
+            auth: {
+              getUser: async () => ({ data: { user: globalThis.__mockAuthUser }, error: null }),
+              signOut: async () => {
+                globalThis.__mockAuthUser = null;
+                return { error: null };
+              },
+              signInWithPassword: async () => {
+                globalThis.__mockAuthUser = {
+                  id: "11111111-1111-4111-8111-111111111111",
+                  email: "shopper@example.com"
+                };
+                return { error: null };
+              },
+              signUp: async () => ({ data: { session: null, user: null }, error: null })
+            }
+          };
+        }
+      `,
+    });
+  });
+}
+
 test.beforeEach(async ({ page }) => {
+  await mockSupabase(page);
   await page.goto("/");
 });
 
-test("shows the guest demo and four sample retailers", async ({ page }) => {
+test("shows the signed-in demo and four sample retailers", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
   await expect(page.locator(".return-card")).toHaveCount(4);
   for (const retailer of ["Amazon", "Walmart", "eBay", "Target"]) {
     await expect(page.locator(".return-card").filter({ hasText: retailer })).toHaveCount(1);
   }
   await expect(page.locator(".return-card")).toHaveCount(4);
+});
+
+test("redirects signed-out visitors to the login page", async ({ page }) => {
+  await page.evaluate(() => { window.__mockAuthUser = null; });
+  await page.goto("/");
+  await expect(page).toHaveURL(/login\.html/);
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+});
+
+test("signs in with Supabase and returns to the protected dashboard", async ({ page }) => {
+  await page.evaluate(() => { window.__mockAuthUser = null; });
+  await page.goto("/login.html");
+  await page.locator("#email").fill("shopper@example.com");
+  await page.locator("#password").fill("correct horse battery staple");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/index\.html/);
+  await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
+});
+
+test("registration asks the user to confirm their email", async ({ page }) => {
+  await page.evaluate(() => { window.__mockAuthUser = null; });
+  await page.goto("/login.html");
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.locator("#email").fill("new-shopper@example.com");
+  await page.locator("#password").fill("correct horse battery staple");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.locator("#auth-status")).toContainText("Check your email for a confirmation link");
 });
 
 test("filters the return list by platform", async ({ page }) => {
@@ -58,16 +121,21 @@ test("keeps the mobile layout within the viewport", async ({ page, isMobile }) =
   await expect(page.getByRole("button", { name: /add return/i })).toBeVisible();
 });
 
-test("matches the guest demo header and keeps account-only sign-out hidden", async ({ page }) => {
+test("shows the authenticated account action in the dashboard header", async ({ page }) => {
   const header = page.locator(".site-header");
   await expect(header.getByRole("link", { name: "returnjar home" })).toBeVisible();
-  await expect(header.getByRole("link", { name: "Sign out of demo" })).toBeHidden();
+  await expect(header.getByText("shopper@example.com")).toBeVisible();
+  await expect(header.getByRole("button", { name: "Sign out" })).toBeVisible();
   await expect(header.getByRole("button", { name: "+ Add return" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Review emails" })).toBeVisible();
   await expect(page.locator(".status-tabs [data-status-tab]")).toHaveCount(3);
 });
 
+test("signs out and returns to the login page", async ({ page }) => {
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/login\.html/);
+});
 
 test("labels demo behavior and calculates the initial due-soon count", async ({ page }) => {
   const notice = page.locator(".demo-notice");
@@ -77,7 +145,6 @@ test("labels demo behavior and calculates the initial due-soon count", async ({ 
   await expect(notice).toContainText("Full features are coming soon");
   await expect(page.locator("#due-soon")).toHaveText("1 due in the next 7 days");
 });
-
 
 test("opens About ReturnJar in a dialog instead of rendering it below the returns", async ({ page }) => {
   const about = page.getByRole("dialog", { name: /Returns, without the guesswork/i });
