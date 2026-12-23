@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DatabaseMigrationIntegrationTest {
     @Container
     static final PostgreSQLContainer postgres =
-            new PostgreSQLContainer("postgres:16-alpine");
+            new PostgreSQLContainer("postgres:16-alpine").withInitScript("db/test-init.sql");
 
     private static JdbcTemplate jdbc;
 
