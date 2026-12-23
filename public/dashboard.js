@@ -332,7 +332,7 @@ async function addReturn(data) {
   const payload = {
     retailer: data.get("retailer"),
     itemName: data.get("item").trim(),
-    orderReference: null,
+    orderReference: data.get("orderReference").trim() || null,
     purchasedAt: null,
     returnDeadline: data.get("deadline") || null,
     reason: null,
@@ -375,10 +375,55 @@ function setEntryTab(value) {
     button.classList.toggle("active", selected);
     button.setAttribute("aria-selected", String(selected));
   });
-  element("#email-entry-panel").hidden = value !== "email";
+  element("#email-entry-panel").hidden = value !== "read";
   element("#manual-entry-panel").hidden = value !== "manual";
   element("#return-form").hidden = value !== "manual";
 }
+
+function parseOrderDetails(text) {
+  const source = text.replace(/\r/g, "").replace(/=\r?\n/g, "");
+  const field = (pattern) => source.match(pattern)?.[1]?.trim() || "";
+  const retailer = popularRetailers.find((name) => source.toLowerCase().includes(name.toLowerCase())) || "";
+  const item = field(/(?:item|product|description)\s*[:#-]\s*([^\n]+)/i);
+  const orderReference = field(/(?:order\s*(?:number|no\.?|#|id|reference)?|confirmation\s*(?:number|#))\s*[:#-]?\s*([A-Z0-9-]{5,})/i);
+  const deadlineText = field(/(?:return\s*(?:by|deadline|before)|ship\s*by|send\s*by)\s*[:#-]?\s*([^\n]+)/i);
+  const refundText = field(/(?:refund(?: amount)?|total)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
+  let deadline = "";
+  if (deadlineText) {
+    const parsed = new Date(deadlineText);
+    if (!Number.isNaN(parsed.getTime())) {
+      deadline = [parsed.getFullYear(), String(parsed.getMonth() + 1).padStart(2, "0"), String(parsed.getDate()).padStart(2, "0")].join("-");
+    }
+  }
+  return { retailer, item, orderReference, deadline, value: refundText };
+}
+
+element("#read-order-details").addEventListener("click", async () => {
+  const status = element("#order-read-status");
+  const file = element("#order-details-file").files[0];
+  const pasted = element("#order-details-text").value;
+  try {
+    const source = file ? await file.text() : pasted;
+    if (!source.trim()) {
+      status.textContent = "Choose a .eml or .txt file, or paste order details first.";
+      return;
+    }
+    const details = parseOrderDetails(source);
+    const form = element("#return-form");
+    if (details.retailer) form.elements.retailer.value = details.retailer;
+    if (details.item) form.elements.item.value = details.item;
+    if (details.orderReference) form.elements.orderReference.value = details.orderReference;
+    if (details.deadline) form.elements.deadline.value = details.deadline;
+    if (details.value) form.elements.value.value = details.value;
+    const found = Object.values(details).filter(Boolean).length;
+    status.textContent = found
+      ? "Details read. Review the fields before saving."
+      : "No familiar fields found. You can still enter the details manually.";
+    setEntryTab("manual");
+  } catch {
+    status.textContent = "Could not read that file. Try a plain-text .eml or .txt file, or paste the confirmation.";
+  }
+});
 document.querySelectorAll("[data-entry-tab]").forEach((button) => {
   button.addEventListener("click", () => setEntryTab(button.dataset.entryTab));
 });
