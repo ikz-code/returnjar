@@ -481,6 +481,7 @@ element("#sign-out").addEventListener("click", async () => {
   }
   currentUser = null;
   returns = [];
+  csrfToken = "";
   element("#sign-out").hidden = true;
   element("#account-button").textContent = "Sign in";
   render();
