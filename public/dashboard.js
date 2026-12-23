@@ -28,6 +28,7 @@ let currentUser = null;
 let csrfToken = "";
 let csrfHeader = "X-XSRF-TOKEN";
 let authMode = "login";
+let pendingImport = null;
 let activeStatus = "TO_RETURN";
 
 const statusLabels = {
@@ -333,9 +334,9 @@ async function addReturn(data) {
     retailer: data.get("retailer"),
     itemName: data.get("item").trim(),
     orderReference: data.get("orderReference").trim() || null,
-    purchasedAt: null,
+    purchasedAt: data.get("purchasedAt") || null,
     returnDeadline: data.get("deadline") || null,
-    reason: null,
+    reason: data.get("reason").trim() || null,
     refundAmount: rawValue ? Number(rawValue) : null,
     currency: "USD",
   };
@@ -401,27 +402,68 @@ function parseOrderDetails(text) {
 element("#read-order-details").addEventListener("click", async () => {
   const status = element("#order-read-status");
   const file = element("#order-details-file").files[0];
-  const pasted = element("#order-details-text").value;
+  const pasted = element("#order-details-text").value.trim();
+  const button = element("#read-order-details");
+  button.disabled = true;
+  status.textContent = "Reading order details…";
   try {
-    const source = file ? await file.text() : pasted;
-    if (!source.trim()) {
-      status.textContent = "Choose a .eml or .txt file, or paste order details first.";
+    let imported;
+    if (file) {
+      if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+        throw new Error("Choose a file between 1 byte and 10 MB.");
+      }
+      if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
+        const body = new FormData();
+        body.append("file", file);
+        imported = await apiRequest("/api/imports/screenshots", { method: "POST", body });
+      } else if (/\.eml$/i.test(file.name)) {
+        const body = new FormData();
+        body.append("file", file);
+        imported = await apiRequest("/api/imports/eml", { method: "POST", body });
+      } else if (/\.txt$/i.test(file.name)) {
+        imported = await apiRequest("/api/imports/paste", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: await file.text() }),
+        });
+      } else {
+        throw new Error("Use an .eml, .txt, .png, .jpg, .jpeg, or .webp file.");
+      }
+    } else {
+      if (!pasted) throw new Error("Choose an order file or paste the order details first.");
+      imported = await apiRequest("/api/imports/paste", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: pasted }),
+      });
+    }
+
+    const draft = (imported.items || []).find((item) => item.reviewState === "REVIEW");
+    if (!draft) {
+      pendingImport = null;
+      status.textContent = "The file was received, but no order details could be identified. Please enter them manually.";
+      setEntryTab("manual");
       return;
     }
-    const details = parseOrderDetails(source);
+
+    pendingImport = { importId: imported.id, itemId: draft.id, version: draft.version };
     const form = element("#return-form");
-    if (details.retailer) form.elements.retailer.value = details.retailer;
-    if (details.item) form.elements.item.value = details.item;
-    if (details.orderReference) form.elements.orderReference.value = details.orderReference;
-    if (details.deadline) form.elements.deadline.value = details.deadline;
-    if (details.value) form.elements.value.value = details.value;
-    const found = Object.values(details).filter(Boolean).length;
-    status.textContent = found
-      ? "Details read. Review the fields before saving."
-      : "No familiar fields found. You can still enter the details manually.";
+    if (draft.retailer) {
+      if (![...returnRetailer.options].some((option) => option.value === draft.retailer)) {
+        returnRetailer.add(new Option(draft.retailer, draft.retailer));
+      }
+      form.elements.retailer.value = draft.retailer;
+    }
+    form.elements.item.value = draft.itemName || "";
+    form.elements.orderReference.value = draft.orderReference || "";
+    form.elements.deadline.value = draft.returnDeadline || "";
+    form.elements.value.value = draft.refundAmount ?? "";
+    status.textContent = "Details extracted. Review and correct every field before saving.";
     setEntryTab("manual");
-  } catch {
-    status.textContent = "Could not read that file. Try a plain-text .eml or .txt file, or paste the confirmation.";
+  } catch (error) {
+    status.textContent = error.message || "Could not read this file. Try another file or enter the details manually.";
+  } finally {
+    button.disabled = false;
   }
 });
 document.querySelectorAll("[data-entry-tab]").forEach((button) => {
@@ -429,7 +471,11 @@ document.querySelectorAll("[data-entry-tab]").forEach((button) => {
 });
 
 element("#add-return").addEventListener("click", () => {
+  pendingImport = null;
   element("#return-form").reset();
+  element("#order-details-file").value = "";
+  element("#order-details-text").value = "";
+  element("#order-read-status").textContent = "";
   element("#add-title").textContent = "Add a return";
   setEntryTab("manual");
   element("#add-dialog").showModal();
@@ -445,7 +491,30 @@ element("#return-form").addEventListener("submit", async (event) => {
   const submit = form.querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
-    await addReturn(new FormData(form));
+    const data = new FormData(form);
+    if (pendingImport) {
+      const rawValue = data.get("value").trim();
+      await apiRequest(`/api/imports/${encodeURIComponent(pendingImport.importId)}/items/${encodeURIComponent(pendingImport.itemId)}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          retailer: data.get("retailer"),
+          itemName: data.get("item").trim(),
+          orderReference: data.get("orderReference").trim() || null,
+          purchasedAt: data.get("purchasedAt") || null,
+          returnDeadline: data.get("deadline") || null,
+          reason: data.get("reason").trim() || null,
+          refundAmount: rawValue ? Number(rawValue) : null,
+          currency: "USD",
+          expectedVersion: pendingImport.version,
+        }),
+      });
+      pendingImport = null;
+      await loadReturns();
+      setMessage("Reviewed order details and saved the return.");
+    } else {
+      await addReturn(data);
+    }
     form.reset();
     element("#add-dialog").close();
   } catch (error) {
