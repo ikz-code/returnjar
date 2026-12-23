@@ -460,6 +460,7 @@ element("#auth-form").addEventListener("submit", async (event) => {
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({ email, password }),
       });
+      csrfToken = "";
     }
     const account = await apiRequest("/api/auth/me");
     setSignedIn(account);
