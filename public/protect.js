@@ -1,7 +1,8 @@
 import { supabase } from "./supabase-client.js";
 
 const loginUrl = new URL("./login.html", window.location.href);
-const nextPath = window.location.pathname + window.location.search + window.location.hash;
+const nextPath = (window.location.pathname === "/" ? "/index.html" : window.location.pathname)
+  + window.location.search + window.location.hash;
 loginUrl.searchParams.set("next", nextPath);
 
 try {
