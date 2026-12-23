@@ -189,3 +189,8 @@ main{width:min(920px,calc(100% - 48px));padding:50px 0 58px}
 
 /* About and return-policy content opens on demand in focused dialogs. */
 .quick-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}.quick-links .info-link{min-height:36px;padding:0;border:0;background:transparent;color:#536259;font:inherit;font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:3px}.quick-links .info-link:hover{color:#20513c}dialog.info-section,dialog.policy-section{width:min(760px,calc(100% - 28px));max-height:min(88dvh,820px);margin:auto;padding:24px;border:1px solid #e1e6df;border-radius:16px;background:#f7f8f5;color:#172820;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 22px 70px #1728202b}dialog.info-section::backdrop,dialog.policy-section::backdrop{background:#17282080;backdrop-filter:blur(2px)}.info-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}.info-dialog-heading .eyebrow{margin:0}.info-dialog-close{flex:none}.info-section,.policy-section{margin:0;padding:0}.info-intro h2{margin-bottom:10px}.info-benefits,.policy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.info-footnote{margin-top:16px}@media(max-width:700px){dialog.info-section,dialog.policy-section{padding:18px;width:calc(100% - 24px);max-height:calc(100dvh - 24px)}.info-benefits,.policy-grid{grid-template-columns:1fr}.quick-links{gap:8px 16px}.quick-links .info-link{font-size:12px}}
+
+/* Slightly enlarge the demo disclaimer while keeping it compact on mobile. */
+.demo-notice{font-size:14px;line-height:1.45;padding:10px 16px}
+.demo-notice-label{font-size:11px}
+@media(max-width:480px){.demo-notice{font-size:13px;padding:9px 12px}}
