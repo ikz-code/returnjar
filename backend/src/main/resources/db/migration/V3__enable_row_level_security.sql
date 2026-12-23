@@ -1,4 +1,5 @@
 -- Keep application data accessible only through the trusted Spring backend.
+-- Supabase roles and its optional event-trigger helper are supplied by Supabase.
 ALTER TABLE public.app_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.returns ENABLE ROW LEVEL SECURITY;
