@@ -194,3 +194,9 @@ main{width:min(920px,calc(100% - 48px));padding:50px 0 58px}
 .demo-notice{font-size:14px;line-height:1.45;padding:10px 16px}
 .demo-notice-label{font-size:11px}
 @media(max-width:480px){.demo-notice{font-size:13px;padding:9px 12px}}
+
+
+/* Sign out is state-controlled by dashboard.js; don't let demo styling hide it. */
+.sign-out[hidden]{display:none!important}
+.sign-out:not([hidden]){display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;padding:0 8px;color:var(--ink);font:inherit;font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+@media(max-width:700px){.account-actions{gap:8px}.sign-out:not([hidden]){min-height:40px;padding:0 5px;font-size:12px}}
