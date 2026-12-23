@@ -441,7 +441,13 @@ element("#close-auth").addEventListener("click", () => element("#account-dialog"
 element("#auth-toggle").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
 element("#auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const email = element("#auth-email").value.trim();
+  const emailField = element("#auth-email");
+  const email = emailField.value.trim();
+  emailField.value = email;
+  if (!emailField.checkValidity()) {
+    emailField.reportValidity();
+    return;
+  }
   const password = element("#auth-password").value;
   const submit = element("#auth-submit");
   submit.disabled = true;
