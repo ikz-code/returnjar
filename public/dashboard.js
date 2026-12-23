@@ -282,7 +282,10 @@ function setAuthMode(mode) {
   element("#auth-submit").textContent = mode === "login" ? "Sign in" : "Create account";
   element("#auth-toggle").textContent = mode === "login" ? "Create an account" : "I already have an account";
   element("#auth-error").hidden = true;
-  element("#auth-password").setAttribute("autocomplete", mode === "login" ? "current-password" : "new-password");
+  const password = element("#auth-password");
+  password.setAttribute("autocomplete", mode === "login" ? "current-password" : "new-password");
+  if (mode === "register") password.setAttribute("minlength", "12");
+  else password.removeAttribute("minlength");
 }
 
 function openAuthDialog() {
