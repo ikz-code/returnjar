@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07502e">
+  <title>Sign in — returnjar</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./dashboard.css">
+  <link rel="stylesheet" href="./auth.css">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <a href="./login.html" aria-label="returnjar home">
+      <img class="auth-brand" src="./returnjar-logo.svg" alt="returnjar">
+    </a>
+    <p class="eyebrow">YOUR RETURNS, IN ONE PLACE</p>
+    <h1 id="auth-title">Welcome back</h1>
+    <p class="auth-intro" id="auth-intro">Sign in to securely access your ReturnJar account.</p>
+    <form class="auth-form" id="auth-form">
+      <label for="email">Email address
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="320" required>
+      </label>
+      <label for="password">Password
+        <input id="password" name="password" type="password" autocomplete="current-password" minlength="12" required>
+      </label>
+      <button class="primary-button" id="auth-submit" type="submit">Sign in</button>
+    </form>
+    <p class="auth-status" id="auth-status" role="status" aria-live="polite"></p>
+    <p class="auth-switch" id="auth-switch">New to ReturnJar? <button id="toggle-mode" type="button">Create an account</button></p>
+  </main>
+  <script type="module" src="./auth.js"></script>
+</body>
+</html>
