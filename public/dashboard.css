@@ -146,3 +146,24 @@ form { display:grid; gap:13px; }
 .policy-reminder ul{margin:12px 0 0;padding-left:20px;color:var(--muted);line-height:1.8;font-size:14px}
 .info-footnote{margin-top:20px;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:700px){.info-section,.policy-section{margin-top:42px;padding-top:26px}.info-benefits,.policy-grid{grid-template-columns:1fr}.info-benefits article,.policy-card{padding:16px}}
+
+/* Dedicated sign-in entry: show the dashboard only after authentication. */
+[hidden] { display:none !important; }
+#account-dialog[open] {
+  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  margin:0; padding:28px 20px; border:0; border-radius:0; box-shadow:none;
+  background:#f7f9f7; display:grid; place-items:center; overflow:auto;
+}
+#account-dialog::backdrop { background:#f7f9f7; }
+#auth-form { width:min(100%,400px); margin:auto; padding:clamp(24px,5vw,36px); display:grid; gap:16px;
+  border:1px solid var(--line); border-radius:16px; background:#fff; box-shadow:0 12px 40px rgb(23 40 32 / 7%); }
+.auth-brand { display:inline-flex; width:max-content; margin-bottom:8px; }
+.auth-brand img { display:block; width:150px; height:auto; }
+#auth-title { margin:0; font-size:clamp(28px,5vw,34px); letter-spacing:-.045em; }
+#auth-copy { margin:0; line-height:1.6; }
+#auth-form label { gap:7px; color:var(--ink); font-size:13px; }
+#auth-form input { width:100%; min-height:46px; }
+#auth-submit { width:100%; min-height:46px; margin-top:4px; }
+#auth-toggle { padding:0; border:0; background:none; color:var(--green); font-weight:700; text-decoration:underline; }
+#auth-form > .helper-copy { margin:0; text-align:center; }
+#auth-error { margin:0; color:#a12d25; }
