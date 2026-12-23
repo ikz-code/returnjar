@@ -26,27 +26,34 @@ database.
 
 ### Authentication and account isolation
 
-The API exposes `POST /api/auth/register` and `POST /api/auth/login`.
-Registration hashes passwords with BCrypt; successful registration/login
-returns a 15-minute HS256 bearer token. Send it on protected requests as
-`Authorization: Bearer <accessToken>`. `GET /api/account/me` returns the
-identity verified from that token. Protected data routes include `GET /api/returns`, `GET /api/returns/{id}/events`, `PATCH /api/returns/{id}/status`, `DELETE /api/returns/{id}`, and `GET /api/email-imports`.
+The browser uses Supabase Auth for email/password registration and sign-in.
+`public/login.html` is the entry point; `public/protect.js` verifies the
+current Supabase user before revealing the dashboard and redirects signed-out
+visitors to sign in. The browser uses only the project's publishable key.
+Never place a Supabase secret or service-role key in static assets.
 
-Set `RETURNJAR_JWT_SECRET` to a base64-encoded random secret with at least
-32 bytes (generate it using `openssl rand -base64 32`). Keep the value in
-Railway's secret environment variables. Do not use the example placeholder
-as a production secret.
+The Java API accepts Supabase access tokens as bearer tokens. Spring Security
+validates the JWT signature against the project's JWKS, checks the Supabase
+issuer, the `authenticated` audience and role, and requires a UUID subject.
+`GET /api/auth/me` returns the verified user identity. Set `SUPABASE_URL`
+on the backend service; do not configure a second application password or JWT
+secret.
 
-Account-owned repository queries derive the user ID from the verified token.
-Return reads/updates/deletes are scoped through the owning order; event reads
-are scoped through the return and order; email imports are scoped by owner.
-Never accept a user ID from the browser as authorization.
+In Supabase, `app_users.id` is linked to `auth.users.id`. A database
+trigger creates the matching application account when a Supabase Auth user is
+created. Row Level Security policies scope orders, returns, return events,
+and email imports to the authenticated user. The backend must continue to
+derive ownership from the verified JWT subject; never accept a user ID from
+the browser as authorization.
 
-The Testcontainers suites verify registration/login, invalid and tampered
-tokens, protected endpoints, and two-account isolation for returns, events,
-and email imports. They require Docker and run in the
-`Backend database tests` GitHub Actions workflow. The frontend is not yet
-connected to these auth endpoints, and no production auth rollout is implied.
+Configure the Supabase Auth **Site URL** and **Redirect URLs** with the actual
+Cloudflare Pages production origin and any preview/local origins used for
+testing. The confirmation email redirects to `index.html`.
+
+The existing dashboard still contains explicitly labelled demo/sample data;
+authentication protects the route, but the static demo has not yet been
+connected to the live returns API. Do not treat demo interactions as persisted
+account data.
 
 ### Run locally
 
