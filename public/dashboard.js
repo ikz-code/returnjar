@@ -293,6 +293,8 @@ function openAuthDialog() {
 
 function setSignedIn(account) {
   currentUser = account;
+  element(".site-header").hidden = false;
+  element("#dashboard").hidden = false;
   element("#account-button").textContent = account.email;
   element("#sign-out").hidden = false;
   element("#account-button").setAttribute("aria-label", `Signed in as ${account.email}`);
