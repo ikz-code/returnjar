@@ -196,7 +196,52 @@ main{width:min(920px,calc(100% - 48px));padding:50px 0 58px}
 @media(max-width:480px){.demo-notice{font-size:13px;padding:9px 12px}}
 
 
-/* Sign out is state-controlled by dashboard.js; don't let demo styling hide it. */
+/* Keep both add-return paths obvious and usable on small screens. */
+#add-dialog .entry-tabs{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
+#add-dialog .entry-tab{display:flex;align-items:center;justify-content:center;min-height:52px;padding:10px 8px;border:1px solid var(--line);border-bottom:3px solid transparent;border-radius:9px 9px 0 0;font-size:13px;line-height:1.25;text-align:center;white-space:normal}
+#add-dialog .entry-tab.active{border-bottom-color:var(--green);background:var(--green-soft);color:var(--green)}
+#add-dialog .entry-panel[hidden],#add-dialog .return-form[hidden]{display:none!important}
+#add-dialog #order-details-text{width:100%;min-height:112px;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit;resize:vertical}
+#add-dialog #order-details-file{width:100%;padding:10px;border:1px dashed var(--line);border-radius:9px;background:#fff}
+#add-dialog .order-file-label{font-weight:700;font-size:13px}
+#add-dialog #read-order-details{width:100%}
+@media(max-width:420px){
+  #add-dialog .entry-tabs{grid-template-columns:1fr 1fr;gap:4px}
+  #add-dialog .entry-tab{font-size:12px;padding:8px 5px;min-height:58px}
+}
 .sign-out[hidden]{display:none!important}
 .sign-out:not([hidden]){display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;padding:0 8px;color:var(--ink);font:inherit;font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 @media(max-width:700px){.account-actions{gap:8px}.sign-out:not([hidden]){min-height:40px;padding:0 5px;font-size:12px}}
+
+/* Compact account control: keep sign-out discoverable without crowding the header. */
+.account-menu{position:relative;flex:none}
+.account-menu[hidden]{display:none!important}
+.account-trigger{display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:4px 10px 4px 5px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:13px;font-weight:650;list-style:none;cursor:pointer}
+.account-trigger::-webkit-details-marker{display:none}
+.account-avatar{display:grid;width:30px;height:30px;place-items:center;border-radius:50%;background:var(--green-soft);color:var(--green)}
+.account-avatar svg{width:17px;height:17px}
+.account-chevron{margin-left:1px;color:var(--muted);font-size:15px;line-height:1}
+.account-popover{position:absolute;z-index:20;top:calc(100% + 9px);right:0;display:grid;gap:8px;width:176px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 32px rgb(23 40 32 / 14%)}
+.account-popover-title{padding:2px 5px 7px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.account-popover .sign-out{display:flex;align-items:center;width:100%;min-height:40px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;text-align:left;cursor:pointer}
+.account-popover .sign-out:hover{background:#f3f6f2;color:var(--green)}
+.account-actions{gap:10px}
+@media(max-width:480px){
+ .account-trigger{min-height:40px;gap:7px;padding-right:8px;font-size:12px}
+ .account-avatar{width:28px;height:28px}
+ .account-actions{gap:8px}
+ .account-actions>#add-return{padding:0 10px;font-size:12px}
+}
+
+/* Final account control: quiet icon button, clear identity, obvious sign-out. */
+.account-trigger{width:42px;height:42px;min-height:42px;justify-content:center;gap:0;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff}
+.account-trigger:hover,.account-menu[open]>.account-trigger{border-color:#aebdaf;background:#f7faf6}
+.account-avatar{width:30px;height:30px}
+.account-chevron,.account-trigger-label{display:none}
+.account-popover{width:min(280px,calc(100vw - 32px));gap:10px;padding:14px}
+.account-popover-title{padding:0 2px;color:var(--muted);font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase}
+.account-email{display:block;padding:0 2px;color:var(--ink);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.account-menu-divider{height:1px;margin:2px 0;background:var(--line)}
+.account-popover .sign-out{min-height:42px;padding:0 10px;border-radius:8px;background:#f7f8f5;color:var(--ink);font-size:13px;font-weight:650;text-decoration:none}
+.account-popover .sign-out:hover{background:var(--green-soft);color:var(--green)}
+@media(max-width:480px){.account-trigger{width:40px;height:40px;min-height:40px}.account-actions>#add-return{padding:0 12px}}
