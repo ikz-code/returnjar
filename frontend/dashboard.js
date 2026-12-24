@@ -620,7 +620,7 @@ element("#auth-form").addEventListener("submit", async (event) => {
     const account = await apiRequest("/api/auth/me");
     setSignedIn(account);
     await loadReturns();
-    setMessage(authMode === "register" ? "Account created." : "Signed in.");
+    if (authMode === "register") setMessage("Account created.");
   } catch (error) {
     element("#auth-error").textContent = error.message;
     element("#auth-error").hidden = false;
