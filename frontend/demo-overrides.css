@@ -232,3 +232,16 @@ main{width:min(920px,calc(100% - 48px));padding:50px 0 58px}
  .account-actions{gap:8px}
  .account-actions>#add-return{padding:0 10px;font-size:12px}
 }
+
+/* Final account control: quiet icon button, clear identity, obvious sign-out. */
+.account-trigger{width:42px;height:42px;min-height:42px;justify-content:center;gap:0;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff}
+.account-trigger:hover,.account-menu[open]>.account-trigger{border-color:#aebdaf;background:#f7faf6}
+.account-avatar{width:30px;height:30px}
+.account-chevron,.account-trigger-label{display:none}
+.account-popover{width:min(280px,calc(100vw - 32px));gap:10px;padding:14px}
+.account-popover-title{padding:0 2px;color:var(--muted);font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase}
+.account-email{display:block;padding:0 2px;color:var(--ink);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.account-menu-divider{height:1px;margin:2px 0;background:var(--line)}
+.account-popover .sign-out{min-height:42px;padding:0 10px;border-radius:8px;background:#f7f8f5;color:var(--ink);font-size:13px;font-weight:650;text-decoration:none}
+.account-popover .sign-out:hover{background:var(--green-soft);color:var(--green)}
+@media(max-width:480px){.account-trigger{width:40px;height:40px;min-height:40px}.account-actions>#add-return{padding:0 12px}}
