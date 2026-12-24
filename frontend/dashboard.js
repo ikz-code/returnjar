@@ -101,7 +101,12 @@ function setMessage(message, isError = false) {
 
 async function getCsrfToken() {
   if (csrfToken) return;
-  const response = await fetch(`${API_BASE}/api/auth/csrf`, { credentials: "include" });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/api/auth/csrf`, { credentials: "include" });
+  } catch {
+    throw new Error("We couldn't reach ReturnJar. Check your connection and try again.");
+  }
   if (!response.ok) throw new Error("Could not start a secure session. Please try again.");
   const data = await response.json();
   csrfToken = data.token;
