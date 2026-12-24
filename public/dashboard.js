@@ -427,7 +427,7 @@ element("#read-order-details").addEventListener("click", async () => {
           body: JSON.stringify({ text: await file.text() }),
         });
       } else {
-        throw new Error("Use an .eml, .txt, .png, .jpg, .jpeg, or .webp file.");
+        throw new Error("Use an .eml, .txt, .png, .jpg, or .jpeg file.");
       }
     } else {
       if (!pasted) throw new Error("Choose an order file or paste the order details first.");
