@@ -653,6 +653,7 @@ element("#add-return").addEventListener("click", () => {
   element("#order-details-file").value = "";
   element("#order-details-text").value = "";
   element("#order-read-status").textContent = "";
+  element("#order-review-status").textContent = "";
   element("#add-title").textContent = "Add a return";
   setEntryTab("manual");
   element("#add-dialog").showModal();
