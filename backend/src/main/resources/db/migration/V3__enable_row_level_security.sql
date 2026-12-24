@@ -14,3 +14,11 @@ REVOKE ALL PRIVILEGES ON TABLE
   public.email_imports
 FROM anon, authenticated;
 
+-- This Supabase-managed event-trigger helper is not an application RPC.
+DO $rls$
+BEGIN
+    IF to_regprocedure('public.rls_auto_enable()') IS NOT NULL THEN
+        EXECUTE 'REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated';
+    END IF;
+END;
+$rls$;
