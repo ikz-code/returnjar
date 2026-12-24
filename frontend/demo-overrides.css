@@ -194,3 +194,27 @@ main{width:min(920px,calc(100% - 48px));padding:50px 0 58px}
 .demo-notice{font-size:14px;line-height:1.45;padding:10px 16px}
 .demo-notice-label{font-size:11px}
 @media(max-width:480px){.demo-notice{font-size:13px;padding:9px 12px}}
+
+
+/* Sign out is state-controlled by dashboard.js; don't let demo styling hide it. */
+.sign-out[hidden]{display:none!important}
+.sign-out:not([hidden]){display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;padding:0 8px;color:var(--ink);font:inherit;font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+@media(max-width:700px){.account-actions{gap:8px}.sign-out:not([hidden]){min-height:40px;padding:0 5px;font-size:12px}}
+
+
+/* Keep both add-return paths obvious and usable on small screens. */
+#add-dialog .entry-tabs{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
+#add-dialog .entry-tab{display:flex;align-items:center;justify-content:center;min-height:52px;padding:10px 8px;border:1px solid var(--line);border-bottom:3px solid transparent;border-radius:9px 9px 0 0;font-size:13px;line-height:1.25;text-align:center;white-space:normal}
+#add-dialog .entry-tab.active{border-bottom-color:var(--green);background:var(--green-soft);color:var(--green)}
+#add-dialog .entry-panel[hidden],#add-dialog .return-form[hidden]{display:none!important}
+#add-dialog #order-details-text{width:100%;min-height:112px;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit;resize:vertical}
+#add-dialog #order-details-file{width:100%;padding:10px;border:1px dashed var(--line);border-radius:9px;background:#fff}
+#add-dialog .order-file-label{font-weight:700;font-size:13px}
+#add-dialog #read-order-details{width:100%}
+@media(max-width:420px){
+  #add-dialog .entry-tabs{grid-template-columns:1fr 1fr;gap:4px}
+  #add-dialog .entry-tab{font-size:12px;padding:8px 5px;min-height:58px}
+}
+.sign-out[hidden]{display:none!important}
+.sign-out:not([hidden]){display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;padding:0 8px;color:var(--ink);font:inherit;font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+@media(max-width:700px){.account-actions{gap:8px}.sign-out:not([hidden]){min-height:40px;padding:0 5px;font-size:12px}}
