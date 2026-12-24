@@ -304,9 +304,19 @@ function render() {
   const list = element("#returns");
   list.replaceChildren();
   if (visible.length === 0) {
-    list.append(createText("p", "empty-state", returns.length
-      ? "No returns match these filters."
-      : "No returns yet. Add your first return to get started."));
+    if (returns.length) {
+      list.append(createText("p", "empty-state", "No returns match these filters."));
+    } else {
+      const welcome = document.createElement("div");
+      welcome.className = "empty-state empty-state-welcome";
+      welcome.append(createText("h2", "", "Your returns, all in one place."));
+      welcome.append(createText("p", "", "Add an item to track its return deadline and refund. You can enter details yourself or upload an order confirmation for review."));
+      const addFirstReturn = createText("button", "primary-button", "Add your first return");
+      addFirstReturn.type = "button";
+      addFirstReturn.addEventListener("click", () => element("#add-return").click());
+      welcome.append(addFirstReturn);
+      list.append(welcome);
+    }
     return;
   }
   visible.forEach((item) => list.append(createReturnCard(item)));
