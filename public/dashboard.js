@@ -399,6 +399,36 @@ function parseOrderDetails(text) {
   return { retailer, item, orderReference, deadline, value: refundText };
 }
 
+const orderDropZone = element("#order-file-drop");
+const orderFileInput = element("#order-details-file");
+if (orderDropZone && orderFileInput) {
+  ["dragenter", "dragover"].forEach((eventName) => orderDropZone.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    orderDropZone.classList.add("drag-over");
+  }));
+  ["dragleave", "drop"].forEach((eventName) => orderDropZone.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    orderDropZone.classList.remove("drag-over");
+  }));
+  orderDropZone.addEventListener("drop", (event) => {
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) return;
+    const allowed = /\.(eml|txt|png|jpe?g)$/i.test(file.name);
+    if (!allowed) {
+      setMessage("Use an .eml, .txt, .png, .jpg, or .jpeg file.", true);
+      return;
+    }
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    orderFileInput.files = transfer.files;
+    element("#order-read-status").textContent = `Ready to read ${file.name}`;
+  });
+}
+orderFileInput?.addEventListener("change", () => {
+  const file = orderFileInput.files?.[0];
+  if (file) element("#order-read-status").textContent = `Selected ${file.name}`;
+});
+
 element("#read-order-details").addEventListener("click", async () => {
   const status = element("#order-read-status");
   const file = element("#order-details-file").files[0];
