@@ -1,101 +1,217 @@
 const { test, expect } = require("@playwright/test");
 
-test.beforeEach(async ({ page }) => {
+async function mockApi(page, options = {}) {
+  const accounts = new Map(options.accounts || []);
+  const returns = [];
+  let authenticatedEmail = null;
+
+  await page.route("https://api.returnjar.com/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const method = request.method();
+
+    if (url.pathname === "/api/auth/csrf" && method === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ headerName: "X-XSRF-TOKEN", token: "test-csrf-token" }),
+      });
+    }
+
+    if (url.pathname === "/api/auth/me" && method === "GET") {
+      if (!authenticatedEmail) {
+        return route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "Authentication required" }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ email: authenticatedEmail }),
+      });
+    }
+
+    if (url.pathname === "/api/auth/register" && method === "POST") {
+      const payload = request.postDataJSON();
+      const email = payload.email.trim().toLowerCase();
+      if (accounts.has(email)) {
+        return route.fulfill({
+          status: 409,
+          contentType: "application/problem+json",
+          body: JSON.stringify({ detail: "Duplicate account" }),
+        });
+      }
+      accounts.set(email, payload.password);
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ email }),
+      });
+    }
+
+    if (url.pathname === "/api/auth/login" && method === "POST") {
+      const payload = new URLSearchParams(request.postData() || "");
+      const email = (payload.get("email") || "").trim().toLowerCase();
+      if (accounts.get(email) !== payload.get("password")) {
+        return route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "Authentication failed" }),
+        });
+      }
+      authenticatedEmail = email;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ authenticated: true, email }),
+      });
+    }
+
+    if (url.pathname === "/api/auth/logout" && method === "POST") {
+      authenticatedEmail = null;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ authenticated: false }),
+      });
+    }
+
+    if (url.pathname === "/api/returns" && method === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(returns),
+      });
+    }
+
+    if (url.pathname === "/api/returns" && method === "POST") {
+      const payload = request.postDataJSON();
+      const record = {
+        id: String(returns.length + 1),
+        retailer: payload.retailer,
+        itemName: payload.itemName,
+        orderReference: payload.orderReference,
+        status: "TO_RETURN",
+        returnDeadline: payload.returnDeadline,
+        refundAmount: payload.refundAmount,
+        currency: "USD",
+        version: 1,
+      };
+      returns.push(record);
+      return route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify(record),
+      });
+    }
+
+    return route.fulfill({ status: 404, body: "Not found" });
+  });
+}
+
+async function signIn(page, email = "shopper@example.com", password = "a-strong-password") {
+  await mockApi(page, { accounts: [[email, password]] });
   await page.goto("/");
-});
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  await expect(page.locator("#account-menu")).toBeVisible();
+}
 
-test("shows the guest demo and four sample retailers", async ({ page }) => {
+test("shows a clear guest dashboard and sign-in entry point", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
   await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
-  await expect(page.locator(".return-card")).toHaveCount(4);
-  for (const retailer of ["Amazon", "Walmart", "eBay", "Target"]) {
-    await expect(page.locator(".return-card").filter({ hasText: retailer })).toHaveCount(1);
-  }
-  await expect(page.locator(".return-card")).toHaveCount(4);
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator("#account-menu")).toBeHidden();
+  await expect(page.locator("#to-return-count")).toHaveText("0");
+  await expect(page.locator("#pending-count")).toHaveText("0");
+  await expect(page.locator("#completed-count")).toHaveText("0");
+  await expect(page.getByRole("button", { name: "Add your first return" })).toBeVisible();
 });
 
-test("filters the return list by platform", async ({ page }) => {
-  await page.locator("#retailer-filter").selectOption("Amazon");
-  await expect(page.locator(".return-card")).toHaveCount(1);
-  await expect(page.locator(".return-card").first()).toContainText("Wireless headphones");
+test("shows a useful duplicate-email error during account creation", async ({ page }) => {
+  await mockApi(page, { accounts: [["taken@example.com", "a-strong-password"]] });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByLabel("Email").fill(" TAKEN@example.com ");
+  await page.getByLabel("Password").fill("a-strong-password");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.locator("#auth-error")).toBeVisible();
+  await expect(page.locator("#auth-error")).toContainText("already exists");
+  await expect(page.locator("#account-menu")).toBeHidden();
 });
 
-test("adds a return from the quick-entry dialog", async ({ page }) => {
-  await page.getByRole("button", { name: /add return/i }).click();
-  await page.getByRole("tab", { name: "Enter manually" }).click();
+test("shows inline errors for invalid email and short registration password", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByLabel("Email").fill("not-an-email");
+  await page.getByLabel("Password").fill("short");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.locator("#auth-error")).toHaveText(
+    "Enter a valid email address, such as name@example.com.",
+  );
+  await page.getByLabel("Email").fill("valid@example.com");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.locator("#auth-error")).toContainText("at least 12 characters");
+});
+
+test("creates an account, signs in, and shows the account menu", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByLabel("Email").fill("new@example.com");
+  await page.getByLabel("Password").fill("a-strong-password");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.locator("#account-menu")).toBeVisible();
+  await expect(page.locator("#account-email")).toHaveText("new@example.com");
+  await expect(page.locator("#app-message")).toContainText("Account created.");
+  await expect(page.getByRole("button", { name: "+ Add return" })).toBeVisible();
+});
+
+test("shows a clear error for an incorrect password", async ({ page }) => {
+  await mockApi(page, { accounts: [["shopper@example.com", "a-strong-password"]] });
+  await page.goto("/");
+  await page.getByLabel("Email").fill("shopper@example.com");
+  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  await expect(page.locator("#auth-error")).toContainText("Email or password is incorrect");
+});
+
+test("keeps sign out inside the account menu and returns to sign in", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await expect(page.getByText("shopper@example.com")).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.locator("#account-menu")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+});
+
+test("adds a return through manual entry and updates the dashboard", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add return" }).click();
   await page.locator("#return-retailer").selectOption("Target");
   await page.locator('#return-form input[name="item"]').fill("Desk lamp");
   await page.locator('#return-form input[name="value"]').fill("25.50");
-  await page.getByRole("button", { name: "Add to demo" }).click();
-
-  await expect(page.locator(".return-card")).toHaveCount(5);
-  await expect(page.locator(".return-card").filter({ hasText: "Desk lamp" })).toHaveCount(1);
-  await expect(page.locator("#to-return-count")).toHaveText("3");
+  await page.locator('#return-form input[name="deadline"]').fill("2027-01-12");
+  await page.getByRole("button", { name: "Save return" }).click();
+  await expect(page.locator("#to-return-count")).toHaveText("1");
+  await expect(page.locator("#returns")).toContainText("Desk lamp");
+  await expect(page.locator("#app-message")).toContainText("Return saved");
 });
 
-test("moves a return from to-return to refund-pending", async ({ page }) => {
-  const amazon = page.locator(".return-card").filter({ hasText: "Wireless headphones" });
-  await amazon.getByRole("button", { name: "Mark as sent" }).click();
-  await expect(amazon.locator(".badge.pending")).toHaveText("Refund pending");
-  await expect(page.locator("#pending-count")).toHaveText("2");
-});
-
-test("labels the email preview as sample data", async ({ page }) => {
-  await page.getByRole("button", { name: "Review emails" }).click();
-  const dialog = page.getByRole("dialog", { name: "Email import preview" });
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("Sample email only. No inbox is connected");
-  await expect(dialog).toContainText("Wireless headphones");
-});
-
-test("keeps the mobile layout within the viewport", async ({ page, isMobile }) => {
+test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Mobile viewport check");
-  await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
+  await mockApi(page);
+  await page.goto("/");
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth,
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
-  await expect(page.getByRole("button", { name: /add return/i })).toBeVisible();
-});
-
-test("matches the guest demo header and keeps account-only sign-out hidden", async ({ page }) => {
-  const header = page.locator(".site-header");
-  await expect(header.getByRole("link", { name: "returnjar home" })).toBeVisible();
-  await expect(header.getByRole("link", { name: "Sign out of demo" })).toBeHidden();
-  await expect(header.getByRole("button", { name: "+ Add return" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Review emails" })).toBeVisible();
-  await expect(page.locator(".status-tabs [data-status-tab]")).toHaveCount(3);
-});
-
-
-test("labels demo behavior and calculates the initial due-soon count", async ({ page }) => {
-  const notice = page.locator(".demo-notice");
-  await expect(notice).toBeVisible();
-  await expect(notice).toContainText("DEMO");
-  await expect(notice).toContainText("no real push notifications are sent");
-  await expect(notice).toContainText("Full features are coming soon");
-  await expect(page.locator("#due-soon")).toHaveText("1 due in the next 7 days");
-});
-
-
-test("opens About ReturnJar in a dialog instead of rendering it below the returns", async ({ page }) => {
-  const about = page.getByRole("dialog", { name: /Returns, without the guesswork/i });
-  await expect(about).toBeHidden();
-  await page.getByRole("button", { name: "About returnjar" }).click();
-  await expect(about).toBeVisible();
-  await expect(about).toContainText("Never miss a deadline");
-  await about.getByRole("button", { name: "Close About returnjar" }).click();
-  await expect(about).toBeHidden();
-});
-
-test("opens return policy guidance in a dialog on click", async ({ page }) => {
-  const policies = page.getByRole("dialog", { name: /Know the rules before you send it back/i });
-  await expect(policies).toBeHidden();
-  await page.getByRole("button", { name: "Return policies" }).click();
-  await expect(policies).toBeVisible();
-  await expect(policies).toContainText("Amazon return help");
-  await expect(policies).toContainText("Before you return anything");
-  await policies.getByRole("button", { name: "Close Return policies" }).click();
-  await expect(policies).toBeHidden();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });
