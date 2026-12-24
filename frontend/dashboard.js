@@ -718,6 +718,7 @@ element("#sign-out").addEventListener("click", async () => {
     await apiRequest("/api/auth/logout", { method: "POST" });
   } catch (error) {
     setMessage(error.message, true);
+    return;
   }
   currentUser = null;
   returns = [];
