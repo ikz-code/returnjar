@@ -343,8 +343,7 @@ function setAuthMode(mode) {
   element("#auth-error").hidden = true;
   const password = element("#auth-password");
   password.setAttribute("autocomplete", mode === "login" ? "current-password" : "new-password");
-  if (mode === "register") password.setAttribute("minlength", "12");
-  else password.removeAttribute("minlength");
+  password.removeAttribute("minlength");
 }
 
 function openAuthDialog() {
@@ -652,10 +651,6 @@ element("#auth-form").addEventListener("submit", async (event) => {
   const emailField = element("#auth-email");
   const email = emailField.value.trim();
   emailField.value = email;
-  if (!emailField.checkValidity()) {
-    emailField.reportValidity();
-    return;
-  }
   const password = element("#auth-password").value;
   const errorNode = element("#auth-error");
   const showAuthError = (message) => {
@@ -664,6 +659,21 @@ element("#auth-form").addEventListener("submit", async (event) => {
   };
   errorNode.textContent = "";
   errorNode.hidden = true;
+  if (!email) {
+    showAuthError("Enter your email address.");
+    emailField.focus();
+    return;
+  }
+  if (!emailField.checkValidity()) {
+    showAuthError("Enter a valid email address, such as name@example.com.");
+    emailField.focus();
+    return;
+  }
+  if (!password) {
+    showAuthError("Enter your password.");
+    element("#auth-password").focus();
+    return;
+  }
   if (authMode === "register" && password.length < 12) {
     showAuthError("Your password must be at least 12 characters long.");
     element("#auth-password").focus();
