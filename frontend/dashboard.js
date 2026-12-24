@@ -297,9 +297,9 @@ function openAuthDialog() {
 
 function setSignedIn(account) {
   currentUser = account;
-  element("#account-button").textContent = account.email;
-  element("#sign-out").hidden = false;
-  element("#account-button").setAttribute("aria-label", `Signed in as ${account.email}`);
+  element("#account-button").hidden = true;
+  element("#account-menu").hidden = false;
+  element("#account-menu").open = false;
   element("#account-dialog").close();
 }
 
@@ -318,6 +318,8 @@ async function restoreSession() {
   } catch (error) {
     if (error.message === "Please sign in to continue.") {
       currentUser = null;
+      element("#account-menu").hidden = true;
+      element("#account-button").hidden = false;
       returns = [];
       render();
       openAuthDialog();
@@ -636,8 +638,9 @@ element("#sign-out").addEventListener("click", async () => {
   currentUser = null;
   returns = [];
   csrfToken = "";
-  element("#sign-out").hidden = true;
-  element("#account-button").textContent = "Sign in";
+  element("#account-menu").open = false;
+  element("#account-menu").hidden = true;
+  element("#account-button").hidden = false;
   render();
   openAuthDialog();
 });
