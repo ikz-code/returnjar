@@ -542,14 +542,14 @@ orderFileInput?.addEventListener("change", () => {
 function normalizeOrderText(value) {
   const decoded = document.createElement("textarea");
   decoded.innerHTML = value;
-  return decoded.value.replace(/<style[\\s\\S]*?<\\/style>|<script[\\s\\S]*?<\\/script>/gi, " ")
+  return decoded.value.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ")
-    .replace(/[ \\t]+/g, " ").replace(/\\r/g, "").trim();
+    .replace(/[ \t]+/g, " ").replace(/\r/g, "").trim();
 }
 
 function extractOrderDetails(text) {
   const source = normalizeOrderText(text);
-  const lines = source.split(/\\n+/).map((line) => line.trim()).filter(Boolean);
+  const lines = source.split(/\n+/).map((line) => line.trim()).filter(Boolean);
   const findValue = (patterns) => {
     for (const pattern of patterns) {
       const match = source.match(pattern);
@@ -557,22 +557,22 @@ function extractOrderDetails(text) {
     }
     return "";
   };
-  const retailer = popularRetailers.find((name) => new RegExp(name.replace(/[.*+?^{}()|[\\]\\\\]/g, "\\\\$&"), "i").test(source)) || "";
+  const retailer = popularRetailers.find((name) => source.toLowerCase().includes(name.toLowerCase())) || "";
   const item = findValue([
-    /(?:item(?: name)?|product|description)\\s*[:#-]\\s*([^\\n]{2,120})/i,
-    /(?:you ordered|order includes|purchased)\\s*[:#-]?\\s*([^\\n]{2,120})/i,
+    /(?:item(?: name)?|product|description)\s*[:#-]\s*([^\n]{2,120})/i,
+    /(?:you ordered|order includes|purchased)\s*[:#-]?\s*([^\n]{2,120})/i,
   ]);
   const orderReference = findValue([
-    /(?:order\\s*(?:number|no\\.?|#|id|reference)|confirmation\\s*(?:number|#))\\s*[:#-]?\\s*([A-Z0-9-]{5,})/i,
+    /(?:order\s*(?:number|no\.?|#|id|reference)|confirmation\s*(?:number|#))\s*[:#-]?\s*([A-Z0-9-]{5,})/i,
   ]);
   const dateText = findValue([
-    /(?:return(?:\s+by|\s+deadline|\s+before)?|eligible\s+through|last\s+day\s+to\s+return)\\s*[:#-]?\\s*([A-Za-z]{3,9}\\s+\\d{1,2},?\\s+\\d{4}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})/i,
+    /(?:return(?:\s+by|\s+deadline|\s+before)?|eligible\s+through|last\s+day\s+to\s+return)\s*[:#-]?\s*([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})/i,
   ]);
   const purchasedText = findValue([
-    /(?:order date|purchased on|purchase date|date ordered)\\s*[:#-]?\\s*([A-Za-z]{3,9}\\s+\\d{1,2},?\\s+\\d{4}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})/i,
+    /(?:order date|purchased on|purchase date|date ordered)\s*[:#-]?\s*([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})/i,
   ]);
   const amountText = findValue([
-    /(?:refund amount|total|order total|item price|price)\\s*[:#-]?\\s*[$]\\s*([0-9,]+\\.\\d{2})/i,
+    /(?:refund amount|total|order total|item price|price)\s*[:#-]?\s*[$]\s*([0-9,]+\.\d{2})/i,
   ]);
   const toIsoDate = (value) => {
     if (!value) return "";
@@ -596,12 +596,12 @@ async function readOrderFile(file) {
   if (file.size === 0 || file.size > 10 * 1024 * 1024) {
     throw new Error("Choose a file between 1 byte and 10 MB.");
   }
-  if (/\\.(png|jpe?g)$/i.test(file.name)) {
+  if (/\.(png|jpe?g)$/i.test(file.name)) {
     if (!window.Tesseract?.recognize) throw new Error("Image text reader is unavailable. Paste the order text or enter the details manually.");
     const result = await window.Tesseract.recognize(file, "eng");
     return result.data.text || "";
   }
-  if (/\\.(eml|txt)$/i.test(file.name)) return await file.text();
+  if (/\.(eml|txt)$/i.test(file.name)) return await file.text();
   throw new Error("Use an .eml, .txt, .png, .jpg, or .jpeg file.");
 }
 
@@ -611,7 +611,7 @@ element("#read-order-details").addEventListener("click", async () => {
   const pasted = element("#order-details-text").value.trim();
   const button = element("#read-order-details");
   button.disabled = true;
-  status.textContent = file && /\\.(png|jpe?g)$/i.test(file.name)
+  status.textContent = file && /\.(png|jpe?g)$/i.test(file.name)
     ? "Reading image on this device…"
     : "Reading order details on this device…";
   try {
@@ -634,9 +634,10 @@ element("#read-order-details").addEventListener("click", async () => {
     form.elements.value.value = details.value;
     setEntryTab("manual");
     const found = [details.retailer, details.item, details.orderReference, details.deadline, details.value].filter(Boolean).length;
-    status.textContent = found
+    const reviewStatus = element("#order-review-status");
+    reviewStatus.textContent = found
       ? "Extracted on your device. Review and edit the details below; nothing is sent until you select Save return."
-      : "No clear order details found. You can enter them manually below.";
+      : "No clear order details found. Enter the details below.";
   } catch (error) {
     status.textContent = error.message || "Could not read this file. Try another file or enter the details manually.";
   } finally {
