@@ -114,7 +114,7 @@ async function mockApi(page, options = {}) {
 async function signIn(page, email = "shopper@example.com", password = "a-strong-password") {
   await mockApi(page, { accounts: [[email, password]] });
   await page.goto("/");
-  await page.getByLabel("Email").fill(email);
+  await page.locator("#auth-email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.locator("#auth-submit").click();
   await expect(page.locator("#account-menu")).toBeVisible();
@@ -136,7 +136,7 @@ test("shows a useful duplicate-email error during account creation", async ({ pa
   await mockApi(page, { accounts: [["taken@example.com", "a-strong-password"]] });
   await page.goto("/");
   await page.getByRole("button", { name: "Create an account" }).click();
-  await page.getByLabel("Email").fill(" TAKEN@example.com ");
+  await page.locator("#auth-email").fill(" TAKEN@example.com ");
   await page.getByLabel("Password").fill("a-strong-password");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#auth-error")).toBeVisible();
@@ -148,13 +148,13 @@ test("shows inline errors for invalid email and short registration password", as
   await mockApi(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Create an account" }).click();
-  await page.getByLabel("Email").fill("not-an-email");
+  await page.locator("#auth-email").fill("not-an-email");
   await page.getByLabel("Password").fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#auth-error")).toHaveText(
     "Enter a valid email address, such as name@example.com.",
   );
-  await page.getByLabel("Email").fill("valid@example.com");
+  await page.locator("#auth-email").fill("valid@example.com");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#auth-error")).toContainText("at least 12 characters");
 });
@@ -163,7 +163,7 @@ test("creates an account, signs in, and shows the account menu", async ({ page }
   await mockApi(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Create an account" }).click();
-  await page.getByLabel("Email").fill("new@example.com");
+  await page.locator("#auth-email").fill("new@example.com");
   await page.getByLabel("Password").fill("a-strong-password");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#account-menu")).toBeVisible();
@@ -175,7 +175,7 @@ test("creates an account, signs in, and shows the account menu", async ({ page }
 test("shows a clear error for an incorrect password", async ({ page }) => {
   await mockApi(page, { accounts: [["shopper@example.com", "a-strong-password"]] });
   await page.goto("/");
-  await page.getByLabel("Email").fill("shopper@example.com");
+  await page.locator("#auth-email").fill("shopper@example.com");
   await page.getByLabel("Password").fill("wrong-password");
   await page.locator("#auth-submit").click();
   await expect(page.locator("#auth-error")).toContainText("Email or password is incorrect");
@@ -187,7 +187,7 @@ test("keeps sign out inside the account menu and returns to sign in", async ({ p
   await expect(page.getByText("shopper@example.com")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.locator("#account-menu")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator("#account-button")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
 });
 
