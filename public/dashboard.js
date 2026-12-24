@@ -814,9 +814,6 @@ element("#copy-forwarding-address")?.addEventListener("click", async () => {
     setMessage("Copy is unavailable in this browser. Select the address to copy it.", true);
   }
 });
-element("#close-email").addEventListener("click", () => element("#email-dialog").close());
-element("#cancel-email").addEventListener("click", () => element("#email-dialog").close());
-element("#close-email-action").addEventListener("click", () => element("#email-dialog").close());
 
 populateRetailers();
 render();
