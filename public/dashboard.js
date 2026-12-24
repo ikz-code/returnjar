@@ -108,6 +108,22 @@ async function getCsrfToken() {
   csrfHeader = data.headerName || "X-XSRF-TOKEN";
 }
 
+function apiErrorMessage(data, status, path) {
+  if (status === 409 && path === "/api/auth/register") {
+    return "An account with this email already exists. Sign in instead, or use a different email address.";
+  }
+  const fieldErrors = Array.isArray(data?.errors)
+    ? data.errors.map((item) => item.defaultMessage || item.message).filter(Boolean)
+    : [];
+  if (fieldErrors.length) return fieldErrors.join(" ");
+  if (status === 400 && path === "/api/auth/register") {
+    return data?.detail || data?.message || "Please check your email address and password. Passwords must be at least 12 characters.";
+  }
+  if (status === 403) return "Your secure session expired. Please try again.";
+  if (status === 429) return "Too many attempts. Please wait a moment and try again.";
+  return data?.detail || data?.message || data?.error || data?.title || `Request failed (${status}). Please try again.`;
+}
+
 async function apiRequest(path, options = {}) {
   const method = (options.method || "GET").toUpperCase();
   const headers = new Headers(options.headers || {});
@@ -115,17 +131,34 @@ async function apiRequest(path, options = {}) {
     await getCsrfToken();
     headers.set(csrfHeader, csrfToken);
   }
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    method,
-    headers,
-    credentials: "include",
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      method,
+      headers,
+      credentials: "include",
+    });
+  } catch {
+    throw new Error("We couldn't reach ReturnJar. Check your connection and try again.");
+  }
   const contentType = response.headers.get("content-type") || "";
-  const data = contentType.includes("application/json") ? await response.json() : null;
+  const responseText = await response.text();
+  let data = null;
+  if (responseText) {
+    if (contentType.includes("json") || responseText.trim().startsWith("{")) {
+      try { data = JSON.parse(responseText); } catch { data = null; }
+    } else {
+      data = { message: responseText.trim() };
+    }
+  }
   if (!response.ok) {
-    if (response.status === 401) throw new Error("Please sign in to continue.");
-    throw new Error(data?.detail || data?.message || data?.error || `Request failed (${response.status}).`);
+    if (response.status === 401) {
+      throw new Error(path === "/api/auth/login"
+        ? "Email or password is incorrect. Check your details and try again."
+        : "Please sign in to continue.");
+    }
+    throw new Error(apiErrorMessage(data, response.status, path));
   }
   return data;
 }
@@ -599,9 +632,25 @@ element("#auth-form").addEventListener("submit", async (event) => {
     return;
   }
   const password = element("#auth-password").value;
+  const errorNode = element("#auth-error");
+  const showAuthError = (message) => {
+    errorNode.textContent = message;
+    errorNode.hidden = false;
+  };
+  errorNode.textContent = "";
+  errorNode.hidden = true;
+  if (authMode === "register" && password.length < 12) {
+    showAuthError("Your password must be at least 12 characters long.");
+    element("#auth-password").focus();
+    return;
+  }
+  if (authMode === "register" && new TextEncoder().encode(password).length > 72) {
+    showAuthError("Your password is too long. Use no more than 72 UTF-8 bytes.");
+    element("#auth-password").focus();
+    return;
+  }
   const submit = element("#auth-submit");
   submit.disabled = true;
-  element("#auth-error").hidden = true;
   try {
     if (authMode === "register") {
       await apiRequest("/api/auth/register", {
@@ -623,8 +672,7 @@ element("#auth-form").addEventListener("submit", async (event) => {
     await loadReturns();
     if (authMode === "register") setMessage("Account created.");
   } catch (error) {
-    element("#auth-error").textContent = error.message;
-    element("#auth-error").hidden = false;
+    showAuthError(error.message || "We couldn't complete that request. Please try again.");
   } finally {
     submit.disabled = false;
   }
