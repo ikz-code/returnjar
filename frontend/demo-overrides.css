@@ -245,3 +245,89 @@ main{width:min(920px,calc(100% - 48px));padding:50px 0 58px}
 .account-popover .sign-out{min-height:42px;padding:0 10px;border-radius:8px;background:#f7f8f5;color:var(--ink);font-size:13px;font-weight:650;text-decoration:none}
 .account-popover .sign-out:hover{background:var(--green-soft);color:var(--green)}
 @media(max-width:480px){.account-trigger{width:40px;height:40px;min-height:40px}.account-actions>#add-return{padding:0 12px}}
+
+
+/* Mobile-first refinement: comfortable touch targets, predictable wrapping, and no horizontal overflow. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { min-width: 320px; overflow-x: hidden; }
+button, a, input, select, textarea, summary { -webkit-tap-highlight-color: transparent; }
+@media (max-width: 700px) {
+  .site-header { position:relative; height:auto; min-height:62px; padding-top:env(safe-area-inset-top); }
+  .header-inner { width:calc(100% - 28px); min-height:62px; gap:8px; }
+  .brand { width:clamp(104px, 34vw, 138px); height:42px; }
+  .brand-logo { max-height:40px; }
+  .account-actions { min-width:0; gap:7px; }
+  .account-actions>#account-button,
+  .account-actions>#add-return { min-height:44px; padding-inline:12px; font-size:13px; }
+  .account-trigger { width:42px; height:42px; min-width:42px; }
+  main { width:calc(100% - 28px); padding:26px 0 calc(36px + env(safe-area-inset-bottom)); }
+  .topbar h1 { max-width:15ch; font-size:clamp(34px, 9vw, 46px); line-height:1.04; }
+  .intro-copy { font-size:14px; line-height:1.55; }
+  .quick-links { flex-wrap:wrap; gap:4px 16px; }
+  .quick-links .info-link { min-height:44px; padding:8px 0; font-size:13px; }
+  .topbar-actions { width:100%; margin-top:12px; }
+  .topbar-actions button { width:100%; min-height:44px; }
+  .status-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; }
+  .status-tabs .summary-card { min-width:0; min-height:68px; padding:9px 8px; gap:5px; }
+  .status-tabs .summary-card span { font-size:clamp(10px, 2.8vw, 12px); line-height:1.2; overflow-wrap:anywhere; }
+  .status-tabs .summary-card strong { font-size:17px; }
+  .toolbar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; width:100%; }
+  .toolbar label { display:grid; min-width:0; gap:4px; font-size:12px; }
+  .toolbar select { width:100%; max-width:none; min-width:0; min-height:44px; padding:7px 28px 7px 9px; border:1px solid var(--line); border-radius:8px; background:#fff; font-size:14px; }
+  .return-list { gap:10px; }
+  .return-card { min-width:0; padding:14px; }
+  .return-main { align-items:flex-start; gap:10px; }
+  .return-main>div:first-child { min-width:0; }
+  .return-title { font-size:15px; line-height:1.35; overflow-wrap:anywhere; }
+  .return-details { font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
+  .next-action { min-width:0; max-width:44%; gap:4px; }
+  .next-action strong { font-size:13px; }
+  .next-action span { font-size:11px; line-height:1.35; }
+  .button-small { min-height:40px; padding:8px 10px; }
+  .timeline { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:12px; padding:10px 0 0; }
+  .milestone { min-width:0; font-size:10px; line-height:1.35; overflow-wrap:anywhere; }
+  .milestone strong { font-size:11px; line-height:1.35; }
+  #add-dialog, #account-dialog, #email-dialog { width:calc(100% - 20px); max-width:560px; max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); margin:auto; padding:18px; border-radius:16px; overflow-y:auto; overscroll-behavior:contain; }
+  #add-dialog .add-dialog-content { gap:14px; }
+  #add-dialog .entry-tabs { position:sticky; top:-18px; z-index:2; padding-top:4px; background:#fff; }
+  #add-dialog .entry-tab { min-height:48px; }
+  #add-dialog .return-form { gap:12px; }
+  #add-dialog label, #account-dialog label { font-size:13px; }
+  #add-dialog input, #add-dialog select, #add-dialog textarea,
+  #account-dialog input { width:100%; min-width:0; min-height:46px; font-size:16px; }
+  #add-dialog textarea { min-height:112px; }
+  #add-dialog .primary-button, #account-dialog .primary-button,
+  #email-dialog .primary-button, #email-dialog .secondary-button { min-height:46px; }
+  #add-dialog .order-file-drop { min-height:100px; padding:16px; line-height:1.45; }
+  dialog.info-section, dialog.policy-section { width:calc(100% - 20px); max-height:calc(100dvh - 20px); padding:18px; }
+  .info-dialog-close, .icon-button { width:44px; height:44px; min-width:44px; }
+  .info-benefits, .policy-grid { grid-template-columns:1fr; gap:10px; }
+}
+@media (max-width: 390px) {
+  .header-inner { width:calc(100% - 20px); gap:6px; }
+  .brand { width:clamp(94px, 31vw, 116px); }
+  .account-actions { gap:5px; }
+  .account-actions>#account-button,
+  .account-actions>#add-return { padding-inline:9px; font-size:12px; }
+  main { width:calc(100% - 24px); }
+  .status-tabs .summary-card { padding-inline:5px; }
+  .status-tabs .summary-card span { font-size:10px; }
+  .return-card { padding:12px 10px; }
+  .return-main { gap:8px; }
+  .next-action { max-width:42%; }
+  .timeline { gap:4px; }
+  .milestone { font-size:9px; }
+  .milestone strong { font-size:10px; }
+}
+@media (max-width: 340px) {
+  .brand { width:88px; }
+  .account-actions>#account-button,
+  .account-actions>#add-return { padding-inline:7px; font-size:11px; }
+  .account-trigger { width:38px; min-width:38px; height:38px; }
+  .status-tabs .summary-card span { font-size:9px; }
+  .return-main { flex-wrap:wrap; }
+  .next-action { width:100%; max-width:none; align-items:flex-start; text-align:left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
