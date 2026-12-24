@@ -176,3 +176,74 @@ form { display:grid; gap:13px; }
 .forward-address-card button { justify-self:start; }
 .forward-steps { margin:0; padding-left:22px; color:var(--muted); font-size:13px; line-height:1.8; }
 @media(max-width:440px){.entry-tabs{grid-template-columns:1fr}.forward-address-card button{width:100%}}
+
+
+/* ReturnJar supplied UI reference — applied to the existing production markup. */
+:root {
+  --paper: #f4f5f0;
+  --surface: #fff;
+  --ink: #172820;
+  --quiet: #536259;
+  --line: #dce3da;
+  --forest: #20513c;
+  --forest-dark: #143c2b;
+  --mint: #e8f0e8;
+  --orange: #83421f;
+  --peach: #faeddf;
+  --muted: var(--quiet);
+  --green: var(--forest);
+  --green-soft: var(--mint);
+  --canvas: var(--paper);
+  font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+}
+body { background:var(--paper); color:var(--ink); font:400 16px/1.5 "Avenir Next",Avenir,system-ui,sans-serif; }
+.site-header { height:auto; min-height:70px; padding:9px max(16px,calc((100% - 1120px)/2)); background:var(--surface); border-bottom:1px solid var(--line); }
+.brand { color:var(--ink); }
+.brand-logo { max-width:148px; }
+main { width:min(768px,calc(100% - 32px)); padding:clamp(26px,5vw,50px) 0 48px; }
+.topbar { align-items:flex-start; }
+.topbar h1 { font:500 clamp(2.1rem,6vw,3.6rem)/1.06 Georgia,serif; letter-spacing:-.055em; }
+.intro-copy,.helper-copy,.demo-note { color:var(--quiet); }
+.primary-button { background:var(--forest); border-radius:8px; font-weight:700; }
+.primary-button:hover { background:var(--forest-dark); }
+.secondary-button { border-color:var(--line); color:var(--forest); border-radius:8px; }
+.summary-grid { border-color:var(--line); }
+.summary-card { background:var(--surface); }
+.return-list { display:grid; gap:10px; border:0; }
+.return-card { margin:0; padding:15px clamp(11px,3vw,19px); border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.return-card.urgent,.return-card.completed { border-left:1px solid var(--line); }
+.badge { border-radius:6px; background:var(--mint); color:var(--forest); }
+dialog { width:min(500px,calc(100% - 20px)); max-height:calc(100% - 20px); padding:clamp(15px,4vw,23px); border:1px solid var(--line); border-radius:14px; color:var(--ink); background:var(--surface); box-shadow:0 20px 60px #1728202e; }
+dialog::backdrop { background:#16291f80; }
+#add-dialog { width:min(1080px,calc(100% - 20px)); }
+.dialog-heading { align-items:center; }
+.dialog-heading h2 { font-size:1.375rem; letter-spacing:-.03em; }
+.icon-button { width:44px; min-width:44px; height:44px; border:1px solid var(--line); border-radius:8px; color:var(--ink); font-size:1.28rem; }
+.entry-tabs { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin:13px 0; padding:4px; border-radius:9px; background:var(--paper); }
+.entry-tab { min-height:44px; border:1px solid transparent; border-radius:7px; background:transparent; color:var(--quiet); font-size:.875rem; font-weight:500; }
+.entry-tab.active { border-color:var(--line); background:var(--surface); color:var(--forest); font-weight:750; }
+.entry-panel { gap:10px; margin-bottom:12px; }
+.entry-panel label,.return-form label { color:var(--ink); font-size:.875rem; font-weight:700; }
+input,select,textarea { min-height:44px; padding:7px 9px; border:1px solid #bdcbbf; border-radius:8px; background:var(--surface); color:var(--ink); font:inherit; }
+textarea { resize:vertical; }
+.return-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; padding-top:12px; border-top:1px solid var(--line); }
+.return-form .primary-button { grid-column:1/-1; justify-self:end; min-width:132px; }
+.order-file-drop { border-color:#82a38e; border-radius:9px; background:var(--paper); color:var(--forest); }
+.order-file-drop.drag-over { background:var(--mint); }
+.forward-address-card { border-color:var(--line); border-radius:10px; background:var(--mint); }
+.forward-steps { color:var(--quiet); }
+.info-section,.policy-section { background:var(--surface); }
+@media(max-width:840px) {
+  #add-dialog { width:min(100% - 20px,700px); }
+}
+@media(max-width:620px) {
+  .site-header { padding-inline:16px; }
+  main { width:calc(100% - 32px); }
+  .entry-tabs { grid-template-columns:1fr 1fr; }
+  .return-form { grid-template-columns:1fr; }
+  .return-form .primary-button { grid-column:1; justify-self:stretch; }
+}
+@media(max-width:430px) {
+  .brand-logo { max-width:124px; }
+  .entry-tab { padding-inline:6px; font-size:.8rem; }
+}
