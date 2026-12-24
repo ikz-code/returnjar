@@ -28,6 +28,7 @@ let currentUser = null;
 let csrfToken = "";
 let csrfHeader = "X-XSRF-TOKEN";
 let authMode = "login";
+let pendingImport = null;
 let activeStatus = "TO_RETURN";
 
 const statusLabels = {
@@ -100,11 +101,36 @@ function setMessage(message, isError = false) {
 
 async function getCsrfToken() {
   if (csrfToken) return;
-  const response = await fetch(`${API_BASE}/api/auth/csrf`, { credentials: "include" });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/api/auth/csrf`, { credentials: "include" });
+  } catch {
+    throw new Error("We couldn't reach ReturnJar. Check your connection and try again.");
+  }
   if (!response.ok) throw new Error("Could not start a secure session. Please try again.");
   const data = await response.json();
   csrfToken = data.token;
   csrfHeader = data.headerName || "X-XSRF-TOKEN";
+}
+
+function apiErrorMessage(data, status, path) {
+  if (status === 409 && path === "/api/auth/register") {
+    return "An account with this email already exists. Sign in instead, or use a different email address.";
+  }
+  const fieldErrors = Array.isArray(data?.errors)
+    ? data.errors.map((item) => item.defaultMessage || item.message).filter(Boolean)
+    : data?.errors && typeof data.errors === "object"
+      ? Object.values(data.errors).flat().filter((item) => typeof item === "string")
+      : [];
+  if (fieldErrors.length) return fieldErrors.join(" ");
+  if (status === 400 && path === "/api/auth/register") {
+    const detail = data?.detail || data?.message;
+    if (detail && !["Invalid request content.", "Bad Request"].includes(detail)) return detail;
+    return "Enter a valid email address and a password of at least 12 characters.";
+  }
+  if (status === 403) return "Your secure session expired. Please try again.";
+  if (status === 429) return "Too many attempts. Please wait a moment and try again.";
+  return data?.detail || data?.message || data?.error || data?.title || `Request failed (${status}). Please try again.`;
 }
 
 async function apiRequest(path, options = {}) {
@@ -114,17 +140,40 @@ async function apiRequest(path, options = {}) {
     await getCsrfToken();
     headers.set(csrfHeader, csrfToken);
   }
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    method,
-    headers,
-    credentials: "include",
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      method,
+      headers,
+      credentials: "include",
+    });
+  } catch {
+    throw new Error("We couldn't reach ReturnJar. Check your connection and try again.");
+  }
   const contentType = response.headers.get("content-type") || "";
-  const data = contentType.includes("application/json") ? await response.json() : null;
+  const responseText = await response.text();
+  let data = null;
+  if (responseText) {
+    if (contentType.includes("json") || responseText.trim().startsWith("{")) {
+      try { data = JSON.parse(responseText); } catch { data = null; }
+    } else {
+      data = { message: responseText.trim() };
+    }
+  }
   if (!response.ok) {
-    if (response.status === 401) throw new Error("Please sign in to continue.");
-    throw new Error(data?.detail || data?.message || data?.error || `Request failed (${response.status}).`);
+    if (response.status === 401) {
+      if (path === "/api/auth/register") {
+        throw new Error("Your secure session expired before account creation. Please try again.");
+      }
+      throw new Error(path === "/api/auth/login"
+        ? "Email or password is incorrect. Check your details and try again."
+        : "Please sign in to continue.");
+    }
+    if (response.status === 403 && path === "/api/auth/me") {
+      throw new Error("Please sign in to continue.");
+    }
+    throw new Error(apiErrorMessage(data, response.status, path));
   }
   return data;
 }
@@ -265,9 +314,19 @@ function render() {
   const list = element("#returns");
   list.replaceChildren();
   if (visible.length === 0) {
-    list.append(createText("p", "empty-state", returns.length
-      ? "No returns match these filters."
-      : "No returns yet. Add your first return to get started."));
+    if (returns.length) {
+      list.append(createText("p", "empty-state", "No returns match these filters."));
+    } else {
+      const welcome = document.createElement("div");
+      welcome.className = "empty-state empty-state-welcome";
+      welcome.append(createText("h2", "", "Your returns, all in one place."));
+      welcome.append(createText("p", "", "Add an item to track its return deadline and refund. You can enter details yourself or upload an order confirmation for review."));
+      const addFirstReturn = createText("button", "primary-button", "Add your first return");
+      addFirstReturn.type = "button";
+      addFirstReturn.addEventListener("click", () => element("#add-return").click());
+      welcome.append(addFirstReturn);
+      list.append(welcome);
+    }
     return;
   }
   visible.forEach((item) => list.append(createReturnCard(item)));
@@ -284,8 +343,7 @@ function setAuthMode(mode) {
   element("#auth-error").hidden = true;
   const password = element("#auth-password");
   password.setAttribute("autocomplete", mode === "login" ? "current-password" : "new-password");
-  if (mode === "register") password.setAttribute("minlength", "12");
-  else password.removeAttribute("minlength");
+  password.removeAttribute("minlength");
 }
 
 function openAuthDialog() {
@@ -296,9 +354,10 @@ function openAuthDialog() {
 
 function setSignedIn(account) {
   currentUser = account;
-  element("#account-button").textContent = account.email;
-  element("#sign-out").hidden = false;
-  element("#account-button").setAttribute("aria-label", `Signed in as ${account.email}`);
+  element("#account-email").textContent = account.email || "Account email unavailable";
+  element("#account-button").hidden = true;
+  element("#account-menu").hidden = false;
+  element("#account-menu").open = false;
   element("#account-dialog").close();
 }
 
@@ -317,6 +376,8 @@ async function restoreSession() {
   } catch (error) {
     if (error.message === "Please sign in to continue.") {
       currentUser = null;
+      element("#account-menu").hidden = true;
+      element("#account-button").hidden = false;
       returns = [];
       render();
       openAuthDialog();
@@ -332,10 +393,10 @@ async function addReturn(data) {
   const payload = {
     retailer: data.get("retailer"),
     itemName: data.get("item").trim(),
-    orderReference: null,
-    purchasedAt: null,
+    orderReference: data.get("orderReference").trim() || null,
+    purchasedAt: data.get("purchasedAt") || null,
     returnDeadline: data.get("deadline") || null,
-    reason: null,
+    reason: data.get("reason").trim() || null,
     refundAmount: rawValue ? Number(rawValue) : null,
     currency: "USD",
   };
@@ -375,16 +436,136 @@ function setEntryTab(value) {
     button.classList.toggle("active", selected);
     button.setAttribute("aria-selected", String(selected));
   });
-  element("#email-entry-panel").hidden = value !== "email";
+  element("#email-entry-panel").hidden = value !== "read";
   element("#manual-entry-panel").hidden = value !== "manual";
   element("#return-form").hidden = value !== "manual";
 }
+
+function parseOrderDetails(text) {
+  const source = text.replace(/\r/g, "").replace(/=\r?\n/g, "");
+  const field = (pattern) => source.match(pattern)?.[1]?.trim() || "";
+  const retailer = popularRetailers.find((name) => source.toLowerCase().includes(name.toLowerCase())) || "";
+  const item = field(/(?:item|product|description)\s*[:#-]\s*([^\n]+)/i);
+  const orderReference = field(/(?:order\s*(?:number|no\.?|#|id|reference)?|confirmation\s*(?:number|#))\s*[:#-]?\s*([A-Z0-9-]{5,})/i);
+  const deadlineText = field(/(?:return\s*(?:by|deadline|before)|ship\s*by|send\s*by)\s*[:#-]?\s*([^\n]+)/i);
+  const refundText = field(/(?:refund(?: amount)?|total)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
+  let deadline = "";
+  if (deadlineText) {
+    const parsed = new Date(deadlineText);
+    if (!Number.isNaN(parsed.getTime())) {
+      deadline = [parsed.getFullYear(), String(parsed.getMonth() + 1).padStart(2, "0"), String(parsed.getDate()).padStart(2, "0")].join("-");
+    }
+  }
+  return { retailer, item, orderReference, deadline, value: refundText };
+}
+
+const orderDropZone = element("#order-file-drop");
+const orderFileInput = element("#order-details-file");
+if (orderDropZone && orderFileInput) {
+  ["dragenter", "dragover"].forEach((eventName) => orderDropZone.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    orderDropZone.classList.add("drag-over");
+  }));
+  ["dragleave", "drop"].forEach((eventName) => orderDropZone.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    orderDropZone.classList.remove("drag-over");
+  }));
+  orderDropZone.addEventListener("drop", (event) => {
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) return;
+    const allowed = /\.(eml|txt|png|jpe?g)$/i.test(file.name);
+    if (!allowed) {
+      setMessage("Use an .eml, .txt, .png, .jpg, or .jpeg file.", true);
+      return;
+    }
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    orderFileInput.files = transfer.files;
+    element("#order-read-status").textContent = `Ready to read ${file.name}`;
+  });
+}
+orderFileInput?.addEventListener("change", () => {
+  const file = orderFileInput.files?.[0];
+  if (file) element("#order-read-status").textContent = `Selected ${file.name}`;
+});
+
+element("#read-order-details").addEventListener("click", async () => {
+  const status = element("#order-read-status");
+  const file = element("#order-details-file").files[0];
+  const pasted = element("#order-details-text").value.trim();
+  const button = element("#read-order-details");
+  button.disabled = true;
+  status.textContent = "Reading order details…";
+  try {
+    let imported;
+    if (file) {
+      if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+        throw new Error("Choose a file between 1 byte and 10 MB.");
+      }
+      if (/\.(png|jpe?g)$/i.test(file.name)) {
+        const body = new FormData();
+        body.append("file", file);
+        imported = await apiRequest("/api/imports/screenshots", { method: "POST", body });
+      } else if (/\.eml$/i.test(file.name)) {
+        const body = new FormData();
+        body.append("file", file);
+        imported = await apiRequest("/api/imports/eml", { method: "POST", body });
+      } else if (/\.txt$/i.test(file.name)) {
+        imported = await apiRequest("/api/imports/paste", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: await file.text() }),
+        });
+      } else {
+        throw new Error("Use an .eml, .txt, .png, .jpg, or .jpeg file.");
+      }
+    } else {
+      if (!pasted) throw new Error("Choose an order file or paste the order details first.");
+      imported = await apiRequest("/api/imports/paste", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: pasted }),
+      });
+    }
+
+    const draft = (imported.items || []).find((item) => item.reviewState === "REVIEW");
+    if (!draft) {
+      pendingImport = null;
+      status.textContent = "The file was received, but no order details could be identified. Please enter them manually.";
+      setEntryTab("manual");
+      return;
+    }
+
+    pendingImport = { importId: imported.id, itemId: draft.id, version: draft.version };
+    const form = element("#return-form");
+    if (draft.retailer) {
+      if (![...returnRetailer.options].some((option) => option.value === draft.retailer)) {
+        returnRetailer.add(new Option(draft.retailer, draft.retailer));
+      }
+      form.elements.retailer.value = draft.retailer;
+    }
+    form.elements.item.value = draft.itemName || "";
+    form.elements.orderReference.value = draft.orderReference || "";
+    form.elements.deadline.value = draft.returnDeadline || "";
+    form.elements.value.value = draft.refundAmount ?? "";
+    status.textContent = "Details extracted. Review and correct every field before saving.";
+    setEntryTab("manual");
+  } catch (error) {
+    status.textContent = error.message || "Could not read this file. Try another file or enter the details manually.";
+  } finally {
+    button.disabled = false;
+  }
+});
 document.querySelectorAll("[data-entry-tab]").forEach((button) => {
   button.addEventListener("click", () => setEntryTab(button.dataset.entryTab));
 });
 
 element("#add-return").addEventListener("click", () => {
+  pendingImport = null;
   element("#return-form").reset();
+  element("#order-details-file").value = "";
+  element("#order-details-text").value = "";
+  element("#order-read-status").textContent = "";
   element("#add-title").textContent = "Add a return";
   setEntryTab("manual");
   element("#add-dialog").showModal();
@@ -400,7 +581,30 @@ element("#return-form").addEventListener("submit", async (event) => {
   const submit = form.querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
-    await addReturn(new FormData(form));
+    const data = new FormData(form);
+    if (pendingImport) {
+      const rawValue = data.get("value").trim();
+      await apiRequest(`/api/imports/${encodeURIComponent(pendingImport.importId)}/items/${encodeURIComponent(pendingImport.itemId)}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          retailer: data.get("retailer"),
+          itemName: data.get("item").trim(),
+          orderReference: data.get("orderReference").trim() || null,
+          purchasedAt: data.get("purchasedAt") || null,
+          returnDeadline: data.get("deadline") || null,
+          reason: data.get("reason").trim() || null,
+          refundAmount: rawValue ? Number(rawValue) : null,
+          currency: "USD",
+          expectedVersion: pendingImport.version,
+        }),
+      });
+      pendingImport = null;
+      await loadReturns();
+      setMessage("Reviewed order details and saved the return.");
+    } else {
+      await addReturn(data);
+    }
     form.reset();
     element("#add-dialog").close();
   } catch (error) {
@@ -447,14 +651,41 @@ element("#auth-form").addEventListener("submit", async (event) => {
   const emailField = element("#auth-email");
   const email = emailField.value.trim();
   emailField.value = email;
-  if (!emailField.checkValidity()) {
-    emailField.reportValidity();
+  const password = element("#auth-password").value;
+  const errorNode = element("#auth-error");
+  const showAuthError = (message) => {
+    errorNode.textContent = message;
+    errorNode.hidden = false;
+  };
+  errorNode.textContent = "";
+  errorNode.hidden = true;
+  if (!email) {
+    showAuthError("Enter your email address.");
+    emailField.focus();
     return;
   }
-  const password = element("#auth-password").value;
+  if (!emailField.checkValidity()) {
+    showAuthError("Enter a valid email address, such as name@example.com.");
+    emailField.focus();
+    return;
+  }
+  if (!password) {
+    showAuthError("Enter your password.");
+    element("#auth-password").focus();
+    return;
+  }
+  if (authMode === "register" && password.length < 12) {
+    showAuthError("Your password must be at least 12 characters long.");
+    element("#auth-password").focus();
+    return;
+  }
+  if (authMode === "register" && new TextEncoder().encode(password).length > 72) {
+    showAuthError("Your password is too long. Use no more than 72 UTF-8 bytes.");
+    element("#auth-password").focus();
+    return;
+  }
   const submit = element("#auth-submit");
   submit.disabled = true;
-  element("#auth-error").hidden = true;
   try {
     if (authMode === "register") {
       await apiRequest("/api/auth/register", {
@@ -474,10 +705,9 @@ element("#auth-form").addEventListener("submit", async (event) => {
     const account = await apiRequest("/api/auth/me");
     setSignedIn(account);
     await loadReturns();
-    setMessage(authMode === "register" ? "Account created." : "Signed in.");
+    if (authMode === "register") setMessage("Account created.");
   } catch (error) {
-    element("#auth-error").textContent = error.message;
-    element("#auth-error").hidden = false;
+    showAuthError(error.message || "We couldn't complete that request. Please try again.");
   } finally {
     submit.disabled = false;
   }
@@ -488,12 +718,14 @@ element("#sign-out").addEventListener("click", async () => {
     await apiRequest("/api/auth/logout", { method: "POST" });
   } catch (error) {
     setMessage(error.message, true);
+    return;
   }
   currentUser = null;
   returns = [];
   csrfToken = "";
-  element("#sign-out").hidden = true;
-  element("#account-button").textContent = "Sign in";
+  element("#account-menu").open = false;
+  element("#account-menu").hidden = true;
+  element("#account-button").hidden = false;
   render();
   openAuthDialog();
 });

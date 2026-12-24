@@ -17,6 +17,8 @@ body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.5 -
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 .app-shell { min-height: 100vh; }
+.account-actions { display:flex; align-items:center; gap:10px; }
+.signin-button { min-width:104px; }
 .site-header { height: 72px; display:flex; align-items:center; justify-content:space-between; padding:0 max(24px, calc((100% - 1120px)/2)); border-bottom:1px solid var(--line); }
 .brand { display:inline-flex; align-items:center; gap:9px; color:var(--ink); font-size:21px; font-weight:750; letter-spacing:-.045em; text-decoration:none; }
 .brand-icon { width:32px; height:32px; color:var(--green); }
@@ -97,6 +99,8 @@ form { display:grid; gap:13px; }
 .retailer-fallback { display:grid; width:22px; height:22px; place-items:center; border-radius:5px; background:var(--green-soft); color:var(--green); font-size:11px; font-weight:750; }
 .product-info .return-title { font-size:16px; }
 @media (max-width:700px) {
+ .account-actions { gap:7px; }
+ .signin-button { min-width:88px; }
  .site-header { height:62px; padding:0 16px; }
  main { width:calc(100% - 32px); padding:30px 0 42px; }
  .topbar { align-items:flex-start; flex-direction:column; gap:16px; }
@@ -142,3 +146,19 @@ form { display:grid; gap:13px; }
 .policy-reminder ul{margin:12px 0 0;padding-left:20px;color:var(--muted);line-height:1.8;font-size:14px}
 .info-footnote{margin-top:20px;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:700px){.info-section,.policy-section{margin-top:42px;padding-top:26px}.info-benefits,.policy-grid{grid-template-columns:1fr}.info-benefits article,.policy-card{padding:16px}}
+
+/* Keep authenticated account actions visible and make order uploads easy to find. */
+.sign-out:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; }
+.order-file-drop { display:grid; place-items:center; min-height:88px; padding:18px; border:2px dashed var(--line); border-radius:12px; color:var(--ink); background:var(--surface, #fff); text-align:center; cursor:pointer; }
+.order-file-drop.drag-over { border-color:var(--green); background:var(--green-soft); }
+
+.auth-error:not([hidden]) { margin:0; padding:10px 12px; border:1px solid #f1b8b5; border-radius:8px; background:#fff5f4; color:#a42620; font-size:13px; line-height:1.45; }
+
+.empty-state-welcome { display:grid; justify-items:start; gap:12px; padding:28px 20px; text-align:left; }
+.empty-state-welcome h2 { margin:0; color:var(--ink); font-size:20px; line-height:1.25; }
+.empty-state-welcome p { max-width:480px; margin:0; color:var(--muted); line-height:1.55; }
+.empty-state-welcome .primary-button { margin-top:4px; }
+@media (max-width:560px) {
+  .empty-state-welcome { padding:22px 16px; }
+  .empty-state-welcome .primary-button { width:100%; }
+}
