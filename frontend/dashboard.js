@@ -405,6 +405,15 @@ function openAuthDialog() {
 
 function setSignedIn(account) {
   currentUser = account;
+  const inboxAddress = account.inboxAddress || "";
+  const forwardingAddress = element("#forwarding-address");
+  const copyForwardingAddress = element("#copy-forwarding-address");
+  const forwardingStatus = element("#forwarding-status");
+  if (forwardingAddress) forwardingAddress.textContent = inboxAddress || "Forwarding address is not configured yet";
+  if (copyForwardingAddress) copyForwardingAddress.disabled = !inboxAddress;
+  if (forwardingStatus) forwardingStatus.textContent = inboxAddress
+    ? "Your private address is ready. Forward order confirmations here; imports will appear as drafts for review."
+    : "Email forwarding is not configured for this account yet. Manual entry and file upload are still available.";
   element("#account-email").textContent = account.email || "Account email unavailable";
   element("#account-button").hidden = true;
   element("#account-menu").hidden = false;
@@ -487,8 +496,8 @@ function setEntryTab(value) {
     button.classList.toggle("active", selected);
     button.setAttribute("aria-selected", String(selected));
   });
-  element("#email-entry-panel").hidden = value !== "read";
   element("#manual-entry-panel").hidden = value !== "manual";
+  element("#forward-entry-panel").hidden = value !== "forward";
   element("#return-form").hidden = value !== "manual";
 }
 
@@ -552,6 +561,9 @@ element("#read-order-details").addEventListener("click", async () => {
     if (file) {
       if (file.size === 0 || file.size > 10 * 1024 * 1024) {
         throw new Error("Choose a file between 1 byte and 10 MB.");
+      }
+      if (/\.pdf$/i.test(file.name)) {
+        throw new Error("PDF extraction is not enabled yet. Use an EML, TXT, PNG or JPG file, or paste the order details.");
       }
       if (/\.(png|jpe?g)$/i.test(file.name)) {
         const body = new FormData();
@@ -620,7 +632,7 @@ element("#add-return").addEventListener("click", () => {
   element("#order-details-file").value = "";
   element("#order-details-text").value = "";
   element("#order-read-status").textContent = "";
-  element("#add-title").textContent = "Add a return";
+  element("#add-title").textContent = "Add Item";
   setEntryTab("manual");
   element("#add-dialog").showModal();
 });
@@ -784,7 +796,24 @@ element("#sign-out").addEventListener("click", async () => {
   openAuthDialog();
 });
 
-element("#preview-email").addEventListener("click", () => element("#email-dialog").showModal());
+element("#preview-email").addEventListener("click", () => {
+  if (!currentUser) { openAuthDialog(); return; }
+  pendingImport = null;
+  element("#return-form").reset();
+  element("#add-title").textContent = "Forward an Order Email";
+  setEntryTab("forward");
+  element("#add-dialog").showModal();
+});
+element("#copy-forwarding-address")?.addEventListener("click", async () => {
+  const address = currentUser?.inboxAddress || "";
+  if (!address) return;
+  try {
+    await navigator.clipboard.writeText(address);
+    setMessage("Forwarding address copied.");
+  } catch {
+    setMessage("Copy is unavailable in this browser. Select the address to copy it.", true);
+  }
+});
 element("#close-email").addEventListener("click", () => element("#email-dialog").close());
 element("#cancel-email").addEventListener("click", () => element("#email-dialog").close());
 element("#close-email-action").addEventListener("click", () => element("#email-dialog").close());
