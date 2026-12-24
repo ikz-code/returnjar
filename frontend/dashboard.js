@@ -540,6 +540,11 @@ orderFileInput?.addEventListener("change", () => {
   if (file) element("#order-read-status").textContent = `Selected ${file.name}`;
 });
 
+element("#read-pasted-order-details")?.addEventListener("click", () => {
+  element("#order-details-file").value = "";
+  element("#read-order-details").click();
+});
+
 element("#read-order-details").addEventListener("click", async () => {
   const status = element("#order-read-status");
   const file = element("#order-details-file").files[0];
