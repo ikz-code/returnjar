@@ -151,3 +151,5 @@ form { display:grid; gap:13px; }
 .sign-out:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; }
 .order-file-drop { display:grid; place-items:center; min-height:88px; padding:18px; border:2px dashed var(--line); border-radius:12px; color:var(--ink); background:var(--surface, #fff); text-align:center; cursor:pointer; }
 .order-file-drop.drag-over { border-color:var(--green); background:var(--green-soft); }
+
+.auth-error:not([hidden]) { margin:0; padding:10px 12px; border:1px solid #f1b8b5; border-radius:8px; background:#fff5f4; color:#a42620; font-size:13px; line-height:1.45; }
