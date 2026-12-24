@@ -1,5 +1,56 @@
 const API_BASE = "https://api.returnjar.com";
-const popularRetailers = ["Amazon", "Walmart", "eBay", "Target"];
+const popularRetailers = [
+  "Amazon",
+  "Walmart",
+  "eBay",
+  "Target",
+  "Best Buy",
+  "Costco",
+  "Sam's Club",
+  "Home Depot",
+  "Lowe's",
+  "Macy's",
+  "Kohl's",
+  "Nordstrom",
+  "Nordstrom Rack",
+  "TJ Maxx",
+  "Marshalls",
+  "Ross",
+  "Burlington",
+  "JCPenney",
+  "Dillard's",
+  "Neiman Marcus",
+  "Saks Fifth Avenue",
+  "Bloomingdale's",
+  "Gap",
+  "Old Navy",
+  "Banana Republic",
+  "Athleta",
+  "Nike",
+  "Adidas",
+  "Foot Locker",
+  "Dick's Sporting Goods",
+  "REI",
+  "Patagonia",
+  "Lululemon",
+  "Sephora",
+  "Ulta Beauty",
+  "Bath & Body Works",
+  "Victoria's Secret",
+  "IKEA",
+  "Wayfair",
+  "Chewy",
+  "Petco",
+  "PetSmart",
+  "Etsy",
+  "Temu",
+  "Shein",
+  "AliExpress",
+  "Apple",
+  "Samsung",
+  "Dell",
+  "HP"
+];
 const retailerVisuals = {
   Amazon: {
     logo: "https://cdn.simpleicons.org/amazon/111111",
@@ -538,11 +589,14 @@ element("#read-order-details").addEventListener("click", async () => {
 
     pendingImport = { importId: imported.id, itemId: draft.id, version: draft.version };
     const form = element("#return-form");
-    if (draft.retailer) {
+    if (draft.retailer && draft.retailer !== "Unknown retailer") {
       if (![...returnRetailer.options].some((option) => option.value === draft.retailer)) {
         returnRetailer.add(new Option(draft.retailer, draft.retailer));
       }
       form.elements.retailer.value = draft.retailer;
+    } else {
+      form.elements.retailer.value = "";
+      status.textContent = "Order details extracted. Choose the retailer and review the remaining fields before saving.";
     }
     form.elements.item.value = draft.itemName || "";
     form.elements.orderReference.value = draft.orderReference || "";
