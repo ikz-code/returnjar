@@ -497,7 +497,7 @@ function setEntryTab(value) {
     button.setAttribute("aria-selected", String(selected));
   });
   element("#manual-entry-panel").hidden = value !== "manual";
-  element("#gmail-entry-panel").hidden = value !== "gmail";
+  element("#forward-entry-panel").hidden = value !== "forward";
   element("#return-form").hidden = value !== "manual";
 }
 
@@ -796,7 +796,24 @@ element("#sign-out").addEventListener("click", async () => {
   openAuthDialog();
 });
 
-element("#preview-email").addEventListener("click", () => {\n  if (!currentUser) { openAuthDialog(); return; }\n  pendingImport = null;\n  element("#return-form").reset();\n  element("#add-title").textContent = "Add Item";\n  setEntryTab("gmail");\n  element("#add-dialog").showModal();\n});
+element("#preview-email").addEventListener("click", () => {
+  if (!currentUser) { openAuthDialog(); return; }
+  pendingImport = null;
+  element("#return-form").reset();
+  element("#add-title").textContent = "Forward an Order Email";
+  setEntryTab("forward");
+  element("#add-dialog").showModal();
+});
+element("#copy-forwarding-address")?.addEventListener("click", async () => {
+  const address = currentUser?.inboxAddress || "";
+  if (!address) return;
+  try {
+    await navigator.clipboard.writeText(address);
+    setMessage("Forwarding address copied.");
+  } catch {
+    setMessage("Copy is unavailable in this browser. Select the address to copy it.", true);
+  }
+});
 element("#close-email").addEventListener("click", () => element("#email-dialog").close());
 element("#cancel-email").addEventListener("click", () => element("#email-dialog").close());
 element("#close-email-action").addEventListener("click", () => element("#email-dialog").close());
