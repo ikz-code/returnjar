@@ -116,7 +116,7 @@ async function signIn(page, email = "shopper@example.com", password = "a-strong-
   await page.goto("/");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  await page.locator("#auth-submit").click();
   await expect(page.locator("#account-menu")).toBeVisible();
 }
 
@@ -124,7 +124,7 @@ test("shows a clear guest dashboard and sign-in entry point", async ({ page }) =
   await mockApi(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator("#account-button")).toBeVisible();
   await expect(page.locator("#account-menu")).toBeHidden();
   await expect(page.locator("#to-return-count")).toHaveText("0");
   await expect(page.locator("#pending-count")).toHaveText("0");
@@ -177,7 +177,7 @@ test("shows a clear error for an incorrect password", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Email").fill("shopper@example.com");
   await page.getByLabel("Password").fill("wrong-password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  await page.locator("#auth-submit").click();
   await expect(page.locator("#auth-error")).toContainText("Email or password is incorrect");
 });
 
