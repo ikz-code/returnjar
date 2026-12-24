@@ -412,7 +412,7 @@ element("#read-order-details").addEventListener("click", async () => {
       if (file.size === 0 || file.size > 10 * 1024 * 1024) {
         throw new Error("Choose a file between 1 byte and 10 MB.");
       }
-      if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
+      if (/\.(png|jpe?g)$/i.test(file.name)) {
         const body = new FormData();
         body.append("file", file);
         imported = await apiRequest("/api/imports/screenshots", { method: "POST", body });
