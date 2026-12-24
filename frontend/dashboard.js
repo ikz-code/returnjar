@@ -1,20 +1,5 @@
-function dateOffset(days) {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  date.setDate(date.getDate() + days);
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
-}
-
-function getToday() {
-  return dateOffset(0);
-}
-
+const API_BASE = "https://api.returnjar.com";
 const popularRetailers = ["Amazon", "Walmart", "eBay", "Target"];
-
 const retailerVisuals = {
   Amazon: {
     logo: "https://cdn.simpleicons.org/amazon/111111",
@@ -38,96 +23,52 @@ const retailerVisuals = {
   },
 };
 
-const sampleReturns = [
-  {
-    id: 1,
-    retailer: "Amazon",
-    item: "Wireless headphones",
-    orderReference: "A-20481",
-    status: "TO_RETURN",
-    deadline: dateOffset(2),
-    value: 79.99,
-    handoffDate: "",
-    refundDate: "",
-  },
-  {
-    id: 2,
-    retailer: "Walmart",
-    item: "Coffee maker",
-    orderReference: "W-58103",
-    status: "REFUND_PENDING",
-    deadline: dateOffset(5),
-    value: 49.98,
-    handoffDate: dateOffset(-2),
-    refundDate: "",
-  },
-  {
-    id: 3,
-    retailer: "eBay",
-    item: "Running shoes",
-    orderReference: "E-73019",
-    status: "TO_RETURN",
-    deadline: dateOffset(8),
-    value: 64.50,
-    handoffDate: "",
-    refundDate: "",
-  },
-  {
-    id: 4,
-    retailer: "Target",
-    item: "Kitchen organizer",
-    orderReference: "T-48012",
-    status: "COMPLETED",
-    deadline: dateOffset(-11),
-    value: 34.99,
-    handoffDate: dateOffset(-8),
-    refundDate: dateOffset(-3),
-  },
-];
-
-let returns = [...sampleReturns];
-let editingId = null;
+let returns = [];
+let currentUser = null;
+let csrfToken = "";
+let csrfHeader = "X-XSRF-TOKEN";
+let authMode = "login";
+let pendingImport = null;
+let activeStatus = "TO_RETURN";
 
 const statusLabels = {
   TO_RETURN: "To return",
   REFUND_PENDING: "Refund pending",
   COMPLETED: "Completed",
 };
-
-const statusOrder = {
-  TO_RETURN: 0,
-  REFUND_PENDING: 1,
-  COMPLETED: 2,
-};
+const statusOrder = { TO_RETURN: 0, REFUND_PENDING: 1, COMPLETED: 2 };
 
 function element(selector) {
   return document.querySelector(selector);
 }
 
+function dateOffset(days) {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+}
+
+function getToday() {
+  return dateOffset(0);
+}
+
 function formatDate(value) {
   if (!value) return "Check deadline";
   const [year, month, day] = value.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(year, month - 1, day, 12));
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" })
+    .format(new Date(year, month - 1, day, 12));
 }
 
-function formatValue(value) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(value);
+function formatValue(value, currency = "USD") {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: currency || "USD" }).format(value);
 }
 
 function daysUntil(value) {
   if (!value) return null;
   const [year, month, day] = value.split("-").map(Number);
   const [todayYear, todayMonth, todayDay] = getToday().split("-").map(Number);
-  const date = Date.UTC(year, month - 1, day);
-  const currentDate = Date.UTC(todayYear, todayMonth - 1, todayDay);
-  return Math.round((date - currentDate) / 86400000);
+  return Math.round((Date.UTC(year, month - 1, day) - Date.UTC(todayYear, todayMonth - 1, todayDay)) / 86400000);
 }
 
 function deadlineText(value) {
@@ -150,19 +91,66 @@ function createBadge(text, className = "") {
   return createText("span", `badge ${className}`.trim(), text);
 }
 
-function milestone(label, value, isCurrent) {
-  const item = createText("div", `milestone${isCurrent ? " current" : ""}`, label);
-  item.append(createText("strong", "", value));
-  return item;
+function setMessage(message, isError = false) {
+  const node = element("#app-message");
+  if (!node) return;
+  node.textContent = message;
+  node.hidden = !message;
+  node.classList.toggle("error-message", isError);
+}
+
+async function getCsrfToken() {
+  if (csrfToken) return;
+  const response = await fetch(`${API_BASE}/api/auth/csrf`, { credentials: "include" });
+  if (!response.ok) throw new Error("Could not start a secure session. Please try again.");
+  const data = await response.json();
+  csrfToken = data.token;
+  csrfHeader = data.headerName || "X-XSRF-TOKEN";
+}
+
+async function apiRequest(path, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
+  const headers = new Headers(options.headers || {});
+  if (["POST", "PATCH", "PUT", "DELETE"].includes(method)) {
+    await getCsrfToken();
+    headers.set(csrfHeader, csrfToken);
+  }
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    method,
+    headers,
+    credentials: "include",
+  });
+  const contentType = response.headers.get("content-type") || "";
+  const data = contentType.includes("application/json") ? await response.json() : null;
+  if (!response.ok) {
+    if (response.status === 401) throw new Error("Please sign in to continue.");
+    throw new Error(data?.detail || data?.message || data?.error || `Request failed (${response.status}).`);
+  }
+  return data;
+}
+
+function mapReturn(record) {
+  return {
+    id: record.id,
+    retailer: record.retailer,
+    item: record.itemName,
+    orderReference: record.orderReference || "",
+    status: record.status,
+    deadline: record.returnDeadline || "",
+    value: record.refundAmount == null ? null : Number(record.refundAmount),
+    currency: record.currency || "USD",
+    handoffDate: record.status === "TO_RETURN" ? "" : (record.updatedAt || "").slice(0, 10),
+    refundDate: record.status === "COMPLETED" ? (record.updatedAt || "").slice(0, 10) : "",
+    version: record.version,
+  };
 }
 
 function nextAction(item) {
   if (item.status === "TO_RETURN") {
-    return {
-      title: item.deadline ? `Hand off by ${deadlineText(item.deadline).toLowerCase()}` : "Confirm return deadline",
-      button: item.deadline ? "Mark as sent" : "Add deadline",
-      action: item.deadline ? "advance" : "edit",
-    };
+    return item.deadline
+      ? { title: `Hand off by ${deadlineText(item.deadline).toLowerCase()}`, button: "Mark as sent", action: "advance" }
+      : { title: "Confirm the return deadline", button: "Deadline needed", action: "" };
   }
   if (item.status === "REFUND_PENDING") {
     return { title: "Waiting for your refund", button: "Mark refund received", action: "advance" };
@@ -170,13 +158,17 @@ function nextAction(item) {
   return { title: "Refund received", button: "Completed", action: "" };
 }
 
+function milestone(label, value, isCurrent) {
+  const item = createText("div", `milestone${isCurrent ? " current" : ""}`, label);
+  item.append(createText("strong", "", value));
+  return item;
+}
+
 function createReturnCard(item) {
   const card = createText("article", "return-card");
   if (item.status === "COMPLETED") card.classList.add("completed");
   const remaining = daysUntil(item.deadline);
-  if (item.status === "TO_RETURN" && remaining !== null && remaining <= 7) {
-    card.classList.add("urgent");
-  }
+  if (item.status === "TO_RETURN" && remaining !== null && remaining <= 7) card.classList.add("urgent");
 
   const main = createText("div", "return-main");
   const content = document.createElement("div");
@@ -199,25 +191,19 @@ function createReturnCard(item) {
     retailerLogo.replaceWith(createText("span", "retailer-fallback", item.retailer.slice(0, 1)));
   }, { once: true });
   retailerLine.append(retailerLogo, createText("span", "retailer-name", item.retailer));
-  productInfo.append(retailerLine, createText("h3", "return-title", item.item));
+  productInfo.append(retailerLine, createText("h3", "return-title", item.item || "Return item"));
   productRow.append(productImage, productInfo);
   content.append(productRow);
+
   const meta = createText("div", "return-meta");
   const statusClass = item.status === "REFUND_PENDING" ? "pending" : item.status.toLowerCase();
-  meta.append(createBadge(statusLabels[item.status], statusClass));
-  if (item.status === "REFUND_PENDING" || item.status === "COMPLETED") {
-    meta.append(createBadge("Demo update", "sample-update"));
-  }
+  meta.append(createBadge(statusLabels[item.status] || item.status, statusClass));
   if (item.value > 100) meta.append(createBadge("High value", "high-value"));
   if (item.status === "TO_RETURN" && remaining !== null && remaining <= 7) {
     meta.append(createBadge(remaining < 0 ? "Overdue" : "Due soon", "urgent"));
   }
-
-  const details = [
-    item.retailer,
-    item.orderReference,
-    item.value > 0 ? formatValue(item.value) : "",
-  ].filter(Boolean).join(" · ");
+  const details = [item.retailer, item.orderReference, item.value != null ? formatValue(item.value, item.currency) : ""]
+    .filter(Boolean).join(" · ");
   content.append(meta, createText("p", "return-details", details));
 
   const action = nextAction(item);
@@ -230,13 +216,13 @@ function createReturnCard(item) {
   actionButton.type = "button";
   actionButton.dataset.returnId = item.id;
   actionButton.dataset.action = action.action;
-  actionButton.setAttribute("aria-label", `${action.button} for ${item.item}`);
+  actionButton.setAttribute("aria-label", `${action.button} for ${item.item || "return"}`);
   if (!action.action) actionButton.disabled = true;
   actionArea.append(actionButton);
   main.append(content, actionArea);
 
   const timeline = createText("div", "timeline");
-  timeline.setAttribute("aria-label", `Timeline for ${item.item}`);
+  timeline.setAttribute("aria-label", `Timeline for ${item.item || "return"}`);
   timeline.append(
     milestone("Return deadline", item.deadline ? formatDate(item.deadline) : "Check deadline", item.status === "TO_RETURN"),
     milestone("Handed off", item.handoffDate ? formatDate(item.handoffDate) : "Not yet", item.status === "REFUND_PENDING"),
@@ -246,80 +232,121 @@ function createReturnCard(item) {
   return card;
 }
 
+function populateRetailers() {
+  const filter = element("#retailer-filter");
+  const selected = filter.value;
+  filter.replaceChildren(new Option("All platforms", "all"));
+  [...new Set(returns.map((item) => item.retailer))].sort((a, b) => a.localeCompare(b))
+    .forEach((retailer) => filter.add(new Option(retailer, retailer)));
+  filter.value = returns.some((item) => item.retailer === selected) ? selected : "all";
+}
+
 function render() {
   const retailer = element("#retailer-filter").value;
   const sort = element("#sort-order").value;
-  const visible = returns.filter((item) => retailer === "all" || item.retailer === retailer);
+  const visible = returns.filter((item) =>
+    (retailer === "all" || item.retailer === retailer) &&
+    (activeStatus === "all" || item.status === activeStatus));
 
   visible.sort((a, b) => {
     if (sort === "value") return (b.value || 0) - (a.value || 0);
     if (sort === "retailer") return a.retailer.localeCompare(b.retailer);
     const stateDifference = statusOrder[a.status] - statusOrder[b.status];
     if (stateDifference) return stateDifference;
-    return (daysUntil(a.deadline) ?? Number.MAX_SAFE_INTEGER)
-      - (daysUntil(b.deadline) ?? Number.MAX_SAFE_INTEGER);
+    return (daysUntil(a.deadline) ?? Number.MAX_SAFE_INTEGER) -
+      (daysUntil(b.deadline) ?? Number.MAX_SAFE_INTEGER);
   });
 
-  element("#to-return-count").textContent =
-    returns.filter((item) => item.status === "TO_RETURN").length;
-  element("#pending-count").textContent =
-    returns.filter((item) => item.status === "REFUND_PENDING").length;
-  element("#completed-count").textContent =
-    returns.filter((item) => item.status === "COMPLETED").length;
+  element("#to-return-count").textContent = returns.filter((item) => item.status === "TO_RETURN").length;
+  element("#pending-count").textContent = returns.filter((item) => item.status === "REFUND_PENDING").length;
+  element("#completed-count").textContent = returns.filter((item) => item.status === "COMPLETED").length;
+  const dueSoon = returns.filter((item) => item.status === "TO_RETURN" && daysUntil(item.deadline) !== null && daysUntil(item.deadline) <= 7).length;
+  element("#due-soon").textContent = `${dueSoon} due in the next 7 days`;
 
   const list = element("#returns");
   list.replaceChildren();
   if (visible.length === 0) {
-    list.append(createText("p", "empty-state", "No returns for this platform yet. Add one to try the demo."));
+    list.append(createText("p", "empty-state", returns.length
+      ? "No returns match these filters."
+      : "No returns yet. Add your first return to get started."));
     return;
   }
   visible.forEach((item) => list.append(createReturnCard(item)));
 }
 
-function populateRetailers() {
-  const filter = element("#retailer-filter");
-  const selectedRetailer = filter.value;
-  filter.replaceChildren(new Option("All platforms", "all"));
-  [...new Set(returns.map((item) => item.retailer))]
-    .sort((a, b) => a.localeCompare(b))
-    .forEach((retailer) => filter.add(new Option(retailer, retailer)));
-  filter.value = returns.some((item) => item.retailer === selectedRetailer) ? selectedRetailer : "all";
+function setAuthMode(mode) {
+  authMode = mode;
+  element("#auth-title").textContent = mode === "login" ? "Sign in" : "Create your account";
+  element("#auth-copy").textContent = mode === "login"
+    ? "Sign in to see and manage your saved returns."
+    : "Create an account to keep your returns private and available across devices.";
+  element("#auth-submit").textContent = mode === "login" ? "Sign in" : "Create account";
+  element("#auth-toggle").textContent = mode === "login" ? "Create an account" : "I already have an account";
+  element("#auth-error").hidden = true;
+  const password = element("#auth-password");
+  password.setAttribute("autocomplete", mode === "login" ? "current-password" : "new-password");
+  if (mode === "register") password.setAttribute("minlength", "12");
+  else password.removeAttribute("minlength");
 }
 
-function setupRetailerSelect(selectSelector, selectedRetailer = "") {
-  const select = element(selectSelector);
-  [...popularRetailers].sort((a, b) => a.localeCompare(b)).forEach((retailer) => {
-    select.add(new Option(retailer, retailer));
-  });
-  if (selectedRetailer) select.value = selectedRetailer;
-  return select;
+function openAuthDialog() {
+  setAuthMode("login");
+  const dialog = element("#account-dialog");
+  if (!dialog.open) dialog.showModal();
 }
 
-function setRetailerValue(select, retailer) {
-  if (![...select.options].some((option) => option.value === retailer)) {
-    select.add(new Option(retailer, retailer));
-  }
-  select.value = retailer;
+function setSignedIn(account) {
+  currentUser = account;
+  element("#account-button").textContent = account.email;
+  element("#sign-out").hidden = false;
+  element("#account-button").setAttribute("aria-label", `Signed in as ${account.email}`);
+  element("#account-dialog").close();
 }
 
-function retailerFromForm(data) {
-  return data.get("retailer");
-}
-
-function addReturn(data) {
-  const value = data.get("value").trim();
-  returns.unshift({
-    id: Date.now(),
-    retailer: retailerFromForm(data),
-    item: data.get("item").trim(),
-    orderReference: "",
-    status: "TO_RETURN",
-    deadline: data.get("deadline") || "",
-    value: value ? Number(value) : null,
-    handoffDate: "",
-    refundDate: "",
-  });
+async function loadReturns() {
+  const records = await apiRequest("/api/returns");
+  returns = records.map(mapReturn);
   populateRetailers();
+  render();
+}
+
+async function restoreSession() {
+  try {
+    const account = await apiRequest("/api/auth/me");
+    setSignedIn(account);
+    await loadReturns();
+  } catch (error) {
+    if (error.message === "Please sign in to continue.") {
+      currentUser = null;
+      returns = [];
+      render();
+      openAuthDialog();
+      return;
+    }
+    setMessage(error.message, true);
+    openAuthDialog();
+  }
+}
+
+async function addReturn(data) {
+  const rawValue = data.get("value").trim();
+  const payload = {
+    retailer: data.get("retailer"),
+    itemName: data.get("item").trim(),
+    orderReference: data.get("orderReference").trim() || null,
+    purchasedAt: data.get("purchasedAt") || null,
+    returnDeadline: data.get("deadline") || null,
+    reason: data.get("reason").trim() || null,
+    refundAmount: rawValue ? Number(rawValue) : null,
+    currency: "USD",
+  };
+  await apiRequest("/api/returns", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  await loadReturns();
+  setMessage("Return saved to your account.");
 }
 
 document.querySelectorAll("[data-open-info]").forEach((button) => {
@@ -330,86 +357,266 @@ document.querySelectorAll("[data-open-info]").forEach((button) => {
 });
 document.querySelectorAll("dialog.info-section, dialog.policy-section").forEach((dialog) => {
   dialog.querySelector("[data-close-info]")?.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
-  });
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
 });
 
 element("#retailer-filter").addEventListener("change", render);
 element("#sort-order").addEventListener("change", render);
+document.querySelectorAll("[data-status-tab]").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    activeStatus = tab.dataset.statusTab;
+    document.querySelectorAll("[data-status-tab]").forEach((item) => item.classList.toggle("active", item === tab));
+    render();
+  });
+});
+
+function setEntryTab(value) {
+  document.querySelectorAll("[data-entry-tab]").forEach((button) => {
+    const selected = button.dataset.entryTab === value;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-selected", String(selected));
+  });
+  element("#email-entry-panel").hidden = value !== "read";
+  element("#manual-entry-panel").hidden = value !== "manual";
+  element("#return-form").hidden = value !== "manual";
+}
+
+function parseOrderDetails(text) {
+  const source = text.replace(/\r/g, "").replace(/=\r?\n/g, "");
+  const field = (pattern) => source.match(pattern)?.[1]?.trim() || "";
+  const retailer = popularRetailers.find((name) => source.toLowerCase().includes(name.toLowerCase())) || "";
+  const item = field(/(?:item|product|description)\s*[:#-]\s*([^\n]+)/i);
+  const orderReference = field(/(?:order\s*(?:number|no\.?|#|id|reference)?|confirmation\s*(?:number|#))\s*[:#-]?\s*([A-Z0-9-]{5,})/i);
+  const deadlineText = field(/(?:return\s*(?:by|deadline|before)|ship\s*by|send\s*by)\s*[:#-]?\s*([^\n]+)/i);
+  const refundText = field(/(?:refund(?: amount)?|total)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
+  let deadline = "";
+  if (deadlineText) {
+    const parsed = new Date(deadlineText);
+    if (!Number.isNaN(parsed.getTime())) {
+      deadline = [parsed.getFullYear(), String(parsed.getMonth() + 1).padStart(2, "0"), String(parsed.getDate()).padStart(2, "0")].join("-");
+    }
+  }
+  return { retailer, item, orderReference, deadline, value: refundText };
+}
+
+element("#read-order-details").addEventListener("click", async () => {
+  const status = element("#order-read-status");
+  const file = element("#order-details-file").files[0];
+  const pasted = element("#order-details-text").value.trim();
+  const button = element("#read-order-details");
+  button.disabled = true;
+  status.textContent = "Reading order details…";
+  try {
+    let imported;
+    if (file) {
+      if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+        throw new Error("Choose a file between 1 byte and 10 MB.");
+      }
+      if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
+        const body = new FormData();
+        body.append("file", file);
+        imported = await apiRequest("/api/imports/screenshots", { method: "POST", body });
+      } else if (/\.eml$/i.test(file.name)) {
+        const body = new FormData();
+        body.append("file", file);
+        imported = await apiRequest("/api/imports/eml", { method: "POST", body });
+      } else if (/\.txt$/i.test(file.name)) {
+        imported = await apiRequest("/api/imports/paste", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: await file.text() }),
+        });
+      } else {
+        throw new Error("Use an .eml, .txt, .png, .jpg, .jpeg, or .webp file.");
+      }
+    } else {
+      if (!pasted) throw new Error("Choose an order file or paste the order details first.");
+      imported = await apiRequest("/api/imports/paste", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: pasted }),
+      });
+    }
+
+    const draft = (imported.items || []).find((item) => item.reviewState === "REVIEW");
+    if (!draft) {
+      pendingImport = null;
+      status.textContent = "The file was received, but no order details could be identified. Please enter them manually.";
+      setEntryTab("manual");
+      return;
+    }
+
+    pendingImport = { importId: imported.id, itemId: draft.id, version: draft.version };
+    const form = element("#return-form");
+    if (draft.retailer) {
+      if (![...returnRetailer.options].some((option) => option.value === draft.retailer)) {
+        returnRetailer.add(new Option(draft.retailer, draft.retailer));
+      }
+      form.elements.retailer.value = draft.retailer;
+    }
+    form.elements.item.value = draft.itemName || "";
+    form.elements.orderReference.value = draft.orderReference || "";
+    form.elements.deadline.value = draft.returnDeadline || "";
+    form.elements.value.value = draft.refundAmount ?? "";
+    status.textContent = "Details extracted. Review and correct every field before saving.";
+    setEntryTab("manual");
+  } catch (error) {
+    status.textContent = error.message || "Could not read this file. Try another file or enter the details manually.";
+  } finally {
+    button.disabled = false;
+  }
+});
+document.querySelectorAll("[data-entry-tab]").forEach((button) => {
+  button.addEventListener("click", () => setEntryTab(button.dataset.entryTab));
+});
+
 element("#add-return").addEventListener("click", () => {
-  editingId = null;
-  element("#add-title").textContent = "Add a return";
+  pendingImport = null;
   element("#return-form").reset();
+  element("#order-details-file").value = "";
+  element("#order-details-text").value = "";
+  element("#order-read-status").textContent = "";
+  element("#add-title").textContent = "Add a return";
+  setEntryTab("manual");
   element("#add-dialog").showModal();
 });
 element("#close-dialog").addEventListener("click", () => element("#add-dialog").close());
-const returnRetailer = setupRetailerSelect("#return-retailer");
-setupRetailerSelect("#email-retailer", "Amazon");
-element("#return-form").addEventListener("submit", (event) => {
+const returnRetailer = element("#return-retailer");
+[...popularRetailers].sort((a, b) => a.localeCompare(b)).forEach((retailer) => {
+  returnRetailer.add(new Option(retailer, retailer));
+});
+element("#return-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
-  const data = new FormData(form);
-  if (editingId === null) {
-    addReturn(data);
-  } else {
-    const item = returns.find((entry) => entry.id === editingId);
-    item.retailer = retailerFromForm(data);
-    item.item = data.get("item").trim();
-    item.deadline = data.get("deadline") || "";
-    const value = data.get("value").trim();
-    item.value = value ? Number(value) : null;
-    editingId = null;
-    populateRetailers();
+  const submit = form.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    const data = new FormData(form);
+    if (pendingImport) {
+      const rawValue = data.get("value").trim();
+      await apiRequest(`/api/imports/${encodeURIComponent(pendingImport.importId)}/items/${encodeURIComponent(pendingImport.itemId)}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          retailer: data.get("retailer"),
+          itemName: data.get("item").trim(),
+          orderReference: data.get("orderReference").trim() || null,
+          purchasedAt: data.get("purchasedAt") || null,
+          returnDeadline: data.get("deadline") || null,
+          reason: data.get("reason").trim() || null,
+          refundAmount: rawValue ? Number(rawValue) : null,
+          currency: "USD",
+          expectedVersion: pendingImport.version,
+        }),
+      });
+      pendingImport = null;
+      await loadReturns();
+      setMessage("Reviewed order details and saved the return.");
+    } else {
+      await addReturn(data);
+    }
+    form.reset();
+    element("#add-dialog").close();
+  } catch (error) {
+    setMessage(error.message, true);
+  } finally {
+    submit.disabled = false;
   }
-  form.reset();
-  element("#add-dialog").close();
-  render();
 });
 
-element("#returns").addEventListener("click", (event) => {
+element("#returns").addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-return-id]");
-  if (!button) return;
-  const item = returns.find((entry) => entry.id === Number(button.dataset.returnId));
+  if (!button || button.disabled) return;
+  const item = returns.find((entry) => String(entry.id) === button.dataset.returnId);
   if (!item) return;
+  const nextStatus = item.status === "TO_RETURN" ? "REFUND_PENDING"
+    : item.status === "REFUND_PENDING" ? "COMPLETED" : null;
+  if (!nextStatus) return;
+  button.disabled = true;
+  try {
+    await apiRequest(`/api/returns/${encodeURIComponent(item.id)}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        status: nextStatus,
+        expectedVersion: item.version,
+        note: nextStatus === "REFUND_PENDING" ? "Return handed off" : "Refund received",
+      }),
+    });
+    await loadReturns();
+    setMessage("Return status updated.");
+  } catch (error) {
+    setMessage(error.message, true);
+    button.disabled = false;
+  }
+});
 
-  if (button.dataset.action === "edit") {
-    editingId = item.id;
-    const form = element("#return-form");
-    setRetailerValue(returnRetailer, item.retailer);
-    form.elements.namedItem("item").value = item.item;
-    form.elements.deadline.value = item.deadline;
-    form.elements.value.value = item.value || "";
-    element("#add-title").textContent = "Confirm return details";
-    element("#add-dialog").showModal();
+element("#account-button").addEventListener("click", () => {
+  if (!currentUser) openAuthDialog();
+});
+element("#close-auth").addEventListener("click", () => element("#account-dialog").close());
+element("#auth-toggle").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
+element("#auth-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const emailField = element("#auth-email");
+  const email = emailField.value.trim();
+  emailField.value = email;
+  if (!emailField.checkValidity()) {
+    emailField.reportValidity();
     return;
   }
-
-  if (item.status === "TO_RETURN") {
-    item.status = "REFUND_PENDING";
-    item.handoffDate = getToday();
-  } else if (item.status === "REFUND_PENDING") {
-    item.status = "COMPLETED";
-    item.refundDate = getToday();
+  const password = element("#auth-password").value;
+  const submit = element("#auth-submit");
+  submit.disabled = true;
+  element("#auth-error").hidden = true;
+  try {
+    if (authMode === "register") {
+      await apiRequest("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+    }
+    if (authMode === "login" || authMode === "register") {
+      await apiRequest("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ email, password }),
+      });
+      csrfToken = "";
+    }
+    const account = await apiRequest("/api/auth/me");
+    setSignedIn(account);
+    await loadReturns();
+    setMessage(authMode === "register" ? "Account created." : "Signed in.");
+  } catch (error) {
+    element("#auth-error").textContent = error.message;
+    element("#auth-error").hidden = false;
+  } finally {
+    submit.disabled = false;
   }
-  render();
 });
 
-const emailDialog = element("#email-dialog");
-element("#preview-email").addEventListener("click", () => {
-  const form = element("#email-form");
-  form.elements.deadline.value = dateOffset(1);
-  emailDialog.showModal();
-});
-element("#close-email").addEventListener("click", () => emailDialog.close());
-element("#cancel-email").addEventListener("click", () => emailDialog.close());
-element("#email-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  addReturn(new FormData(event.currentTarget));
-  event.currentTarget.reset();
-  emailDialog.close();
+element("#sign-out").addEventListener("click", async () => {
+  try {
+    await apiRequest("/api/auth/logout", { method: "POST" });
+  } catch (error) {
+    setMessage(error.message, true);
+  }
+  currentUser = null;
+  returns = [];
+  csrfToken = "";
+  element("#sign-out").hidden = true;
+  element("#account-button").textContent = "Sign in";
   render();
+  openAuthDialog();
 });
+
+element("#preview-email").addEventListener("click", () => element("#email-dialog").showModal());
+element("#close-email").addEventListener("click", () => element("#email-dialog").close());
+element("#cancel-email").addEventListener("click", () => element("#email-dialog").close());
+element("#close-email-action").addEventListener("click", () => element("#email-dialog").close());
 
 populateRetailers();
 render();
+restoreSession();
