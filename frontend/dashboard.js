@@ -678,3 +678,128 @@ element("#return-form").addEventListener("submit", async (event) => {
     submit.disabled = false;
   }
 });
+
+element("#returns").addEventListener("click", async (event) => {
+  const button = event.target.closest("button[data-return-id]");
+  if (!button || button.disabled) return;
+  const item = returns.find((entry) => String(entry.id) === button.dataset.returnId);
+  if (!item) return;
+  const nextStatus = item.status === "TO_RETURN" ? "REFUND_PENDING"
+    : item.status === "REFUND_PENDING" ? "COMPLETED" : null;
+  if (!nextStatus) return;
+  button.disabled = true;
+  try {
+    await apiRequest(`/api/returns/${encodeURIComponent(item.id)}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        status: nextStatus,
+        expectedVersion: item.version,
+        note: nextStatus === "REFUND_PENDING" ? "Return handed off" : "Refund received",
+      }),
+    });
+    await loadReturns();
+    setMessage("Return status updated.");
+  } catch (error) {
+    setMessage(error.message, true);
+    button.disabled = false;
+  }
+});
+
+element("#account-button").addEventListener("click", () => {
+  if (!currentUser) openAuthDialog();
+});
+element("#close-auth").addEventListener("click", () => element("#account-dialog").close());
+element("#auth-toggle").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
+element("#auth-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const emailField = element("#auth-email");
+  const email = emailField.value.trim();
+  emailField.value = email;
+  const password = element("#auth-password").value;
+  const errorNode = element("#auth-error");
+  const showAuthError = (message) => {
+    errorNode.textContent = message;
+    errorNode.hidden = false;
+  };
+  errorNode.textContent = "";
+  errorNode.hidden = true;
+  if (!email) {
+    showAuthError("Enter your email address.");
+    emailField.focus();
+    return;
+  }
+  if (!emailField.checkValidity()) {
+    showAuthError("Enter a valid email address, such as name@example.com.");
+    emailField.focus();
+    return;
+  }
+  if (!password) {
+    showAuthError("Enter your password.");
+    element("#auth-password").focus();
+    return;
+  }
+  if (authMode === "register" && password.length < 12) {
+    showAuthError("Your password must be at least 12 characters long.");
+    element("#auth-password").focus();
+    return;
+  }
+  if (authMode === "register" && new TextEncoder().encode(password).length > 72) {
+    showAuthError("Your password is too long. Use no more than 72 UTF-8 bytes.");
+    element("#auth-password").focus();
+    return;
+  }
+  const submit = element("#auth-submit");
+  submit.disabled = true;
+  try {
+    if (authMode === "register") {
+      await apiRequest("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+    }
+    if (authMode === "login" || authMode === "register") {
+      await apiRequest("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ email, password }),
+      });
+      csrfToken = "";
+    }
+    const account = await apiRequest("/api/auth/me");
+    setSignedIn(account);
+    await loadReturns();
+    if (authMode === "register") setMessage("Account created.");
+  } catch (error) {
+    showAuthError(error.message || "We couldn't complete that request. Please try again.");
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+element("#sign-out").addEventListener("click", async () => {
+  try {
+    await apiRequest("/api/auth/logout", { method: "POST" });
+  } catch (error) {
+    setMessage(error.message, true);
+    return;
+  }
+  currentUser = null;
+  returns = [];
+  csrfToken = "";
+  element("#account-menu").open = false;
+  element("#account-menu").hidden = true;
+  element("#account-button").hidden = false;
+  render();
+  openAuthDialog();
+});
+
+element("#preview-email").addEventListener("click", () => element("#email-dialog").showModal());
+element("#close-email").addEventListener("click", () => element("#email-dialog").close());
+element("#cancel-email").addEventListener("click", () => element("#email-dialog").close());
+element("#close-email-action").addEventListener("click", () => element("#email-dialog").close());
+
+populateRetailers();
+render();
+restoreSession();
