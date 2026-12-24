@@ -2,7 +2,7 @@ const { test, expect } = require("@playwright/test");
 
 async function mockApi(page, options = {}) {
   const accounts = new Map(options.accounts || []);
-  const returns = [];
+  const returns = options.returns ? [...options.returns] : [];
   let authenticatedEmail = null;
 
   await page.route("https://api.returnjar.com/**", async (route) => {
@@ -107,13 +107,37 @@ async function mockApi(page, options = {}) {
       });
     }
 
+    if (url.pathname.match(/^\/api\/returns\/[^/]+\/status$/) && method === "PATCH") {
+      const id = url.pathname.split("/")[3];
+      const payload = request.postDataJSON();
+      const item = returns.find((r) => String(r.id) === String(id));
+      if (!item) {
+        return route.fulfill({ status: 404, body: "Not found" });
+      }
+      item.status = payload.status;
+      item.version = (item.version || 1) + 1;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(item),
+      });
+    }
+
     return route.fulfill({ status: 404, body: "Not found" });
   });
 }
 
-async function signIn(page, email = "shopper@example.com", password = "a-strong-password") {
-  await mockApi(page, { accounts: [[email, password]] });
+async function dismissAuthIfOpen(page) {
+  const dialog = page.locator("#account-dialog");
+  if (await dialog.isVisible()) {
+    await page.locator("#close-auth").click();
+  }
+}
+
+async function signIn(page, email = "shopper@example.com", password = "a-strong-password", options = {}) {
+  await mockApi(page, { accounts: [[email, password]], ...options });
   await page.goto("/");
+  // Session restore auto-opens the sign-in dialog for guests.
   await page.locator("#auth-email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.locator("#auth-submit").click();
@@ -130,6 +154,34 @@ test("shows a clear guest dashboard and sign-in entry point", async ({ page }) =
   await expect(page.locator("#pending-count")).toHaveText("0");
   await expect(page.locator("#completed-count")).toHaveText("0");
   await expect(page.getByRole("button", { name: "Add your first return" })).toBeVisible();
+});
+
+test("opens About and Return policies after dismissing sign-in", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await dismissAuthIfOpen(page);
+  await page.getByRole("button", { name: "About returnjar" }).click();
+  await expect(page.locator("#about-returnjar")).toBeVisible();
+  await expect(page.locator("#about-returnjar")).toContainText("Never miss a deadline");
+  await page.locator('#about-returnjar [data-close-info]').click();
+  await expect(page.locator("#about-returnjar")).toBeHidden();
+
+  await page.getByRole("button", { name: "Return policies" }).click();
+  await expect(page.locator("#return-policies")).toBeVisible();
+  await expect(page.locator("#return-policies")).toContainText("Amazon");
+  await page.locator('#return-policies [data-close-info]').click();
+  await expect(page.locator("#return-policies")).toBeHidden();
+});
+
+test("shows coming-soon email review dialog", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await dismissAuthIfOpen(page);
+  await page.locator("#preview-email").click();
+  await expect(page.locator("#email-dialog")).toBeVisible();
+  await expect(page.locator("#email-dialog")).toContainText("Coming soon");
+  await page.locator("#close-email-action").click();
+  await expect(page.locator("#email-dialog")).toBeHidden();
 });
 
 test("shows a useful duplicate-email error during account creation", async ({ page }) => {
@@ -200,8 +252,75 @@ test("adds a return through manual entry and updates the dashboard", async ({ pa
   await page.locator('#return-form input[name="deadline"]').fill("2027-01-12");
   await page.getByRole("button", { name: "Save return" }).click();
   await expect(page.locator("#to-return-count")).toHaveText("1");
+  await page.locator("#returns");
   await expect(page.locator("#returns")).toContainText("Desk lamp");
   await expect(page.locator("#app-message")).toContainText("Return saved");
+});
+
+test("status tabs filter returns and keep counts accurate", async ({ page }) => {
+  const seed = [
+    { id: "1", retailer: "Amazon", itemName: "Headphones", status: "TO_RETURN", returnDeadline: "2027-02-01", refundAmount: 50, currency: "USD", version: 1 },
+    { id: "2", retailer: "Target", itemName: "Lamp", status: "REFUND_PENDING", returnDeadline: "2027-01-15", refundAmount: 25, currency: "USD", version: 1 },
+    { id: "3", retailer: "Walmart", itemName: "Mug", status: "COMPLETED", returnDeadline: "2026-12-01", refundAmount: 10, currency: "USD", version: 1 },
+  ];
+  await signIn(page, "shopper@example.com", "a-strong-password", { returns: seed });
+  await expect(page.locator("#to-return-count")).toHaveText("1");
+  await expect(page.locator("#pending-count")).toHaveText("1");
+  await expect(page.locator("#completed-count")).toHaveText("1");
+  await expect(page.locator("#returns")).toContainText("Headphones");
+  await expect(page.locator("#returns")).not.toContainText("Lamp");
+
+  await page.locator('[data-status-tab="REFUND_PENDING"]').click();
+  await expect(page.locator("#returns")).toContainText("Lamp");
+  await expect(page.locator("#returns")).not.toContainText("Headphones");
+
+  await page.locator('[data-status-tab="COMPLETED"]').click();
+  await expect(page.locator("#returns")).toContainText("Mug");
+});
+
+test("advances a return from To return to Refund pending", async ({ page }) => {
+  const seed = [
+    { id: "10", retailer: "Amazon", itemName: "Keyboard", status: "TO_RETURN", returnDeadline: "2027-03-01", refundAmount: 80, currency: "USD", version: 1 },
+  ];
+  await signIn(page, "shopper@example.com", "a-strong-password", { returns: seed });
+  await expect(page.locator("#returns")).toContainText("Keyboard");
+  await page.getByRole("button", { name: "Mark as sent" }).click();
+  await expect(page.locator("#app-message")).toContainText("Return status updated");
+  await page.locator('[data-status-tab="REFUND_PENDING"]').click();
+  await expect(page.locator("#returns")).toContainText("Keyboard");
+  await expect(page.locator("#pending-count")).toHaveText("1");
+  await expect(page.locator("#to-return-count")).toHaveText("0");
+});
+
+test("retailer filter and highest-value sort work", async ({ page }) => {
+  const seed = [
+    { id: "1", retailer: "Amazon", itemName: "A-item", status: "TO_RETURN", returnDeadline: "2027-05-01", refundAmount: 10, currency: "USD", version: 1 },
+    { id: "2", retailer: "Target", itemName: "T-item", status: "TO_RETURN", returnDeadline: "2027-04-01", refundAmount: 200, currency: "USD", version: 1 },
+  ];
+  await signIn(page, "shopper@example.com", "a-strong-password", { returns: seed });
+  await expect(page.locator("#returns")).toContainText("A-item");
+  await expect(page.locator("#returns")).toContainText("T-item");
+
+  await page.locator("#retailer-filter").selectOption("Amazon");
+  await expect(page.locator("#returns")).toContainText("A-item");
+  await expect(page.locator("#returns")).not.toContainText("T-item");
+
+  await page.locator("#retailer-filter").selectOption("all");
+  await page.locator("#sort-order").selectOption("value");
+  await expect(page.locator(".return-title").first()).toHaveText("T-item");
+});
+
+test("add-return dialog switches between manual and upload tabs", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await expect(page.locator("#add-dialog")).toBeVisible();
+  await expect(page.locator("#return-form")).toBeVisible();
+  await page.getByRole("tab", { name: "Upload & parse" }).click();
+  await expect(page.locator("#email-entry-panel")).toBeVisible();
+  await expect(page.locator("#return-form")).toBeHidden();
+  await page.getByRole("tab", { name: "Enter manually" }).click();
+  await expect(page.locator("#manual-entry-panel")).toBeVisible();
+  await expect(page.locator("#return-form")).toBeVisible();
 });
 
 test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }) => {
