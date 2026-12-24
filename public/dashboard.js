@@ -297,6 +297,7 @@ function openAuthDialog() {
 
 function setSignedIn(account) {
   currentUser = account;
+  element("#account-email").textContent = account.email || "Account email unavailable";
   element("#account-button").hidden = true;
   element("#account-menu").hidden = false;
   element("#account-menu").open = false;
