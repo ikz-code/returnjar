@@ -79,7 +79,6 @@ let currentUser = null;
 let csrfToken = "";
 let csrfHeader = "X-XSRF-TOKEN";
 let authMode = "login";
-let pendingImport = null;
 let activeStatus = "TO_RETURN";
 
 const statusLabels = {
@@ -540,70 +539,104 @@ orderFileInput?.addEventListener("change", () => {
   if (file) element("#order-read-status").textContent = `Selected ${file.name}`;
 });
 
+function normalizeOrderText(value) {
+  const decoded = document.createElement("textarea");
+  decoded.innerHTML = value;
+  return decoded.value.replace(/<style[\\s\\S]*?<\\/style>|<script[\\s\\S]*?<\\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ")
+    .replace(/[ \\t]+/g, " ").replace(/\\r/g, "").trim();
+}
+
+function extractOrderDetails(text) {
+  const source = normalizeOrderText(text);
+  const lines = source.split(/\\n+/).map((line) => line.trim()).filter(Boolean);
+  const findValue = (patterns) => {
+    for (const pattern of patterns) {
+      const match = source.match(pattern);
+      if (match?.[1]) return match[1].trim().replace(/[|,;]+$/, "");
+    }
+    return "";
+  };
+  const retailer = popularRetailers.find((name) => new RegExp(name.replace(/[.*+?^{}()|[\\]\\\\]/g, "\\\\$&"), "i").test(source)) || "";
+  const item = findValue([
+    /(?:item(?: name)?|product|description)\\s*[:#-]\\s*([^\\n]{2,120})/i,
+    /(?:you ordered|order includes|purchased)\\s*[:#-]?\\s*([^\\n]{2,120})/i,
+  ]);
+  const orderReference = findValue([
+    /(?:order\\s*(?:number|no\\.?|#|id|reference)|confirmation\\s*(?:number|#))\\s*[:#-]?\\s*([A-Z0-9-]{5,})/i,
+  ]);
+  const dateText = findValue([
+    /(?:return(?:\s+by|\s+deadline|\s+before)?|eligible\s+through|last\s+day\s+to\s+return)\\s*[:#-]?\\s*([A-Za-z]{3,9}\\s+\\d{1,2},?\\s+\\d{4}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})/i,
+  ]);
+  const purchasedText = findValue([
+    /(?:order date|purchased on|purchase date|date ordered)\\s*[:#-]?\\s*([A-Za-z]{3,9}\\s+\\d{1,2},?\\s+\\d{4}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})/i,
+  ]);
+  const amountText = findValue([
+    /(?:refund amount|total|order total|item price|price)\\s*[:#-]?\\s*[$]\\s*([0-9,]+\\.\\d{2})/i,
+  ]);
+  const toIsoDate = (value) => {
+    if (!value) return "";
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? "" : [parsed.getFullYear(), String(parsed.getMonth()+1).padStart(2,"0"), String(parsed.getDate()).padStart(2,"0")].join("-");
+  };
+  const fallbackItem = lines.find((line) => line.length > 3 && line.length < 120 &&
+    !/^(order|return|thank you|subtotal|tax|shipping|total|quantity|price|https?:)/i.test(line) &&
+    !popularRetailers.some((name) => line.toLowerCase() === name.toLowerCase())) || "";
+  return {
+    retailer,
+    item: item || fallbackItem,
+    orderReference,
+    deadline: toIsoDate(dateText),
+    purchasedAt: toIsoDate(purchasedText),
+    value: amountText.replace(/,/g, ""),
+  };
+}
+
+async function readOrderFile(file) {
+  if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+    throw new Error("Choose a file between 1 byte and 10 MB.");
+  }
+  if (/\\.(png|jpe?g)$/i.test(file.name)) {
+    if (!window.Tesseract?.recognize) throw new Error("Image text reader is unavailable. Paste the order text or enter the details manually.");
+    const result = await window.Tesseract.recognize(file, "eng");
+    return result.data.text || "";
+  }
+  if (/\\.(eml|txt)$/i.test(file.name)) return await file.text();
+  throw new Error("Use an .eml, .txt, .png, .jpg, or .jpeg file.");
+}
+
 element("#read-order-details").addEventListener("click", async () => {
   const status = element("#order-read-status");
   const file = element("#order-details-file").files[0];
   const pasted = element("#order-details-text").value.trim();
   const button = element("#read-order-details");
   button.disabled = true;
-  status.textContent = "Reading order details…";
+  status.textContent = file && /\\.(png|jpe?g)$/i.test(file.name)
+    ? "Reading image on this device…"
+    : "Reading order details on this device…";
   try {
-    let imported;
-    if (file) {
-      if (file.size === 0 || file.size > 10 * 1024 * 1024) {
-        throw new Error("Choose a file between 1 byte and 10 MB.");
-      }
-      if (/\.(png|jpe?g)$/i.test(file.name)) {
-        const body = new FormData();
-        body.append("file", file);
-        imported = await apiRequest("/api/imports/screenshots", { method: "POST", body });
-      } else if (/\.eml$/i.test(file.name)) {
-        const body = new FormData();
-        body.append("file", file);
-        imported = await apiRequest("/api/imports/eml", { method: "POST", body });
-      } else if (/\.txt$/i.test(file.name)) {
-        imported = await apiRequest("/api/imports/paste", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: await file.text() }),
-        });
-      } else {
-        throw new Error("Use an .eml, .txt, .png, .jpg, or .jpeg file.");
-      }
-    } else {
-      if (!pasted) throw new Error("Choose an order file or paste the order details first.");
-      imported = await apiRequest("/api/imports/paste", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: pasted }),
-      });
-    }
-
-    const draft = (imported.items || []).find((item) => item.reviewState === "REVIEW");
-    if (!draft) {
-      pendingImport = null;
-      status.textContent = "The file was received, but no order details could be identified. Please enter them manually.";
-      setEntryTab("manual");
-      return;
-    }
-
-    pendingImport = { importId: imported.id, itemId: draft.id, version: draft.version };
+    const source = file ? await readOrderFile(file) : pasted;
+    if (!source) throw new Error("Choose an order file or paste the order details first.");
+    const details = extractOrderDetails(source);
     const form = element("#return-form");
-    if (draft.retailer && draft.retailer !== "Unknown retailer") {
-      if (![...returnRetailer.options].some((option) => option.value === draft.retailer)) {
-        returnRetailer.add(new Option(draft.retailer, draft.retailer));
+    if (details.retailer) {
+      if (![...returnRetailer.options].some((option) => option.value === details.retailer)) {
+        returnRetailer.add(new Option(details.retailer, details.retailer));
       }
-      form.elements.retailer.value = draft.retailer;
+      form.elements.retailer.value = details.retailer;
     } else {
       form.elements.retailer.value = "";
-      status.textContent = "Order details extracted. Choose the retailer and review the remaining fields before saving.";
     }
-    form.elements.item.value = draft.itemName || "";
-    form.elements.orderReference.value = draft.orderReference || "";
-    form.elements.deadline.value = draft.returnDeadline || "";
-    form.elements.value.value = draft.refundAmount ?? "";
-    status.textContent = "Details extracted. Review and correct every field before saving.";
+    form.elements.item.value = details.item;
+    form.elements.orderReference.value = details.orderReference;
+    form.elements.purchasedAt.value = details.purchasedAt;
+    form.elements.deadline.value = details.deadline;
+    form.elements.value.value = details.value;
     setEntryTab("manual");
+    const found = [details.retailer, details.item, details.orderReference, details.deadline, details.value].filter(Boolean).length;
+    status.textContent = found
+      ? "Extracted on your device. Review and edit the details below; nothing is sent until you select Save return."
+      : "No clear order details found. You can enter them manually below.";
   } catch (error) {
     status.textContent = error.message || "Could not read this file. Try another file or enter the details manually.";
   } finally {
@@ -615,7 +648,6 @@ document.querySelectorAll("[data-entry-tab]").forEach((button) => {
 });
 
 element("#add-return").addEventListener("click", () => {
-  pendingImport = null;
   element("#return-form").reset();
   element("#order-details-file").value = "";
   element("#order-details-text").value = "";
@@ -635,30 +667,7 @@ element("#return-form").addEventListener("submit", async (event) => {
   const submit = form.querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
-    const data = new FormData(form);
-    if (pendingImport) {
-      const rawValue = data.get("value").trim();
-      await apiRequest(`/api/imports/${encodeURIComponent(pendingImport.importId)}/items/${encodeURIComponent(pendingImport.itemId)}/approve`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          retailer: data.get("retailer"),
-          itemName: data.get("item").trim(),
-          orderReference: data.get("orderReference").trim() || null,
-          purchasedAt: data.get("purchasedAt") || null,
-          returnDeadline: data.get("deadline") || null,
-          reason: data.get("reason").trim() || null,
-          refundAmount: rawValue ? Number(rawValue) : null,
-          currency: "USD",
-          expectedVersion: pendingImport.version,
-        }),
-      });
-      pendingImport = null;
-      await loadReturns();
-      setMessage("Reviewed order details and saved the return.");
-    } else {
-      await addReturn(data);
-    }
+    await addReturn(new FormData(form));
     form.reset();
     element("#add-dialog").close();
   } catch (error) {
@@ -667,128 +676,3 @@ element("#return-form").addEventListener("submit", async (event) => {
     submit.disabled = false;
   }
 });
-
-element("#returns").addEventListener("click", async (event) => {
-  const button = event.target.closest("button[data-return-id]");
-  if (!button || button.disabled) return;
-  const item = returns.find((entry) => String(entry.id) === button.dataset.returnId);
-  if (!item) return;
-  const nextStatus = item.status === "TO_RETURN" ? "REFUND_PENDING"
-    : item.status === "REFUND_PENDING" ? "COMPLETED" : null;
-  if (!nextStatus) return;
-  button.disabled = true;
-  try {
-    await apiRequest(`/api/returns/${encodeURIComponent(item.id)}/status`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        status: nextStatus,
-        expectedVersion: item.version,
-        note: nextStatus === "REFUND_PENDING" ? "Return handed off" : "Refund received",
-      }),
-    });
-    await loadReturns();
-    setMessage("Return status updated.");
-  } catch (error) {
-    setMessage(error.message, true);
-    button.disabled = false;
-  }
-});
-
-element("#account-button").addEventListener("click", () => {
-  if (!currentUser) openAuthDialog();
-});
-element("#close-auth").addEventListener("click", () => element("#account-dialog").close());
-element("#auth-toggle").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
-element("#auth-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const emailField = element("#auth-email");
-  const email = emailField.value.trim();
-  emailField.value = email;
-  const password = element("#auth-password").value;
-  const errorNode = element("#auth-error");
-  const showAuthError = (message) => {
-    errorNode.textContent = message;
-    errorNode.hidden = false;
-  };
-  errorNode.textContent = "";
-  errorNode.hidden = true;
-  if (!email) {
-    showAuthError("Enter your email address.");
-    emailField.focus();
-    return;
-  }
-  if (!emailField.checkValidity()) {
-    showAuthError("Enter a valid email address, such as name@example.com.");
-    emailField.focus();
-    return;
-  }
-  if (!password) {
-    showAuthError("Enter your password.");
-    element("#auth-password").focus();
-    return;
-  }
-  if (authMode === "register" && password.length < 12) {
-    showAuthError("Your password must be at least 12 characters long.");
-    element("#auth-password").focus();
-    return;
-  }
-  if (authMode === "register" && new TextEncoder().encode(password).length > 72) {
-    showAuthError("Your password is too long. Use no more than 72 UTF-8 bytes.");
-    element("#auth-password").focus();
-    return;
-  }
-  const submit = element("#auth-submit");
-  submit.disabled = true;
-  try {
-    if (authMode === "register") {
-      await apiRequest("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-    }
-    if (authMode === "login" || authMode === "register") {
-      await apiRequest("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ email, password }),
-      });
-      csrfToken = "";
-    }
-    const account = await apiRequest("/api/auth/me");
-    setSignedIn(account);
-    await loadReturns();
-    if (authMode === "register") setMessage("Account created.");
-  } catch (error) {
-    showAuthError(error.message || "We couldn't complete that request. Please try again.");
-  } finally {
-    submit.disabled = false;
-  }
-});
-
-element("#sign-out").addEventListener("click", async () => {
-  try {
-    await apiRequest("/api/auth/logout", { method: "POST" });
-  } catch (error) {
-    setMessage(error.message, true);
-    return;
-  }
-  currentUser = null;
-  returns = [];
-  csrfToken = "";
-  element("#account-menu").open = false;
-  element("#account-menu").hidden = true;
-  element("#account-button").hidden = false;
-  render();
-  openAuthDialog();
-});
-
-element("#preview-email").addEventListener("click", () => element("#email-dialog").showModal());
-element("#close-email").addEventListener("click", () => element("#email-dialog").close());
-element("#cancel-email").addEventListener("click", () => element("#email-dialog").close());
-element("#close-email-action").addEventListener("click", () => element("#email-dialog").close());
-
-populateRetailers();
-render();
-restoreSession();
