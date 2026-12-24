@@ -119,10 +119,14 @@ function apiErrorMessage(data, status, path) {
   }
   const fieldErrors = Array.isArray(data?.errors)
     ? data.errors.map((item) => item.defaultMessage || item.message).filter(Boolean)
-    : [];
+    : data?.errors && typeof data.errors === "object"
+      ? Object.values(data.errors).flat().filter((item) => typeof item === "string")
+      : [];
   if (fieldErrors.length) return fieldErrors.join(" ");
   if (status === 400 && path === "/api/auth/register") {
-    return data?.detail || data?.message || "Please check your email address and password. Passwords must be at least 12 characters.";
+    const detail = data?.detail || data?.message;
+    if (detail && !["Invalid request content.", "Bad Request"].includes(detail)) return detail;
+    return "Enter a valid email address and a password of at least 12 characters.";
   }
   if (status === 403) return "Your secure session expired. Please try again.";
   if (status === 429) return "Too many attempts. Please wait a moment and try again.";
