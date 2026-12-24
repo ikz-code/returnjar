@@ -183,7 +183,7 @@ test("shows a clear error for an incorrect password", async ({ page }) => {
 
 test("keeps sign out inside the account menu and returns to sign in", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.locator("#account-menu summary").click();
   await expect(page.getByText("shopper@example.com")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.locator("#account-menu")).toBeHidden();
@@ -213,5 +213,5 @@ test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }
     content: document.documentElement.scrollWidth,
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator("#account-button")).toBeVisible();
 });
