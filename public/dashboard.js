@@ -159,9 +159,15 @@ async function apiRequest(path, options = {}) {
   }
   if (!response.ok) {
     if (response.status === 401) {
+      if (path === "/api/auth/register") {
+        throw new Error("Your secure session expired before account creation. Please try again.");
+      }
       throw new Error(path === "/api/auth/login"
         ? "Email or password is incorrect. Check your details and try again."
         : "Please sign in to continue.");
+    }
+    if (response.status === 403 && path === "/api/auth/me") {
+      throw new Error("Please sign in to continue.");
     }
     throw new Error(apiErrorMessage(data, response.status, path));
   }
