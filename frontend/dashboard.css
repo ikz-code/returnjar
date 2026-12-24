@@ -146,3 +146,8 @@ form { display:grid; gap:13px; }
 .policy-reminder ul{margin:12px 0 0;padding-left:20px;color:var(--muted);line-height:1.8;font-size:14px}
 .info-footnote{margin-top:20px;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:700px){.info-section,.policy-section{margin-top:42px;padding-top:26px}.info-benefits,.policy-grid{grid-template-columns:1fr}.info-benefits article,.policy-card{padding:16px}}
+
+/* Keep authenticated account actions visible and make order uploads easy to find. */
+.sign-out:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; }
+.order-file-drop { display:grid; place-items:center; min-height:88px; padding:18px; border:2px dashed var(--line); border-radius:12px; color:var(--ink); background:var(--surface, #fff); text-align:center; cursor:pointer; }
+.order-file-drop.drag-over { border-color:var(--green); background:var(--green-soft); }
