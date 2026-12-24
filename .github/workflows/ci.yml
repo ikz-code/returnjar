@@ -24,8 +24,6 @@ jobs:
         uses: actions/checkout@v4
       - name: Check dashboard JavaScript syntax
         run: node --check public/dashboard.js
-      - name: Check dashboard JavaScript syntax
-        run: node --check public/dashboard.js
       - name: Validate HTML entry point
         run: |
           python - <<'PY'
