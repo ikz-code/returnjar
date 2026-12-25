@@ -244,6 +244,7 @@
 
 
     const guidedDemo = element("#guided-demo");
+    let previousDemoPanel = "manual";
     const showDemoPanel = (panel) => {
       ["manual", "email", "review"].forEach((name) => {
         const active = name === panel;
@@ -267,6 +268,7 @@
         event.target.value + " return windows vary by item and account. Confirm the final deadline with the retailer.";
     });
     element("#manual-next").addEventListener("click", () => {
+      previousDemoPanel = "manual";
       const product = element("#demo-product").value.trim() || "Sample order";
       const price = Number(element("#demo-price").value);
       if (!Number.isFinite(price) || price < 0) {
@@ -286,6 +288,7 @@
         : "No file selected. This preview won’t upload or send your files.";
     });
     element("#email-next").addEventListener("click", () => {
+      previousDemoPanel = "email";
       const file = element("#demo-email-file").files[0];
       element("#review-heading").textContent = "Email import preview";
       element("#review-copy").textContent = file
@@ -293,7 +296,7 @@
         : "A forwarded order email would be prepared for review in the real product. This demo does not send email or connect to an inbox.";
       showDemoPanel("review");
     });
-    element("#review-back").addEventListener("click", () => showDemoPanel("manual"));
+    element("#review-back").addEventListener("click", () => showDemoPanel(previousDemoPanel));
     let pendingDemoOrder = null;
     element("#manual-next").addEventListener("click", () => {
       const purchased = element("#demo-date").value || dateOffset(-3);
