@@ -121,7 +121,7 @@ async function signIn(page, email = "shopper@example.com", password = "a-strong-
   const calls = await mockApi(page, { ...options, accounts: [[email, password]] });
   await page.goto("/");
   await page.locator("#auth-email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.locator("#auth-password").fill(password);
   await page.locator("#auth-submit").click();
   await expect(page.locator("#account-menu")).toBeVisible();
   return calls;
@@ -255,5 +255,5 @@ test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }
     content: document.documentElement.scrollWidth,
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
-  await expect(page.locator("#account-button")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
 });
