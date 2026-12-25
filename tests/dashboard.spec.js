@@ -214,42 +214,6 @@ test("automatically previews an uploaded order and submits only after review", a
   await page.locator("#order-details-file").setInputFiles({
     name: "amazon-order.txt",
     mimeType: "text/plain",
-    buffer: Buffer.from("Amazon\\nOrder number: 123-1234567-1234567\\nItem: Wireless headphones\\nOrder date: Dec 1, 2026\\nReturn by: Jan 10, 2027\\nTotal: $89.99"),
-  });
-  await expect(page.locator('#return-form input[name="item"]')).toHaveValue("Wireless headphones");
-  await expect(page.locator('#return-form input[name="orderReference"]')).toHaveValue("123-1234567-1234567");
-  await expect(page.locator("#order-read-status")).toContainText("Review or edit");
-  await expect(page.locator("#read-order-details")).toHaveCount(0);
-  expect(calls.create).toBe(0);
-  await page.locator('#return-form input[name="item"]').fill("Wireless headphones - black");
-  await page.getByRole("button", { name: "Save return" }).click();
-  await expect(page.locator("#returns")).toContainText("Wireless headphones - black");
-  expect(calls.create).toBe(1);
-});
-
-test("shows update action for the same platform, order ID, and item", async ({ page }) => {
-  const initialReturns = [{
-    id: "existing-1", retailer: "Amazon", itemName: "Wireless headphones",
-    orderReference: "123-1234567-1234567", status: "TO_RETURN",
-    returnDeadline: "2027-01-10", refundAmount: 89.99, currency: "USD", version: 1,
-  }];
-  await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns });
-  await page.getByRole("button", { name: "+ Add return" }).click();
-  await page.locator("#order-details-file").setInputFiles({
-    name: "amazon-order.txt",
-    mimeType: "text/plain",
-    buffer: Buffer.from("Amazon\\nOrder number: 123-1234567-1234567\\nItem: Wireless headphones\\nReturn by: Jan 10, 2027"),
-  });
-  await expect(page.locator("#duplicate-order-notice")).toContainText("update it");
-  await expect(page.getByRole("button", { name: "Update existing item" })).toBeVisible();
-});
-\n
-test("automatically previews an uploaded order and submits only after review", async ({ page }) => {
-  const calls = await signIn(page);
-  await page.getByRole("button", { name: "+ Add return" }).click();
-  await page.locator("#order-details-file").setInputFiles({
-    name: "amazon-order.txt",
-    mimeType: "text/plain",
     buffer: Buffer.from(["Amazon", "Order number: 123-1234567-1234567", "Item: Wireless headphones", "Order date: Dec 1, 2026", "Return by: Jan 10, 2027", "Total: $89.99"].join("\n")),
   });
   await expect(page.locator('#return-form input[name="item"]')).toHaveValue("Wireless headphones");
