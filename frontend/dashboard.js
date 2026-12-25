@@ -80,6 +80,7 @@ let csrfToken = "";
 let csrfHeader = "X-XSRF-TOKEN";
 let authMode = "login";
 let pendingImport = null;
+let emailImports = [];
 let activeStatus = "TO_RETURN";
 
 const statusLabels = {
@@ -493,6 +494,57 @@ document.querySelectorAll("[data-status-tab]").forEach((tab) => {
   });
 });
 
+async function loadEmailImports() {
+  const countNode = element("#import-count");
+  const listNode = element("#email-import-list");
+  if (!countNode || !listNode) return;
+  countNode.textContent = "Loading your forwarded orders…";
+  try {
+    emailImports = await apiRequest("/api/imports");
+    const platforms = [...new Set(emailImports.flatMap((entry) =>
+      (entry.items || []).map((item) => item.retailer).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
+    const filter = element("#import-platform-filter");
+    const selected = filter.value;
+    filter.replaceChildren(new Option("All platforms", "all"));
+    platforms.forEach((platform) => filter.add(new Option(platform, platform)));
+    filter.value = platforms.includes(selected) ? selected : "all";
+    renderEmailImports();
+  } catch (error) {
+    countNode.textContent = error.message || "Could not load forwarded orders.";
+    listNode.replaceChildren();
+  }
+}
+
+function renderEmailImports() {
+  const filter = element("#import-platform-filter");
+  const listNode = element("#email-import-list");
+  const countNode = element("#import-count");
+  if (!filter || !listNode || !countNode) return;
+  const selected = filter.value;
+  const visible = emailImports.flatMap((entry) => (entry.items || [])
+    .filter((item) => selected === "all" || item.retailer === selected)
+    .map((item) => ({ ...item, importStatus: entry.status, source: entry.source })));
+  countNode.textContent = visible.length === 1
+    ? "1 return found in your forwarded emails."
+    : visible.length + " returns found in your forwarded emails.";
+  listNode.replaceChildren();
+  if (!visible.length) {
+    listNode.append(createText("p", "helper-copy", "No forwarded order previews yet. Forward an order confirmation to see it here."));
+    return;
+  }
+  visible.forEach((item) => {
+    const row = document.createElement("article");
+    row.className = "email-import-row";
+    const details = document.createElement("div");
+    details.className = "email-import-details";
+    details.append(createText("strong", "", item.itemName || "Order item"));
+    details.append(createText("span", "helper-copy", [item.retailer || "Unknown platform", item.orderReference || "", item.reviewState || item.importStatus || "Awaiting review"].filter(Boolean).join(" · ")));
+    row.append(details);
+    if (item.refundAmount != null) row.append(createText("strong", "email-import-value", formatValue(Number(item.refundAmount), item.currency || "USD")));
+    listNode.append(row);
+  });
+}
+
 function setEntryTab(value) {
   document.querySelectorAll("[data-entry-tab]").forEach((button) => {
     const selected = button.dataset.entryTab === value;
@@ -501,6 +553,7 @@ function setEntryTab(value) {
   });
   element("#manual-entry-panel").hidden = value !== "manual";
   element("#forward-entry-panel").hidden = value !== "forward";
+  if (value === "forward" && currentUser) loadEmailImports();
   element("#return-form").hidden = value !== "manual";
 }
 
@@ -761,6 +814,39 @@ element("#account-button").addEventListener("click", () => {
 });
 element("#close-auth")?.addEventListener("click", () => element("#account-dialog").close());
 element("#auth-toggle").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
+element("#forgot-password")?.addEventListener("click", () => {
+  element("#reset-email").value = element("#auth-email").value.trim();
+  element("#password-reset-message").hidden = true;
+  element("#password-reset-dialog").showModal();
+});
+element("#close-password-reset")?.addEventListener("click", () => element("#password-reset-dialog").close());
+element("#password-reset-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const email = element("#reset-email").value.trim();
+  const message = element("#password-reset-message");
+  message.hidden = true;
+  if (!element("#reset-email").checkValidity()) {
+    message.textContent = "Enter a valid email address.";
+    message.hidden = false;
+    return;
+  }
+  const submit = element("#password-reset-submit");
+  submit.disabled = true;
+  try {
+    await apiRequest("/api/auth/password-reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    message.textContent = "If an account exists for that email, a password reset link will be sent.";
+    message.hidden = false;
+  } catch (error) {
+    message.textContent = error.message || "We couldn't request a reset link. Please try again.";
+    message.hidden = false;
+  } finally {
+    submit.disabled = false;
+  }
+});
 element("#auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const emailField = element("#auth-email");
@@ -864,6 +950,7 @@ element("#preview-email").addEventListener("click", () => {
   setEntryTab("forward");
   element("#add-dialog").showModal();
 });
+element("#import-platform-filter")?.addEventListener("change", renderEmailImports);
 element("#copy-forwarding-address")?.addEventListener("click", async () => {
   const address = currentUser?.inboxAddress || "";
   if (!address) return;
