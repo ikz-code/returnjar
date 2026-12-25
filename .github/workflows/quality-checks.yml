@@ -1,7 +1,7 @@
 name: ReturnJar quality checks
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration/all-open-prs]
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 permissions:
