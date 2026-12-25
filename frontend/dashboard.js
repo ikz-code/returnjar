@@ -675,7 +675,7 @@ element("#add-return").addEventListener("click", () => {
   element("#order-details-text").value = "";
   element("#order-read-status").textContent = "";
   element("#duplicate-order-notice").hidden = true;
-  element("#return-form").querySelector('button[type="submit"]').textContent = "Submit order";
+  element("#return-form").querySelector('button[type="submit"]').textContent = "Save return";
   element("#add-title").textContent = "Add Item";
   setEntryTab("manual");
   element("#add-dialog").showModal();
