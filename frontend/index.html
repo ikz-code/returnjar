@@ -363,6 +363,7 @@
     document.querySelectorAll("[data-demo-mode]").forEach((button) => {
       button.addEventListener("click", () => openGuidedDemo(button.dataset.demoMode));
     });
+    element("#start-add-tour").addEventListener("click", () => openGuidedDemo("manual"));
     element("#manual-tab").addEventListener("click", () => showDemoPanel("manual"));
     element("#email-tab").addEventListener("click", () => showDemoPanel("email"));
     element("#demo-store").addEventListener("change", (event) => {
