@@ -3,13 +3,31 @@ const { test, expect } = require("@playwright/test");
 async function mockApi(page, options = {}) {
   const accounts = new Map(options.accounts || []);
   const returns = [...(options.initialReturns || [])];
-  const calls = { create: 0 };
+  const calls = { create: 0, reset: 0, resetConfirm: 0 };
   let authenticatedEmail = null;
 
   await page.route("https://api.returnjar.com/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
+
+    if (url.pathname === "/api/auth/password-reset/confirm" && method === "POST") {
+      calls.resetConfirm += 1;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ message: "Your password has been reset. You can now sign in." }) });
+    }
+
+    if (url.pathname === "/api/auth/password-reset" && method === "POST") {
+      calls.reset += 1;
+      return route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ accepted: true }) });
+    }
+
+    if (url.pathname === "/api/imports" && method === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(options.imports || []),
+      });
+    }
 
     if (url.pathname === "/api/auth/csrf" && method === "GET") {
       return route.fulfill({
@@ -119,7 +137,7 @@ async function mockApi(page, options = {}) {
 
 async function signIn(page, email = "shopper@example.com", password = "a-strong-password", options = {}) {
   const calls = await mockApi(page, { ...options, accounts: [[email, password]] });
-  await page.goto("/");
+  await page.goto("/app/");
   await page.locator("#auth-email").fill(email);
   await page.locator("#auth-password").fill(password);
   await page.locator("#auth-submit").click();
@@ -127,9 +145,24 @@ async function signIn(page, email = "shopper@example.com", password = "a-strong-
   return calls;
 }
 
+test("shows the guest demo first and links to sign-in and registration", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("GUEST DEMO")).toBeVisible();
+  await expect(page.getByText("Recent orders")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/app/");
+  await expect(page.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/app/?mode=register");
+});
+
+test("opens registration directly from the guest demo link", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app/?mode=register");
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "I already have an account" })).toBeVisible();
+});
+
 test("shows the dedicated sign-in entry before the private dashboard", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/app/");
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
   await expect(page.locator("#auth-email")).toBeVisible();
   await expect(page.locator("#auth-password")).toBeVisible();
@@ -139,7 +172,7 @@ test("shows the dedicated sign-in entry before the private dashboard", async ({ 
 
 test("shows a useful duplicate-email error during account creation", async ({ page }) => {
   await mockApi(page, { accounts: [["taken@example.com", "a-strong-password"]] });
-  await page.goto("/");
+  await page.goto("/app/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.locator("#auth-email").fill(" TAKEN@example.com ");
   await page.locator("#auth-password").fill("a-strong-password");
@@ -151,7 +184,7 @@ test("shows a useful duplicate-email error during account creation", async ({ pa
 
 test("shows inline errors for invalid email and short registration password", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/app/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.locator("#auth-email").fill("not-an-email");
   await page.locator("#auth-password").fill("short");
@@ -166,7 +199,7 @@ test("shows inline errors for invalid email and short registration password", as
 
 test("creates an account, signs in, and shows the account menu", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/app/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.locator("#auth-email").fill("new@example.com");
   await page.locator("#auth-password").fill("a-strong-password");
@@ -179,7 +212,7 @@ test("creates an account, signs in, and shows the account menu", async ({ page }
 
 test("shows a clear error for an incorrect password", async ({ page }) => {
   await mockApi(page, { accounts: [["shopper@example.com", "a-strong-password"]] });
-  await page.goto("/");
+  await page.goto("/app/");
   await page.locator("#auth-email").fill("shopper@example.com");
   await page.locator("#auth-password").fill("wrong-password");
   await page.locator("#auth-submit").click();
@@ -248,11 +281,52 @@ test("shows update action for the same platform, order ID, and item", async ({ p
 test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Mobile viewport check");
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/app/");
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth,
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+});
+
+
+test("forgot password opens an email reset form and submits the request", async ({ page }) => {
+  const calls = await mockApi(page);
+  await page.goto("/app/");
+  await page.locator("#auth-email").fill("shopper@example.com");
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await expect(page.locator("#reset-email")).toHaveValue("shopper@example.com");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.locator("#password-reset-message")).toContainText("If an account exists");
+  expect(calls.reset).toBe(1);
+});
+
+test("shows forwarded return count and allows optional platform filtering", async ({ page }) => {
+  await signIn(page);
+  await page.route("https://api.returnjar.com/api/imports", async (route) => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify([{ id: "import-1", status: "READY", source: "FORWARDED_EMAIL", items: [
+      { id: "a", retailer: "Amazon", itemName: "Headphones", orderReference: "AMZ-1", reviewState: "PENDING" },
+      { id: "b", retailer: "Target", itemName: "Desk lamp", orderReference: "TGT-2", reviewState: "PENDING" }
+    ] }])
+  }));
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.getByRole("tab", { name: "Forward an Order Email" }).click();
+  await expect(page.locator("#import-count")).toHaveText("2 returns found in your forwarded emails.");
+  await page.locator("#import-platform-filter").selectOption("Amazon");
+  await expect(page.locator("#import-count")).toHaveText("1 return found in your forwarded emails.");
+  await expect(page.locator("#email-import-list")).toContainText("Headphones");
+  await expect(page.locator("#email-import-list")).not.toContainText("Desk lamp");
+});
+
+
+test("reset email link lets the user choose a new password", async ({ page }) => {
+  const calls = await mockApi(page);
+  await page.goto("/app/?resetToken=one-time-token");
+  await expect(page.getByRole("dialog", { name: "Choose a new password" })).toBeVisible();
+  await page.locator("#new-password").fill("a-new-strong-password");
+  await page.getByRole("button", { name: "Update password" }).click();
+  await expect(page.locator("#password-reset-confirm-message")).toContainText("Your password has been reset");
+  expect(calls.resetConfirm).toBe(1);
 });
