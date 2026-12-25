@@ -115,8 +115,8 @@ async function mockApi(page, options = {}) {
   });
 }
 
-async function signIn(page, email = "shopper@example.com", password = "a-strong-password") {
-  await mockApi(page, { accounts: [[email, password]] });
+async function signIn(page, email = "shopper@example.com", password = "a-strong-password", options = {}) {
+  const calls = await mockApi(page, { ...options, accounts: [[email, password]] });
   await page.goto("/");
   await page.locator("#auth-email").fill(email);
   await page.getByLabel("Password").fill(password);
@@ -210,9 +210,7 @@ test("adds a return through manual entry and updates the dashboard", async ({ pa
 
 
 test("automatically previews an uploaded order and submits only after review", async ({ page }) => {
-  const calls = await mockApi(page);
-  await page.goto("/");
-  await signIn(page);
+  const calls = await signIn(page);
   await page.getByRole("button", { name: "+ Add return" }).click();
   await page.locator("#order-details-file").setInputFiles({
     name: "amazon-order.txt",
@@ -231,12 +229,12 @@ test("automatically previews an uploaded order and submits only after review", a
 });
 
 test("shows update action for the same platform, order ID, and item", async ({ page }) => {
-  await mockApi(page, { initialReturns: [{
+  const initialReturns = [{
     id: "existing-1", retailer: "Amazon", itemName: "Wireless headphones",
     orderReference: "123-1234567-1234567", status: "TO_RETURN",
     returnDeadline: "2027-01-10", refundAmount: 89.99, currency: "USD", version: 1,
-  }] });
-  await signIn(page);
+  }];
+  await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns });
   await page.getByRole("button", { name: "+ Add return" }).click();
   await page.locator("#order-details-file").setInputFiles({
     name: "amazon-order.txt",
