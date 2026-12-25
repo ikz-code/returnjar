@@ -118,3 +118,7 @@ Database configuration is supplied through `SPRING_DATASOURCE_URL`,
 `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`. No production
 credentials are stored in the repository. The landing page is independent of
 the backend and is not modified by backend builds or deployment.
+
+## Contribution workflow
+
+All work across ReturnJar repositories uses one shared, project-wide issue and branch sequence. See [docs/BRANCHING.md](docs/BRANCHING.md) before creating an issue, branch, or pull request.
