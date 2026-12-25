@@ -546,11 +546,11 @@ function updateDuplicateNotice() {
   const form = element("#return-form");
   const retailer = form.elements.retailer.value.trim().toLowerCase();
   const orderId = form.elements.orderReference.value.trim().toLowerCase();
-  const itemName = form.elements.item.value.trim().toLowerCase();
+  const itemName = form.elements.namedItem("item").value.trim().toLowerCase();
   const match = retailer && orderId && itemName
     ? returns.find((item) => item.retailer.trim().toLowerCase() === retailer
       && (item.orderReference || "").trim().toLowerCase() === orderId
-      && item.item.trim().toLowerCase() === itemName)
+      && (item.itemName || item.item || "").trim().toLowerCase() === itemName)
     : null;
   const notice = element("#duplicate-order-notice");
   notice.hidden = !match;
@@ -654,9 +654,18 @@ if (orderDropZone && orderFileInput) {
   });
 }
 orderFileInput?.addEventListener("change", () => processOrderFile(orderFileInput.files?.[0]));
-element("#order-details-text")?.addEventListener("blur", () => {
+let pastePreviewTimer;
+const previewPastedOrder = () => {
   const pasted = element("#order-details-text").value.trim();
   if (pasted) showOrderReview(parseOrderDetails(pasted));
+};
+element("#order-details-text")?.addEventListener("input", () => {
+  window.clearTimeout(pastePreviewTimer);
+  pastePreviewTimer = window.setTimeout(previewPastedOrder, 500);
+});
+element("#order-details-text")?.addEventListener("blur", () => {
+  window.clearTimeout(pastePreviewTimer);
+  previewPastedOrder();
 });
 element("#return-form").querySelectorAll("input, select").forEach((field) => {
   field.addEventListener("input", updateDuplicateNotice);
