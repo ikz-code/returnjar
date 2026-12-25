@@ -129,12 +129,16 @@
 
   <dialog id="details"><div class="modal"><h2 id="detail-title">Order details</h2><p id="detail-store"></p><div id="detail-rows"></div><div class="modal-actions"><button class="button secondary" id="close-details">Close</button></div></div></dialog>
   <dialog id="add-dialog"><form class="modal" id="add-form"><h2>Add a demo order</h2><p>Enter an order to try the tracker. This is saved only in this browser.</p>
-    <label for="product">Product</label><input class="field" id="product" required maxlength="70" placeholder="e.g. Running shoes">
+    <label for="product-image">Upload a receipt or order screenshot</label>
+    <input class="field" id="product-image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="image-ocr-status">
+    <p class="note" id="image-ocr-status" aria-live="polite">Choose an image to read the item name. Image processing happens in this browser.</p>
+    <label for="product">Product name</label><input class="field" id="product" required maxlength="70" placeholder="e.g. Running shoes">
     <label for="store">Shopping platform</label><select class="field" id="store" required><option value="">Choose a platform</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Lowe’s</option><option>Macy’s</option><option>Sephora</option><option>Chewy</option><option>Wayfair</option><option>Kohl’s</option><option>Nike</option><option>Apple</option><option>Other</option></select>
     <label for="amount">Price ($)</label><input class="field" id="amount" required type="number" min="0" step=".01" placeholder="89.00">
     <label for="purchased">Purchase date</label><input class="field" id="purchased" required type="date">
     <div class="modal-actions"><button type="button" class="button secondary" id="cancel-add">Cancel</button><button class="button" type="submit">Save order</button></div>
   </form></dialog>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
   <script>
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -397,6 +401,60 @@
     element("#close-details").addEventListener("click", () => element("#details").close());
     element("#add").addEventListener("click", () => element("#add-dialog").showModal());
     element("#cancel-add").addEventListener("click", () => element("#add-dialog").close());
+
+    element("#product-image").addEventListener("change", async (event) => {
+      const file = event.target.files && event.target.files[0];
+      const status = element("#image-ocr-status");
+      if (!file) {
+        status.textContent = "Choose an image to read the item name. Image processing happens in this browser.";
+        return;
+      }
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        status.textContent = "Choose a JPG, PNG, or WebP image.";
+        event.target.value = "";
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        status.textContent = "That image is larger than 10 MB. Choose a smaller image.";
+        event.target.value = "";
+        return;
+      }
+      if (!window.Tesseract) {
+        status.textContent = "Image text reader could not load. You can still enter the product name manually.";
+        return;
+      }
+
+      status.textContent = "Reading text from your image…";
+      let worker;
+      try {
+        worker = await Tesseract.createWorker("eng", 1);
+        const result = await worker.recognize(file);
+        const lines = (result.data.text || "").split(/\r?\n/)
+          .map((line) => line.replace(/\s+/g, " ").trim())
+          .filter((line) => line.length >= 3 && line.length <= 70)
+          .filter((line) => !/^(order|receipt|invoice|subtotal|total|tax|shipping|delivery|payment|date|qty|quantity|price|thank you|amazon|walmart|target)$/i.test(line))
+          .filter((line) => !/(order number|order #|tracking|subtotal|grand total|tax|shipping|payment method|sold by|ship to)/i.test(line))
+          .filter((line) => !/^[$€£]?\s?\d+[.,]?\d*\s*$/.test(line))
+          .sort((left, right) => {
+            const score = (value) => (/^[A-Za-z]/.test(value) ? 2 : 0) +
+              (/[A-Za-z].*[A-Za-z]/.test(value) ? 2 : 0) -
+              (/[0-9]{4,}/.test(value) ? 3 : 0) -
+              (/\b(?:www|http|com)\b/i.test(value) ? 3 : 0);
+            return score(right) - score(left);
+          });
+        if (lines.length) {
+          element("#product").value = lines[0].replace(/^[-•*\s]+/, "").slice(0, 70);
+          element("#product").focus();
+          status.textContent = "Suggested item name: " + element("#product").value + ". Please check it before saving.";
+        } else {
+          status.textContent = "We couldn’t confidently find an item name. Try a clearer receipt or enter it manually.";
+        }
+      } catch (error) {
+        status.textContent = "Couldn’t read this image. Try a clearer JPG or PNG, or enter the item name manually.";
+      } finally {
+        if (worker) await worker.terminate();
+      }
+    });
 
     element("#add-form").addEventListener("submit", (event) => {
       event.preventDefault();
