@@ -119,7 +119,7 @@ async function mockApi(page, options = {}) {
 
 async function signIn(page, email = "shopper@example.com", password = "a-strong-password", options = {}) {
   const calls = await mockApi(page, { ...options, accounts: [[email, password]] });
-  await page.goto("/");
+  await page.goto("/app/");
   await page.locator("#auth-email").fill(email);
   await page.locator("#auth-password").fill(password);
   await page.locator("#auth-submit").click();
@@ -127,9 +127,9 @@ async function signIn(page, email = "shopper@example.com", password = "a-strong-
   return calls;
 }
 
-test("shows the dedicated sign-in entry before the private dashboard", async ({ page }) => {
+test("shows the guest demo first and links to sign-in and registration", async ({ page }) => {\n  await page.goto("/");\n  await expect(page.getByText("GUEST DEMO")).toBeVisible();\n  await expect(page.getByText("Recent orders")).toBeVisible();\n  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/app/");\n  await expect(page.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/app/?mode=register");\n});\n\ntest("shows the dedicated sign-in entry before the private dashboard", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/app/");
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
   await expect(page.locator("#auth-email")).toBeVisible();
   await expect(page.locator("#auth-password")).toBeVisible();
@@ -139,7 +139,7 @@ test("shows the dedicated sign-in entry before the private dashboard", async ({ 
 
 test("shows a useful duplicate-email error during account creation", async ({ page }) => {
   await mockApi(page, { accounts: [["taken@example.com", "a-strong-password"]] });
-  await page.goto("/");
+  await page.goto("/app/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.locator("#auth-email").fill(" TAKEN@example.com ");
   await page.locator("#auth-password").fill("a-strong-password");
@@ -151,7 +151,7 @@ test("shows a useful duplicate-email error during account creation", async ({ pa
 
 test("shows inline errors for invalid email and short registration password", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/app/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.locator("#auth-email").fill("not-an-email");
   await page.locator("#auth-password").fill("short");
@@ -166,7 +166,7 @@ test("shows inline errors for invalid email and short registration password", as
 
 test("creates an account, signs in, and shows the account menu", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/app/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.locator("#auth-email").fill("new@example.com");
   await page.locator("#auth-password").fill("a-strong-password");
@@ -179,7 +179,7 @@ test("creates an account, signs in, and shows the account menu", async ({ page }
 
 test("shows a clear error for an incorrect password", async ({ page }) => {
   await mockApi(page, { accounts: [["shopper@example.com", "a-strong-password"]] });
-  await page.goto("/");
+  await page.goto("/app/");
   await page.locator("#auth-email").fill("shopper@example.com");
   await page.locator("#auth-password").fill("wrong-password");
   await page.locator("#auth-submit").click();
@@ -248,7 +248,7 @@ test("shows update action for the same platform, order ID, and item", async ({ p
 test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Mobile viewport check");
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/app/");
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth,
