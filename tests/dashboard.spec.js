@@ -476,3 +476,18 @@ test("shows legal links only on registration and keeps forgot password on sign-i
   const logoOutline = await page.locator(".auth-brand").evaluate((element) => getComputedStyle(element).outlineStyle);
   expect(logoOutline).toBe("none");
 });
+
+
+test("FAQ popup opens from the footer and keeps the page uncluttered", async ({ page }) => {
+  await page.goto("/");
+  const dialog = page.locator("#faq-dialog");
+  await expect(dialog).toBeHidden();
+  await page.getByRole("link", { name: "Frequently asked questions" }).click();
+  await expect(dialog).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Frequently asked questions" })).toBeVisible();
+  await expect(dialog.locator(".faq-list details")).toHaveCount(8);
+  await expect(dialog.getByText("Does ReturnJar process returns for me?")).toBeVisible();
+  await expect(dialog.getByText("ReturnJar is an independent tracking tool, not the retailer.")).toBeVisible();
+  await page.getByRole("button", { name: "Close frequently asked questions" }).click();
+  await expect(dialog).toBeHidden();
+});
