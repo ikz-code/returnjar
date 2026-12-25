@@ -45,7 +45,8 @@
     dialog{max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}.field,.button{min-height:44px} .order{min-height:72px} @media(max-width:650px){.shell{padding-bottom:calc(28px + env(safe-area-inset-bottom))}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.toolbar #add{grid-column:1/-1}.toolbar select{max-width:none}.button{min-height:46px}.field{min-height:46px}.modal{padding:18px}}@media(max-width:430px){.shell{width:min(100% - 24px,760px);padding-top:16px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:22px}.stat span{font-size:11px}.toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.toolbar select{font-size:13px;padding:10px 8px}.order{padding:12px;gap:10px}.product-icon{width:42px;height:42px}.order-title{font-size:14px}.order-meta{font-size:11px}.order-side{max-width:112px}.status{font-size:10px;padding:4px 6px}.detail-row{gap:12px;font-size:13px}.detail-row strong{text-align:right;overflow-wrap:anywhere}}@media(max-width:350px){.guest{font-size:10px;padding:5px 8px}.brand{font-size:19px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}.toolbar{grid-template-columns:1fr}.toolbar input,.toolbar #add{grid-column:auto}.order{gap:8px}.order-side{max-width:100px}.order-meta{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
   .guest-actions{display:flex;align-items:center;gap:8px}.guest-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 13px;border-radius:11px;text-decoration:none;font-size:13px;font-weight:750;white-space:nowrap}.guest-actions .guest-signin{background:var(--green);color:#fff}.guest-actions .guest-register{background:#fff;color:var(--ink);border:1px solid var(--line)}@media(max-width:390px){.guest-actions{gap:6px}.guest-actions a{padding:8px 9px;font-size:12px}}
 
-\n  </style>
+
+  </style>
 </head>
 <body>
   <main class="shell">
@@ -70,20 +71,21 @@
       </section>
     </section>
 
-    <section class="panel" aria-labelledby="demo-how-title">
+    <section class="stat" aria-labelledby="demo-how-title">
       <h2 id="demo-how-title">Add a return in the way that works for you</h2>
       <p>Take a quick, hands-on tour of both ways to add an order. The examples are safe demo data.</p>
-      <div class="demo-paths">
-        <article class="panel"><span class="step-icon" aria-hidden="true">✍️</span><h3>Enter an order manually</h3><p>Add the store, item, price and purchase date. Then review the return-policy reminder.</p><button class="button" type="button" data-demo-mode="manual">Try manual entry</button></article>
-        <article class="panel"><span class="step-icon" aria-hidden="true">📧</span><h3>Import from an order email</h3><p>See how forwarding an order email or choosing an email file starts the import review.</p><button class="button secondary" type="button" data-demo-mode="email">Try email import</button></article>
+      <div class="stats">
+        <article class="stat"><span class="step-icon" aria-hidden="true">✍️</span><h3>Enter an order manually</h3><p>Add the store, item, price and purchase date. Then review the return-policy reminder.</p><button class="button" type="button" data-demo-mode="manual">Try manual entry</button></article>
+        <article class="stat"><span class="step-icon" aria-hidden="true">📧</span><h3>Import from an order email</h3><p>See how forwarding an order email or choosing an email file starts the import review.</p><button class="button secondary" type="button" data-demo-mode="email">Try email import</button></article>
       </div>
-      <div class="demo-flow-steps" aria-label="What happens next">
-        <div class="order"><strong>1. Add the order</strong><span>Manual details or an email file.</span></div>
-        <div class="order"><strong>2. Review the details</strong><span>Check the store, item and dates.</span></div>
-        <div class="order"><strong>3. Check the policy</strong><span>See the store policy reminder before tracking.</span></div>
+      <div class="stats" aria-label="What happens next">
+        <div class="stat"><strong>1. Add the order</strong><span>Manual details or an email file.</span></div>
+        <div class="stat"><strong>2. Review the details</strong><span>Check the store, item and dates.</span></div>
+        <div class="stat"><strong>3. Check the policy</strong><span>See the store policy reminder before tracking.</span></div>
       </div>
     </section>
-\n    <section id="guest-preview" class="intro"><h2>See how your returns stay organized</h2><p class="sub">Explore the sample dashboard below. No account needed.</p></section>
+
+    <section id="guest-preview" class="intro"><h2>See how your returns stay organized</h2><p class="sub">Explore the sample dashboard below. No account needed.</p></section>
     <section class="stats" aria-label="Order summary">
       <div class="stat"><strong id="total">6</strong><span>Sample orders</span></div>
       <div class="stat"><strong id="pending">3</strong><span>Return windows open</span></div>
@@ -99,11 +101,11 @@
     <div class="modal">
       <h2 id="guided-demo-title">Add an order</h2>
       <p>Explore the steps with sample information. Nothing is sent or uploaded to a server.</p>
-      <div class="toolbar" role="tablist" aria-label="Add order method">
+      <div class="modal-actions" role="tablist" aria-label="Add order method">
         <button type="button" id="manual-tab" role="tab" aria-controls="manual-panel" aria-selected="true">Manual entry</button>
         <button type="button" id="email-tab" role="tab" aria-controls="email-panel" aria-selected="false">Email import</button>
       </div>
-      <section class="panel" id="manual-panel" role="tabpanel" aria-labelledby="manual-tab">
+      <section class="stat" id="manual-panel" role="tabpanel" aria-labelledby="manual-tab">
         <label for="demo-store">Shopping platform</label>
         <select class="field" id="demo-store"><option>Amazon</option><option>Walmart</option><option>Target</option><option>Best Buy</option><option>Nike</option><option>Other</option></select>
         <label for="demo-product">Product name</label><input class="field" id="demo-product" value="Everyday backpack">
@@ -112,7 +114,7 @@
         <div class="note" id="manual-policy"><strong>Return policy reminder</strong><p>Choose a store to preview its return-policy reminder. Always confirm the final deadline with the retailer.</p></div>
         <div class="modal-actions"><button class="button" type="button" id="manual-next">Review order</button></div>
       </section>
-      <section class="panel" id="email-panel" role="tabpanel" aria-labelledby="email-tab" hidden>
+      <section class="stat" id="email-panel" role="tabpanel" aria-labelledby="email-tab" hidden>
         <div class="note"><strong>Forward your order confirmation</strong><p>In the real flow, forward a retailer confirmation to your personal ReturnJar forwarding address. ReturnJar can then prepare the order for your review.</p></div>
         <label for="demo-forward">Forwarding address (example)</label><input class="field" id="demo-forward" value="orders@returnjar.com" readonly>
         <label class="note" for="demo-email-file">Or choose an email file to preview
@@ -121,7 +123,7 @@
         <p class="sample" id="demo-file-status" aria-live="polite">No file selected. This demo does not transmit or process files.</p>
         <div class="modal-actions"><button class="button" type="button" id="email-next">Preview import review</button></div>
       </section>
-      <section class="panel" id="review-panel" role="tabpanel" hidden>
+      <section class="stat" id="review-panel" role="tabpanel" hidden>
         <div class="note"><strong id="review-heading">Review before adding</strong><p id="review-copy">Check the details and return-policy reminder before you add the order.</p></div>
         <div class="modal-actions"><button class="button secondary" type="button" id="review-back">Back</button><button class="button" type="button" id="review-done">Finish demo</button></div>
       </section>
@@ -129,7 +131,8 @@
       <p class="sample">Demo only: no account, email inbox, file upload service or retailer connection is active here.</p>
     </div>
   </dialog>
-\n  <dialog id="details"><div class="modal"><h2 id="detail-title">Order details</h2><p id="detail-store"></p><div id="detail-rows"></div><div class="modal-actions"><button class="button secondary" id="close-details">Close</button></div></div></dialog>
+
+  <dialog id="details"><div class="modal"><h2 id="detail-title">Order details</h2><p id="detail-store"></p><div id="detail-rows"></div><div class="modal-actions"><button class="button secondary" id="close-details">Close</button></div></div></dialog>
   <dialog id="add-dialog"><form class="modal" id="add-form"><h2>Add a demo order</h2><p>Enter an order to try the tracker. This is saved only in this browser.</p>
     <label for="product">Product</label><input class="field" id="product" required maxlength="70" placeholder="e.g. Running shoes">
     <label for="store">Shopping platform</label><select class="field" id="store" required><option value="">Choose a platform</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Lowe’s</option><option>Macy’s</option><option>Sephora</option><option>Chewy</option><option>Wayfair</option><option>Kohl’s</option><option>Nike</option><option>Apple</option><option>Other</option></select>
