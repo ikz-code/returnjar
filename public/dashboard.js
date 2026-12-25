@@ -508,7 +508,8 @@ function reviewImportDraft(importId, itemId) {
   form.querySelector('button[type="submit"]').textContent = "Approve and add return";
   setEntryTab("manual");
   updateDuplicateNotice();
-  element("#add-dialog").showModal();
+  const dialog = element("#add-dialog");
+  if (!dialog.open) dialog.showModal();
 }
 
 async function addReturn(data) {
