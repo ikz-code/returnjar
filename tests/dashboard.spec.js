@@ -424,3 +424,55 @@ test("reads an order screenshot through OCR and separates item prices from the o
   expect(calls.create).toBe(2);
 });
 
+
+test("shows the first hero walkthrough step immediately on load", async ({ page }) => {
+  await page.goto("/");
+  const firstStep = page.locator(".walkthrough-card").first();
+  await expect(firstStep).toContainText("1. Add a purchase");
+  await expect.poll(() => firstStep.evaluate((element) => getComputedStyle(element).opacity)).not.toBe("0");
+});
+
+test("keeps the two add-method cards balanced and styles the selected tour tab", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const columns = await page.locator(".add-methods").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+  expect(columns).toBe(isMobile ? 1 : 2);
+  await page.getByRole("button", { name: "Choose how to add a return" }).click();
+  const manual = page.locator("#manual-tab");
+  const email = page.locator("#email-tab");
+  await expect(manual).toHaveAttribute("aria-selected", "true");
+  await expect(email).toHaveAttribute("aria-selected", "false");
+  await expect(page.locator("#manual-policy")).toContainText("Amazon return windows vary");
+  await email.click();
+  await expect(email).toHaveAttribute("aria-selected", "true");
+  await expect(manual).toHaveAttribute("aria-selected", "false");
+});
+
+test("renders public footer links and crawlable policy pages in the sitemap", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy.html");
+  await expect(page.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms.html");
+  await expect(page.getByRole("link", { name: "Contact / Support" })).toHaveAttribute("href", /mailto:orders@returnjar.com/);
+  await expect(page.getByRole("link", { name: "FAQ / Pricing" })).toHaveAttribute("href", "/#faq-pricing");
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBeTruthy();
+  const sitemapText = await sitemap.text();
+  expect(sitemapText).toContain("https://returnjar.com/privacy.html");
+  expect(sitemapText).toContain("https://returnjar.com/terms.html");
+});
+
+test("shows legal links only on registration and keeps forgot password on sign-in", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app/?mode=register");
+  await expect(page.getByRole("dialog", { name: "Create your account" })).toBeVisible();
+  await expect(page.locator("#auth-legal")).toBeVisible();
+  await expect(page.locator("#auth-legal a", { hasText: "Privacy Policy" })).toHaveAttribute("href", "/privacy.html");
+  await expect(page.locator("#auth-legal a", { hasText: "Terms of Service" })).toHaveAttribute("href", "/terms.html");
+  await expect(page.locator("#forgot-password")).toBeHidden();
+  await page.locator("#auth-toggle").click();
+  await expect(page.locator("#auth-legal")).toBeHidden();
+  await expect(page.locator("#forgot-password")).toBeVisible();
+  const headingFont = await page.locator("#auth-title").evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(headingFont).not.toContain("Georgia");
+  const logoOutline = await page.locator(".auth-brand").evaluate((element) => getComputedStyle(element).outlineStyle);
+  expect(logoOutline).toBe("none");
+});
