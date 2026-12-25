@@ -53,7 +53,7 @@ class DatabaseMigrationIntegrationTest {
         assertThat(tableCount).isEqualTo(5);
         assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success = true", Integer.class))
-                .isEqualTo(3);
+                .isEqualTo(5);
     }
 
     @Test
