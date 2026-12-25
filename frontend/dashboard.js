@@ -453,6 +453,65 @@ async function restoreSession() {
   }
 }
 
+async function approveImport(data) {
+  if (!pendingImport) throw new Error("Select a forwarded order draft to review.");
+  const rawValue = data.get("value").trim();
+  const payload = {
+    retailer: data.get("retailer"),
+    itemName: data.get("item").trim(),
+    orderReference: data.get("orderReference").trim() || null,
+    purchasedAt: data.get("purchasedAt") || null,
+    returnDeadline: data.get("deadline") || null,
+    reason: data.get("reason").trim() || null,
+    refundAmount: rawValue ? Number(rawValue) : null,
+    currency: "USD",
+    expectedVersion: pendingImport.version,
+  };
+  await apiRequest(
+    `/api/imports/${encodeURIComponent(pendingImport.importId)}/items/${encodeURIComponent(pendingImport.itemId)}/approve`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  pendingImport = null;
+  await loadReturns();
+  await loadEmailImports();
+  setMessage("Forwarded order approved and added to your returns.");
+}
+
+function reviewImportDraft(importId, itemId) {
+  const entry = emailImports.find((candidate) => String(candidate.id) === importId);
+  const draft = entry?.items?.find((candidate) => String(candidate.id) === itemId);
+  if (!draft || draft.reviewState !== "REVIEW") {
+    setMessage("This forwarded order is no longer waiting for review. Refresh your previews.", true);
+    loadEmailImports();
+    return;
+  }
+  pendingImport = { importId: entry.id, itemId: draft.id, version: draft.version };
+  const form = element("#return-form");
+  form.reset();
+  element("#order-details-file").value = "";
+  element("#order-details-text").value = "";
+  const retailerSelect = form.elements.retailer;
+  if (draft.retailer && ![...retailerSelect.options].some((option) => option.value === draft.retailer)) {
+    retailerSelect.add(new Option(draft.retailer, draft.retailer));
+  }
+  retailerSelect.value = draft.retailer || "";
+  form.elements.namedItem("item").value = draft.itemName || "";
+  form.elements.orderReference.value = draft.orderReference || "";
+  form.elements.deadline.value = draft.returnDeadline || "";
+  form.elements.value.value = draft.refundAmount == null ? "" : String(draft.refundAmount);
+  element("#order-read-status").textContent = "Review the details extracted from your forwarded email, make any corrections, then approve to add this return.";
+  element("#add-title").textContent = "Review forwarded order";
+  form.querySelector('button[type="submit"]').textContent = "Approve and add return";
+  setEntryTab("manual");
+  updateDuplicateNotice();
+  const dialog = element("#add-dialog");
+  if (!dialog.open) dialog.showModal();
+}
+
 async function addReturn(data) {
   const rawValue = data.get("value").trim();
   const payload = {
@@ -524,7 +583,7 @@ function renderEmailImports() {
   const selected = filter.value;
   const visible = emailImports.flatMap((entry) => (entry.items || [])
     .filter((item) => selected === "all" || item.retailer === selected)
-    .map((item) => ({ ...item, importStatus: entry.status, source: entry.source })));
+    .map((item) => ({ ...item, importId: entry.id, importStatus: entry.status, source: entry.source })));
   countNode.textContent = visible.length === 1
     ? "1 return found in your forwarded emails."
     : visible.length + " returns found in your forwarded emails.";
@@ -542,6 +601,13 @@ function renderEmailImports() {
     details.append(createText("span", "helper-copy", [item.retailer || "Unknown platform", item.orderReference || "", item.reviewState || item.importStatus || "Awaiting review"].filter(Boolean).join(" · ")));
     row.append(details);
     if (item.refundAmount != null) row.append(createText("strong", "email-import-value", formatValue(Number(item.refundAmount), item.currency || "USD")));
+    if (item.reviewState === "REVIEW") {
+      const reviewButton = createText("button", "button-small", "Review");
+      reviewButton.type = "button";
+      reviewButton.dataset.reviewImport = item.importId;
+      reviewButton.dataset.reviewItem = item.id;
+      row.append(reviewButton);
+    }
     listNode.append(row);
   });
 }
@@ -768,7 +834,11 @@ element("#return-form").addEventListener("submit", async (event) => {
   submit.disabled = true;
   try {
     const data = new FormData(form);
-    await addReturn(data);
+    if (pendingImport) {
+      await approveImport(data);
+    } else {
+      await addReturn(data);
+    }
     pendingImport = null;
     form.reset();
     orderFileInput.value = "";
@@ -991,6 +1061,20 @@ element("#preview-email").addEventListener("click", () => {
   element("#add-dialog").showModal();
 });
 element("#import-platform-filter")?.addEventListener("change", renderEmailImports);
+element("#email-import-list")?.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-review-import]");
+  if (!button) return;
+  reviewImportDraft(button.dataset.reviewImport, button.dataset.reviewItem);
+});
+element("#refresh-email-imports")?.addEventListener("click", async () => {
+  const button = element("#refresh-email-imports");
+  button.disabled = true;
+  try {
+    await loadEmailImports();
+  } finally {
+    button.disabled = false;
+  }
+});
 element("#copy-forwarding-address")?.addEventListener("click", async () => {
   const address = currentUser?.inboxAddress || "";
   if (!address) return;
