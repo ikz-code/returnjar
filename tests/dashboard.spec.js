@@ -2,7 +2,8 @@ const { test, expect } = require("@playwright/test");
 
 async function mockApi(page, options = {}) {
   const accounts = new Map(options.accounts || []);
-  const returns = [...(options.initialReturns || [])];\n  const calls = { create: 0 };
+  const returns = [...(options.initialReturns || [])];
+  const calls = { create: 0 };
   let authenticatedEmail = null;
 
   await page.route("https://api.returnjar.com/**", async (route) => {
@@ -113,6 +114,7 @@ async function mockApi(page, options = {}) {
 
     return route.fulfill({ status: 404, body: "Not found" });
   });
+  return calls;
 }
 
 async function signIn(page, email = "shopper@example.com", password = "a-strong-password", options = {}) {
