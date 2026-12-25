@@ -359,3 +359,33 @@ test("updates the return-policy guidance when the selected platform changes", as
   await expect(page.locator("#selected-policy-note")).toContainText("Amazon");
   await expect(page.locator("#selected-policy-note")).not.toContainText("Target");
 });
+
+
+test("extracts multiple products from one uploaded order and saves each after review", async ({ page }) => {
+  const calls = await signIn(page);
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.locator("#order-details-file").setInputFiles({
+    name: "amazon-order.txt", mimeType: "text/plain",
+    buffer: Buffer.from(["Amazon", "Order number: 114-9876543-2109876", "Item 1: Kindle Paperwhite (16 GB) - 6.8 Display, Waterproof, Black - $149.99", "Item 2: Echo Dot (5th Gen, 2022 release) - Charcoal - $49.99", "Order total: $198.34"].join("\n")),
+  });
+  await expect(page.locator("#extracted-items-review")).toBeVisible();
+  await expect(page.locator("#extracted-items-list [data-extracted-item]")).toHaveCount(2);
+  await expect(page.locator("#order-read-status")).toContainText("2 items found");
+  await page.getByRole("button", { name: "Save return" }).click();
+  await expect(page.locator("#to-return-count")).toHaveText("2");
+  await expect(page.locator("#returns")).toContainText("Kindle Paperwhite");
+  await expect(page.locator("#returns")).toContainText("Echo Dot");
+  expect(calls.create).toBe(2);
+});
+
+test("accepts common order file extensions and shows selected retailer policy only", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await expect(page.locator("#order-details-file")).toHaveAttribute("accept", /\.pdf/);
+  await expect(page.locator("#order-details-file")).toHaveAttribute("accept", /\.heic/);
+  await page.locator("#return-retailer").selectOption("Walmart");
+  await expect(page.locator("#return-policies")).toBeVisible();
+  await expect(page.locator(".policy-card[data-policy-retailer='Walmart']")).toBeVisible();
+  await expect(page.locator(".policy-card[data-policy-retailer='Amazon']")).toBeHidden();
+  await expect(page.locator("#return-policies")).toContainText("General information only. Policies may change.");
+});

@@ -513,11 +513,11 @@ function reviewImportDraft(importId, itemId) {
   if (!dialog.open) dialog.showModal();
 }
 
-async function addReturn(data) {
-  const rawValue = data.get("value").trim();
+async function addReturn(data, itemOverride = null) {
+  const rawValue = String(itemOverride?.value ?? data.get("value") ?? "").trim();
   const payload = {
     retailer: data.get("retailer"),
-    itemName: data.get("item").trim(),
+    itemName: String(itemOverride?.item ?? data.get("item") ?? "").trim(),
     orderReference: data.get("orderReference").trim() || null,
     purchasedAt: data.get("purchasedAt") || null,
     returnDeadline: data.get("deadline") || null,
@@ -552,7 +552,12 @@ element("#return-retailer")?.addEventListener("change", (event) => {
   if (!retailer) return;
   const dialog = element("#return-policies");
   const note = element("#selected-policy-note");
-  if (note) note.textContent = `You selected ${retailer}. Review the general guidance and use the retailer’s order-specific instructions for the exact return window.`;
+  const cards = [...document.querySelectorAll(".policy-card")];
+  const matchingCard = cards.find((card) => card.dataset.policyRetailer.toLowerCase() === retailer.toLowerCase());
+  cards.forEach((card) => { card.hidden = card !== matchingCard; });
+  if (note) note.textContent = matchingCard
+    ? `You selected ${retailer}. This is general information; confirm the exact return-by date and exceptions in your order.`
+    : `No verified policy summary is available here for ${retailer}. Please check the retailer’s official website for the latest details.`;
   if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
 });
 document.querySelectorAll("[data-status-tab]").forEach((tab) => {
@@ -637,18 +642,33 @@ function parseOrderDetails(text) {
   const source = text.replace(/\r/g, "").replace(/=\r?\n/g, "");
   const field = (pattern) => source.match(pattern)?.[1]?.trim() || "";
   const retailer = popularRetailers.find((name) => source.toLowerCase().includes(name.toLowerCase())) || "";
-  const item = field(/(?:item(?: name)?|product(?: name)?|description)\s*[:#-]\s*([^\n]+)/i);
   const orderReference = field(/(?:order\s*(?:number|no\.?|#|id|reference)?|confirmation\s*(?:number|#))\s*[:#-]?\s*([A-Z0-9-]{5,})/i);
   const deadlineText = field(/(?:return\s*(?:by|deadline|before)|ship\s*by|send\s*by)\s*[:#-]?\s*([^\n]+)/i);
   const purchaseText = field(/(?:order date|purchase date|ordered on|date ordered)\s*[:#-]?\s*([^\n]+)/i);
   const refundText = field(/(?:refund(?: amount)?|order total|grand total|total)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
+  const lines = source.split("\n").map((line) => line.trim()).filter(Boolean);
+  const items = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const match = lines[index].match(/^(?:item|product)(?:\s*(?:name)?\s*#?\s*\d+)?\s*[:#-]\s*(.+)$/i);
+    if (!match) continue;
+    let item = match[1].trim();
+    let value = item.match(/\$\s*([0-9]+(?:\.[0-9]{1,2})?)/)?.[1] || "";
+    item = item.replace(/\s*[-–—|]?\s*\$\s*[0-9]+(?:\.[0-9]{1,2})?\s*$/, "").trim();
+    const nearbyPrice = lines.slice(index + 1, index + 3).join(" ").match(/(?:item\s*)?(?:price|unit price)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
+    if (!value && nearbyPrice) value = nearbyPrice[1];
+    if (item) items.push({ item, value });
+  }
+  if (!items.length) {
+    const item = field(/(?:item(?: name)?|product(?: name)?|description)\s*[:#-]\s*([^\n]+)/i);
+    if (item) items.push({ item, value: refundText });
+  }
   const dateInput = (value) => {
     if (!value) return "";
     const parsed = new Date(value);
     if (Number.isNaN(parsed.getTime())) return "";
     return [parsed.getFullYear(), String(parsed.getMonth() + 1).padStart(2, "0"), String(parsed.getDate()).padStart(2, "0")].join("-");
   };
-  return { retailer, item, orderReference, deadline: dateInput(deadlineText), purchasedAt: dateInput(purchaseText), value: refundText };
+  return { retailer, item: items[0]?.item || "", items, orderReference, deadline: dateInput(deadlineText), purchasedAt: dateInput(purchaseText), value: refundText };
 }
 
 function decodeEmailText(source) {
@@ -694,10 +714,7 @@ function showOrderReview(parsed) {
   const form = element("#return-form");
   if (parsed.retailer) {
     let option = [...returnRetailer.options].find((entry) => entry.value.toLowerCase() === parsed.retailer.toLowerCase());
-    if (!option) {
-      option = new Option(parsed.retailer, parsed.retailer);
-      returnRetailer.add(option);
-    }
+    if (!option) { option = new Option(parsed.retailer, parsed.retailer); returnRetailer.add(option); }
     form.elements.retailer.value = option.value;
   }
   if (parsed.item) form.elements.namedItem("item").value = parsed.item;
@@ -705,12 +722,30 @@ function showOrderReview(parsed) {
   if (parsed.purchasedAt) form.elements.purchasedAt.value = parsed.purchasedAt;
   if (parsed.deadline) form.elements.deadline.value = parsed.deadline;
   if (parsed.value) form.elements.value.value = parsed.value;
+  const review = element("#extracted-items-review");
+  const list = element("#extracted-items-list");
+  list.replaceChildren();
+  const items = Array.isArray(parsed.items) ? parsed.items : [];
+  review.hidden = items.length < 2;
+  items.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.className = "extracted-item-row";
+    row.dataset.extractedItem = "true";
+    const name = document.createElement("input");
+    name.type = "text"; name.maxLength = 120; name.value = item.item || "";
+    name.setAttribute("aria-label", `Item ${index + 1} name`);
+    const price = document.createElement("input");
+    price.type = "number"; price.min = "0"; price.step = "0.01"; price.value = item.value || "";
+    price.setAttribute("aria-label", `Item ${index + 1} price`);
+    row.append(name, price); list.append(row);
+  });
   form.hidden = false;
   updateDuplicateNotice();
   const found = [parsed.retailer, parsed.item, parsed.orderReference, parsed.deadline, parsed.value].some(Boolean);
-  element("#order-read-status").textContent = found
-    ? "Order details found. Review or edit the fields below, then submit to save."
-    : "The file was read, but no order details were recognized. Enter the details below before submitting.";
+  element("#order-read-status").textContent = items.length > 1
+    ? `${items.length} items found. Review each item and price below; saving adds them separately under the same order number.`
+    : found ? "Order details found. Review or edit the fields below, then submit to save."
+      : "The file was read, but no order details were recognized. Enter the details below before submitting.";
 }
 
 let extractionRun = 0;
@@ -725,32 +760,54 @@ async function waitForTesseract(runId) {
   }
   return Boolean(window.Tesseract?.recognize);
 }
+async function recognizeOrderImage(image, runId) {
+  if (!await waitForTesseract(runId)) throw new Error("Image reader could not load. Try an EML, TXT, or PDF file, or enter details manually.");
+  if (runId !== extractionRun) return "";
+  const result = await window.Tesseract.recognize(image, "eng", {
+    logger: (progress) => {
+      if (runId === extractionRun && progress.status === "recognizing text") {
+        element("#order-read-status").textContent = "Reading image… " + Math.round((progress.progress || 0) * 100) + "%";
+      }
+    },
+  });
+  return result.data.text;
+}
 async function extractUploadedFile(file, runId) {
-  if (!file || file.size < 1 || file.size > 10 * 1024 * 1024) throw new Error("Choose a file between 1 byte and 10 MB.");
+  if (!file || file.size < 1 || file.size > 20 * 1024 * 1024) throw new Error("Choose a file between 1 byte and 20 MB.");
   const extension = file.name.split(".").pop().toLowerCase();
   if (extension === "eml") return decodeEmailText(await file.text());
-  if (extension === "txt") return file.text();
-  if (["png", "jpg", "jpeg"].includes(extension)) {
-    if (!await waitForTesseract(runId)) throw new Error("Image reader could not load. Try an EML or TXT file, or enter details manually.");
-    if (runId !== extractionRun) return "";
-    let timeoutId;
-    const timeout = new Promise((_, reject) => {
-      timeoutId = window.setTimeout(() => reject(new Error("Reading this image took too long. Try a clearer image or enter details manually.")), 30000);
-    });
-    try {
-      const recognition = window.Tesseract.recognize(file, "eng", {
-        logger: (progress) => {
-          if (runId === extractionRun && progress.status === "recognizing text") {
-            element("#order-read-status").textContent = "Reading image… " + Math.round((progress.progress || 0) * 100) + "%";
-          }
-        },
-      }).then((result) => result.data.text);
-      return await Promise.race([recognition, timeout]);
-    } finally {
-      window.clearTimeout(timeoutId);
-    }
+  if (["txt", "csv"].includes(extension)) return file.text();
+  if (extension === "docx") {
+    if (!window.mammoth?.extractRawText) throw new Error("Word document reader is unavailable. Save the file as PDF or TXT and try again.");
+    return (await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value || "";
   }
-  throw new Error("Use an EML, TXT, PNG, JPG, or JPEG file.");
+  if (["heic", "heif"].includes(extension)) {
+    if (!window.heic2any) throw new Error("HEIC image reader is unavailable. Export the image as JPG and try again.");
+    const converted = await window.heic2any({ blob: file, toType: "image/jpeg", quality: 0.9 });
+    return recognizeOrderImage(Array.isArray(converted) ? converted[0] : converted, runId);
+  }
+  if (["png", "jpg", "jpeg", "webp", "bmp", "gif"].includes(extension)) return recognizeOrderImage(file, runId);
+  if (extension === "pdf") {
+    if (!window.pdfjsLib?.getDocument) throw new Error("PDF reader is unavailable. Try an image, EML, or TXT file instead.");
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pages = [];
+    for (let pageNumber = 1; pageNumber <= Math.min(pdf.numPages, 8); pageNumber += 1) {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+      const pageText = content.items.map((item) => item.str).join(" ");
+      if (pageText.trim()) pages.push(pageText);
+      else {
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+        pages.push(await recognizeOrderImage(canvas, runId));
+      }
+    }
+    return pages.join("\n");
+  }
+  throw new Error("Supported files: PDF, DOCX, EML, TXT, CSV, PNG, JPG, HEIC, WebP, BMP, and GIF.");
 }
 
 async function processOrderFile(file) {
@@ -785,8 +842,8 @@ if (orderDropZone && orderFileInput) {
   orderDropZone.addEventListener("drop", (event) => {
     const file = event.dataTransfer?.files?.[0];
     if (!file) return;
-    if (!/\.(eml|txt|png|jpe?g)$/i.test(file.name)) {
-      element("#order-read-status").textContent = "Use an EML, TXT, PNG, JPG, or JPEG file.";
+    if (!/\.(eml|txt|csv|docx|pdf|png|jpe?g|heic|heif|webp|bmp|gif)$/i.test(file.name)) {
+      element("#order-read-status").textContent = "Supported files: PDF, DOCX, EML, TXT, CSV, PNG, JPG, HEIC, WebP, BMP, and GIF.";
       return;
     }
     const transfer = new DataTransfer();
@@ -825,6 +882,8 @@ element("#add-return").addEventListener("click", () => {
   element("#order-details-file").value = "";
   element("#order-details-text").value = "";
   element("#order-read-status").textContent = "";
+  element("#extracted-items-list").replaceChildren();
+  element("#extracted-items-review").hidden = true;
   element("#duplicate-order-notice").hidden = true;
   element("#return-form").querySelector('button[type="submit"]').textContent = "Save return";
   element("#add-title").textContent = "Add Item";
@@ -846,7 +905,17 @@ element("#return-form").addEventListener("submit", async (event) => {
     if (pendingImport) {
       await approveImport(data);
     } else {
-      await addReturn(data);
+      const extractedRows = [...element("#extracted-items-list").querySelectorAll("[data-extracted-item]")];
+      if (extractedRows.length > 1) {
+        for (const row of extractedRows) {
+          const [name, price] = row.querySelectorAll("input");
+          if (name.value.trim()) await addReturn(data, { item: name.value.trim(), value: price.value });
+        }
+        await loadReturns();
+        setMessage(`${extractedRows.length} items saved to your account.`);
+      } else {
+        await addReturn(data);
+      }
     }
     pendingImport = null;
     form.reset();
