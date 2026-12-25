@@ -3,13 +3,26 @@ const { test, expect } = require("@playwright/test");
 async function mockApi(page, options = {}) {
   const accounts = new Map(options.accounts || []);
   const returns = [...(options.initialReturns || [])];
-  const calls = { create: 0 };
+  const calls = { create: 0, reset: 0 };
   let authenticatedEmail = null;
 
   await page.route("https://api.returnjar.com/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
+
+    if (url.pathname === "/api/auth/password-reset" && method === "POST") {
+      calls.reset += 1;
+      return route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ accepted: true }) });
+    }
+
+    if (url.pathname === "/api/imports" && method === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(options.imports || []),
+      });
+    }
 
     if (url.pathname === "/api/auth/csrf" && method === "GET") {
       return route.fulfill({
@@ -270,4 +283,34 @@ test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+});
+
+
+test("forgot password opens an email reset form and submits the request", async ({ page }) => {
+  const calls = await mockApi(page);
+  await page.goto("/app/");
+  await page.locator("#auth-email").fill("shopper@example.com");
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await expect(page.locator("#reset-email")).toHaveValue("shopper@example.com");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.locator("#password-reset-message")).toContainText("If an account exists");
+  expect(calls.reset).toBe(1);
+});
+
+test("shows forwarded return count and allows optional platform filtering", async ({ page }) => {
+  await signIn(page);
+  await page.route("https://api.returnjar.com/api/imports", async (route) => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify([{ id: "import-1", status: "READY", source: "FORWARDED_EMAIL", items: [
+      { id: "a", retailer: "Amazon", itemName: "Headphones", orderReference: "AMZ-1", reviewState: "PENDING" },
+      { id: "b", retailer: "Target", itemName: "Desk lamp", orderReference: "TGT-2", reviewState: "PENDING" }
+    ] }])
+  }));
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.getByRole("tab", { name: "Forward an Order Email" }).click();
+  await expect(page.locator("#import-count")).toHaveText("2 returns found in your forwarded emails.");
+  await page.locator("#import-platform-filter").selectOption("Amazon");
+  await expect(page.locator("#import-count")).toHaveText("1 return found in your forwarded emails.");
+  await expect(page.locator("#email-import-list")).toContainText("Headphones");
+  await expect(page.locator("#email-import-list")).not.toContainText("Desk lamp");
 });
