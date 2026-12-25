@@ -3,13 +3,18 @@ const { test, expect } = require("@playwright/test");
 async function mockApi(page, options = {}) {
   const accounts = new Map(options.accounts || []);
   const returns = [...(options.initialReturns || [])];
-  const calls = { create: 0, reset: 0 };
+  const calls = { create: 0, reset: 0, resetConfirm: 0 };
   let authenticatedEmail = null;
 
   await page.route("https://api.returnjar.com/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
+
+    if (url.pathname === "/api/auth/password-reset/confirm" && method === "POST") {
+      calls.resetConfirm += 1;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ message: "Your password has been reset. You can now sign in." }) });
+    }
 
     if (url.pathname === "/api/auth/password-reset" && method === "POST") {
       calls.reset += 1;
@@ -151,7 +156,7 @@ test("shows the guest demo first and links to sign-in and registration", async (
 test("opens registration directly from the guest demo link", async ({ page }) => {
   await mockApi(page);
   await page.goto("/app/?mode=register");
-  await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
   await expect(page.getByRole("button", { name: "I already have an account" })).toBeVisible();
 });
 
@@ -313,4 +318,15 @@ test("shows forwarded return count and allows optional platform filtering", asyn
   await expect(page.locator("#import-count")).toHaveText("1 return found in your forwarded emails.");
   await expect(page.locator("#email-import-list")).toContainText("Headphones");
   await expect(page.locator("#email-import-list")).not.toContainText("Desk lamp");
+});
+
+
+test("reset email link lets the user choose a new password", async ({ page }) => {
+  const calls = await mockApi(page);
+  await page.goto("/app/?resetToken=one-time-token");
+  await expect(page.getByRole("dialog", { name: "Choose a new password" })).toBeVisible();
+  await page.locator("#new-password").fill("a-new-strong-password");
+  await page.getByRole("button", { name: "Update password" }).click();
+  await expect(page.locator("#password-reset-confirm-message")).toContainText("Your password has been reset");
+  expect(calls.resetConfirm).toBe(1);
 });
