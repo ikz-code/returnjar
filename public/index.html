@@ -10,7 +10,7 @@
     :root{color-scheme:light;--ink:#18251e;--muted:#68756d;--line:#e5eae3;--paper:#fff;--wash:#f5f7f2;--green:#24563d;--green-soft:#e8f1e9;--amber:#fff3dd;--amber-ink:#8a5712;--red:#fce9e6;--red-ink:#a33d30}
     *{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     button,input,select{font:inherit}button{cursor:pointer}.shell{width:min(100% - 32px,760px);margin:auto;padding:22px 0 48px}
-    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}.brand{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;letter-spacing:-.7px}.brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--green);color:#fff}.brand-mark svg{width:22px;height:22px;display:block}.guest{font-size:12px;color:var(--green);background:var(--green-soft);padding:6px 10px;border-radius:99px;font-weight:700}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}.brand{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;letter-spacing:-.7px}.brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--green);color:#fff}.brand-mark svg{width:22px;height:22px;display:block}.brand img{display:block;width:min(230px,42vw);height:auto;max-height:70px;object-fit:contain;object-position:left center}.guest{font-size:12px;color:var(--green);background:var(--green-soft);padding:6px 10px;border-radius:99px;font-weight:700}
 
     .landing-intro{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:28px;align-items:center;margin:18px 0 30px}
     .landing-copy h1{font-size:clamp(34px,6vw,48px);line-height:1.04;letter-spacing:-1.8px;margin:0 0 14px}
@@ -50,7 +50,7 @@
 </head>
 <body>
   <main class="shell">
-    <header><div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 7.5h12v9H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 7.5V5.8A1.8 1.8 0 0 1 10.8 4h2.4A1.8 1.8 0 0 1 15 5.8v1.7M9 12h6m-3-2v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>returnjar</div><div class="guest-actions"><a class="guest-signin" href="/app/">Sign in</a><a class="guest-register" href="/app/?mode=register">Create account</a></div></header>
+    <header><a class="brand" href="/" aria-label="returnjar home"><img src="/returnjar-logo.svg" alt="returnjar"></a><div class="guest-actions"><a class="guest-signin" href="/app/">Sign in</a><a class="guest-register" href="/app/?mode=register">Create account</a></div></header>
     <section class="landing-intro" aria-labelledby="landing-title">
       <div class="landing-copy">
         <h1 id="landing-title">Get your money back. Keep every return on track.</h1>
