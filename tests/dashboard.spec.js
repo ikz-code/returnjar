@@ -127,7 +127,22 @@ async function signIn(page, email = "shopper@example.com", password = "a-strong-
   return calls;
 }
 
-test("shows the guest demo first and links to sign-in and registration", async ({ page }) => {\n  await page.goto("/");\n  await expect(page.getByText("GUEST DEMO")).toBeVisible();\n  await expect(page.getByText("Recent orders")).toBeVisible();\n  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/app/");\n  await expect(page.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/app/?mode=register");\n});\n\ntest("shows the dedicated sign-in entry before the private dashboard", async ({ page }) => {
+test("shows the guest demo first and links to sign-in and registration", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("GUEST DEMO")).toBeVisible();
+  await expect(page.getByText("Recent orders")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/app/");
+  await expect(page.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/app/?mode=register");
+});
+
+test("opens registration directly from the guest demo link", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app/?mode=register");
+  await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "I already have an account" })).toBeVisible();
+});
+
+test("shows the dedicated sign-in entry before the private dashboard", async ({ page }) => {
   await mockApi(page);
   await page.goto("/app/");
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
