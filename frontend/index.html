@@ -18,17 +18,17 @@
     .landing-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
     .landing-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 16px;border-radius:11px;text-decoration:none;font-size:14px;font-weight:750}
     .landing-actions .primary{background:var(--green);color:#fff}.landing-actions .secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}
-    .walkthrough{position:relative;overflow:hidden;min-height:250px;padding:18px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#fff 0%,#eef4ed 100%);box-shadow:0 14px 40px #18251e0d}
-    .walkthrough-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:12px;font-weight:750;color:var(--muted)}
+    .walkthrough{position:relative;overflow:hidden;min-height:270px;padding:20px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,#fff 0%,#edf4ed 58%,#e5eee5 100%);box-shadow:0 18px 48px #18251e12}
+    .walkthrough-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:12px;font-weight:750;color:var(--muted)}
     .walkthrough-live{display:inline-flex;align-items:center;gap:6px;color:var(--green)}.walkthrough-live:before{content:"";width:7px;height:7px;border-radius:50%;background:#4c9b68;box-shadow:0 0 0 4px #4c9b681c}
-    .walkthrough-stage{position:relative;min-height:176px}
-    .walkthrough-card{position:absolute;inset:0;display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:14px;border:1px solid #e3eae2;border-radius:14px;background:#fff;box-shadow:0 8px 24px #18251e0b;opacity:0;transform:translateY(12px) scale(.98);animation:walkthrough-step 12s infinite}
+    .walkthrough-stage{position:relative;min-height:190px}
+    .walkthrough-card{position:absolute;inset:0;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:17px;border:1px solid #e3eae2;border-radius:16px;background:#fff;box-shadow:0 12px 30px #18251e10;opacity:0;transform:translateY(12px) scale(.98);animation:walkthrough-step 12s infinite}
     .walkthrough-card:nth-child(2){animation-delay:4s}.walkthrough-card:nth-child(3){animation-delay:8s}
-    .walkthrough-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#edf3ed;font-size:20px}
-    .walkthrough-card strong{display:block;font-size:13px}.walkthrough-card small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
-    .walkthrough-tag{padding:5px 8px;border-radius:99px;background:#edf3ed;color:var(--green);font-size:10px;font-weight:750;white-space:nowrap}
-    .walkthrough-caption{position:absolute;left:18px;right:18px;bottom:13px;display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
-    @keyframes walkthrough-step{0%,4%{opacity:0;transform:translateY(12px) scale(.98)}8%,27%{opacity:1;transform:translateY(0) scale(1)}33%,100%{opacity:0;transform:translateY(-8px) scale(.99)}}
+    .walkthrough-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:#edf3ed;font-size:21px}
+    .walkthrough-card strong{display:block;font-size:14px;letter-spacing:-.2px}.walkthrough-card small{display:block;margin-top:4px;color:var(--muted);font-size:12px;line-height:1.45}
+    .walkthrough-tag{padding:6px 9px;border-radius:99px;background:#edf3ed;color:var(--green);font-size:11px;font-weight:750;white-space:nowrap}
+    .walkthrough-caption{position:absolute;left:20px;right:20px;bottom:14px;display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+    @keyframes walkthrough-step{0%,4%{opacity:0;transform:translateY(12px) scale(.98)}8%,30%{opacity:1;transform:translateY(0) scale(1)}36%,100%{opacity:0;transform:translateY(-8px) scale(.99)}}
     .intro{margin-bottom:12px}.section-head{margin-top:26px}
     @media(max-width:650px){.shell{width:min(100% - 24px,760px);padding-top:16px}.landing-intro{grid-template-columns:1fr;gap:18px;margin-top:12px}.landing-copy h1{font-size:36px}.landing-copy p{font-size:15px}.walkthrough{min-height:232px}.walkthrough-stage{min-height:158px}.landing-actions a{flex:1}}
     @media(prefers-reduced-motion:reduce){.walkthrough-card{animation:none;opacity:1;transform:none}.walkthrough-card:nth-child(2),.walkthrough-card:nth-child(3){display:none}}
@@ -63,9 +63,9 @@
       <section class="walkthrough" aria-label="Animated preview of how ReturnJar works">
         <div class="walkthrough-top"><span>A quick look at how it works</span><span class="walkthrough-live">3 simple steps</span></div>
         <div class="walkthrough-stage" aria-live="off">
-          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">📩</span><span><strong>1. Add a purchase</strong><small>Forward an order email or enter it yourself.</small></span><span class="walkthrough-tag">Order found</span></article>
-          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">📅</span><span><strong>2. See your deadline</strong><small>Know what to return and when it is due.</small></span><span class="walkthrough-tag">Due in 3 days</span></article>
-          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">💸</span><span><strong>3. Track your refund</strong><small>Keep an eye on the money coming back.</small></span><span class="walkthrough-tag">Refund received</span></article>
+          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">📩</span><span><strong>1. Add a purchase</strong><small>Winter jacket · $129<br>Forward your receipt or add the details yourself.</small></span><span class="walkthrough-tag">Added</span></article>
+          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">📅</span><span><strong>2. Know what is due</strong><small>Return by Jan 4<br>Your upcoming deadlines stay easy to spot.</small></span><span class="walkthrough-tag">3 days left</span></article>
+          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">💸</span><span><strong>3. Follow your refund</strong><small>$129 refund<br>See what has been returned and paid back.</small></span><span class="walkthrough-tag">Received</span></article>
         </div>
         <div class="walkthrough-caption"><span>Order → Return → Refund</span><span>ReturnJar preview</span></div>
       </section>
@@ -289,6 +289,107 @@
       });
       element("#details").showModal();
     }
+
+
+    const guidedDemo = element("#guided-demo");
+    let previousDemoPanel = "manual";
+    const showDemoPanel = (panel) => {
+      ["manual", "email", "review"].forEach((name) => {
+        const active = name === panel;
+        element("#" + name + "-panel").hidden = !active;
+        const tab = element("#" + name + "-tab");
+        if (tab) tab.setAttribute("aria-selected", String(active));
+      });
+    };
+    const openGuidedDemo = (mode) => {
+      showDemoPanel(mode === "email" ? "email" : "manual");
+      if (!element("#demo-date").value) element("#demo-date").value = dateOffset(-3);
+      if (!guidedDemo.open) guidedDemo.showModal();
+    };
+    document.querySelectorAll("[data-demo-mode]").forEach((button) => {
+      button.addEventListener("click", () => openGuidedDemo(button.dataset.demoMode));
+    });
+    element("#manual-tab").addEventListener("click", () => showDemoPanel("manual"));
+    element("#email-tab").addEventListener("click", () => showDemoPanel("email"));
+    element("#demo-store").addEventListener("change", (event) => {
+      element("#manual-policy").querySelector("p").textContent =
+        event.target.value + " return windows vary by item and account. Confirm the final deadline with the retailer.";
+    });
+    element("#manual-next").addEventListener("click", () => {
+      previousDemoPanel = "manual";
+      const product = element("#demo-product").value.trim() || "Sample order";
+      const price = Number(element("#demo-price").value);
+      if (!Number.isFinite(price) || price < 0) {
+        element("#demo-price").focus();
+        return;
+      }
+      element("#review-heading").textContent = "Your order is ready to review";
+      element("#review-copy").textContent =
+        element("#demo-store").value + " · " + product + " · " + money(price) +
+        ". Check the retailer’s return policy before relying on a deadline.";
+      showDemoPanel("review");
+    });
+    element("#demo-email-file").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      element("#demo-file-status").textContent = file
+        ? file.name + " selected. This local demo will not upload or read the file."
+        : "No file selected. This preview won’t upload or send your files.";
+    });
+    element("#email-next").addEventListener("click", () => {
+      previousDemoPanel = "email";
+      const file = element("#demo-email-file").files[0];
+      element("#review-heading").textContent = "Email import preview";
+      element("#review-copy").textContent = file
+        ? file.name + " is selected. In the real product, the order details would be prepared for your review. This demo does not read or upload the file."
+        : "A forwarded order email would be prepared for review in the real product. This demo does not send email or connect to an inbox.";
+      showDemoPanel("review");
+    });
+    element("#review-back").addEventListener("click", () => showDemoPanel(previousDemoPanel));
+    let pendingDemoOrder = null;
+    element("#manual-next").addEventListener("click", () => {
+      const purchased = element("#demo-date").value || dateOffset(-3);
+      const ageDays = Math.max(0, Math.floor((today - new Date(purchased + "T00:00:00")) / 86400000));
+      pendingDemoOrder = {
+        id: Date.now(),
+        product: element("#demo-product").value.trim() || "Sample order",
+        store: element("#demo-store").value,
+        platform: element("#demo-store").value,
+        orderId: "DEMO-" + String(Date.now()).slice(-6),
+        price: Number(element("#demo-price").value),
+        purchased,
+        days: Math.max(0, 30 - ageDays),
+        icon: "📦"
+      };
+    });
+    element("#email-next").addEventListener("click", () => {
+      const file = element("#demo-email-file").files[0];
+      pendingDemoOrder = {
+        id: Date.now(),
+        product: file ? "Imported sample order" : "Forwarded sample order",
+        store: "Amazon",
+        platform: "Amazon",
+        orderId: "DEMO-" + String(Date.now()).slice(-6),
+        price: 74.95,
+        purchased: dateOffset(-3),
+        days: 27,
+        icon: "📦"
+      };
+    });
+    element("#review-done").addEventListener("click", () => {
+      if (pendingDemoOrder) {
+        orders.unshift(pendingDemoOrder);
+        try {
+          localStorage.setItem("returnjar-demo-orders", JSON.stringify(orders));
+        } catch {
+          // Keep the new sample order visible for this page session.
+        }
+        renderOrders();
+        pendingDemoOrder = null;
+      }
+      guidedDemo.close();
+      document.querySelector("#guest-preview").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    element("#close-guided-demo").addEventListener("click", () => guidedDemo.close());
 
     element("#search").addEventListener("input", renderOrders);
     element("#filter").addEventListener("change", renderOrders);
