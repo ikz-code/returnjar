@@ -452,7 +452,7 @@ test("renders public footer links and crawlable policy pages in the sitemap", as
   await expect(page.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy.html");
   await expect(page.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms.html");
   await expect(page.getByRole("link", { name: "Contact / Support" })).toHaveAttribute("href", /mailto:orders@returnjar.com/);
-  await expect(page.getByRole("link", { name: "FAQ / Pricing" })).toHaveAttribute("href", "/#faq-pricing");
+  await expect(page.getByRole("link", { name: "Frequently asked questions" })).toHaveAttribute("href", "#faq-dialog");
   const sitemap = await page.request.get("/sitemap.xml");
   expect(sitemap.ok()).toBeTruthy();
   const sitemapText = await sitemap.text();
