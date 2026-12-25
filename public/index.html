@@ -89,7 +89,7 @@
     <div class="section-head"><h2>Recent orders</h2><span class="sample">DEMO DATA</span></div>
     <div class="toolbar"><input id="search" class="field" type="search" placeholder="Search products or stores" aria-label="Search orders"><select id="platform-filter" class="field" aria-label="Filter by platform"><option value="all">All platforms</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Lowe’s</option><option>Macy’s</option><option>Sephora</option><option>Chewy</option><option>Wayfair</option><option>Kohl’s</option><option>Nike</option><option>Apple</option><option>Other</option></select><select id="filter" class="field" aria-label="Filter orders" style="max-width:145px"><option value="all">All orders</option><option value="open">Return open</option><option value="expired">Window ended</option></select><button class="button" id="add">＋ Add order</button></div>
     <section id="orders" aria-live="polite"></section>
-    <p class="note">You’re browsing as a guest. These are example orders only; no account, email access, Java service or database is connected. Your manually added demo orders stay in this browser.</p>
+    <p class="note">You’re viewing sample orders. Any changes you make are saved only in this browser.</p>
   </main>
 
   <dialog id="guided-demo" aria-labelledby="guided-demo-title">
@@ -115,7 +115,7 @@
         <label class="note" for="demo-email-file">Or choose an email file to preview
           <input id="demo-email-file" type="file" accept=".eml,.msg,.pdf,.png,.jpg,.jpeg">
         </label>
-        <p class="sample" id="demo-file-status" aria-live="polite">No file selected. This demo does not transmit or process files.</p>
+        <p class="sample" id="demo-file-status" aria-live="polite">No file selected. This preview won’t upload or send your files.</p>
         <div class="modal-actions"><button class="button" type="button" id="email-next">Preview import review</button></div>
       </section>
       <section class="stat" id="review-panel" role="tabpanel" hidden>
@@ -123,7 +123,7 @@
         <div class="modal-actions"><button class="button secondary" type="button" id="review-back">Back</button><button class="button" type="button" id="review-done">Finish demo</button></div>
       </section>
       <div class="modal-actions"><button type="button" class="button secondary" id="close-guided-demo">Close tour</button></div>
-      <p class="sample">Demo only: no account, email inbox, file upload service or retailer connection is active here.</p>
+      <p class="sample">This is a preview. Email and file imports are examples only.</p>
     </div>
   </dialog>
 
