@@ -392,6 +392,8 @@ function setAuthMode(mode) {
     : "Create an account to keep your returns private and available across devices.";
   element("#auth-submit").textContent = mode === "login" ? "Sign in" : "Create account";
   element("#auth-toggle").textContent = mode === "login" ? "Create an account" : "I already have an account";
+  element("#forgot-password").hidden = mode !== "login";
+  element("#auth-legal").hidden = mode !== "register";
   element("#auth-error").hidden = true;
   const password = element("#auth-password");
   password.setAttribute("autocomplete", mode === "login" ? "current-password" : "new-password");
