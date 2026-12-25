@@ -36,8 +36,10 @@ jobs:
           import xml.etree.ElementTree as ET
           from pathlib import Path
           for folder in ('public','frontend'):
-              for name in ('favicon.svg','returnjar-logo.svg'):
+              for name in ('favicon.svg','returnjar-icon.svg','returnjar-logo.svg'):
                   ET.parse(Path(folder)/name)
+              if (Path(folder)/'favicon.svg').read_text() != (Path(folder)/'returnjar-icon.svg').read_text():
+                  raise SystemExit(f'{folder}: favicon and ReturnJar icon must match')
           PY
       - name: Install and run browser tests
         run: |
