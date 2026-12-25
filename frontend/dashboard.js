@@ -557,7 +557,7 @@ function updateDuplicateNotice() {
   notice.textContent = match
     ? "Existing item found for this platform and order number. Submitting will update it, not create a duplicate."
     : "";
-  form.querySelector('button[type="submit"]').textContent = match ? "Update existing item" : "Submit order";
+  form.querySelector('button[type="submit"]').textContent = match ? "Update existing item" : "Save return";
 }
 
 function showOrderReview(parsed) {
