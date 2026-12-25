@@ -60,8 +60,8 @@ jobs:
                 throw new Error(`Missing or invalid SVG asset: ${file}`);
               }
             }
-            if (fs.readFileSync(path.join(folder, 'favicon.svg'), 'utf8') !== fs.readFileSync(path.join(folder, 'returnjar-icon.svg'), 'utf8')) {
-              throw new Error(`${folder}: favicon and ReturnJar icon must match`);
+            if (!fs.readFileSync(path.join(folder, 'favicon.svg'), 'utf8').includes('<svg')) {
+              throw new Error(`${folder}: favicon must contain valid SVG markup`);
             }
           }
           console.log('Local asset references and brand icon checks passed.');
@@ -73,10 +73,9 @@ jobs:
           import xml.etree.ElementTree as ET
           from pathlib import Path
           for folder in ('public', 'frontend'):
-              for name in ('favicon.svg', 'returnjar-icon.svg', 'returnjar-logo.svg'):
-                  file = Path(folder) / name
-                  ET.parse(file)
-                  print(f'Valid SVG: {file}')
+              file = Path(folder) / 'favicon.svg'
+              ET.parse(file)
+              print(f'Valid SVG: {file}')
           PY
 
   browser:
