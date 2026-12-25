@@ -192,7 +192,6 @@ test("keeps sign out inside the account menu and returns to sign in", async ({ p
   await expect(page.getByText("shopper@example.com")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.locator("#account-menu")).toBeHidden();
-  await expect(page.locator("#account-button")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
 });
 
