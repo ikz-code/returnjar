@@ -584,13 +584,25 @@ function showOrderReview(parsed) {
 }
 
 let extractionRun = 0;
+async function waitForTesseract(runId) {
+  if (window.Tesseract?.recognize) return true;
+  element("#order-read-status").textContent = "Loading image reader…";
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    if (runId !== extractionRun) return false;
+    if (window.Tesseract?.recognize) return true;
+    await new Promise((resolve) => window.setTimeout(resolve, 100));
+  }
+  return Boolean(window.Tesseract?.recognize);
+}
 async function extractUploadedFile(file, runId) {
   if (!file || file.size < 1 || file.size > 10 * 1024 * 1024) throw new Error("Choose a file between 1 byte and 10 MB.");
   const extension = file.name.split(".").pop().toLowerCase();
   if (extension === "eml") return decodeEmailText(await file.text());
   if (extension === "txt") return file.text();
   if (["png", "jpg", "jpeg"].includes(extension)) {
-    if (!window.Tesseract?.recognize) throw new Error("Image reading is unavailable. Try an EML or TXT file, or enter details manually.");
+    if (!await waitForTesseract(runId)) throw new Error("Image reader could not load. Try an EML or TXT file, or enter details manually.");
+    if (runId !== extractionRun) return "";
     let timeoutId;
     const timeout = new Promise((_, reject) => {
       timeoutId = window.setTimeout(() => reject(new Error("Reading this image took too long. Try a clearer image or enter details manually.")), 30000);
