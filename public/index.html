@@ -103,7 +103,7 @@
      .add-methods{grid-template-columns:repeat(2,minmax(0,1fr));max-width:820px;margin-left:auto;margin-right:auto}.add-method-action{display:flex;justify-content:center;margin:18px auto 2px}.add-method-action .button{min-width:min(100%,280px)}
     @media(max-width:650px){.add-methods{grid-template-columns:1fr;gap:10px}.add-methods>.stat{padding:16px;border-radius:14px}.add-methods>.stat h3{font-size:18px;line-height:1.25;margin:8px 0 5px}.add-methods>.stat p{font-size:14px;line-height:1.45;margin:0}.add-method-action{margin-top:14px}.add-method-action .button{width:100%}}
 
-    .faq-pricing{margin:34px 0 18px;padding:22px;border:1px solid var(--line);border-radius:16px;background:#fff}.faq-pricing h2{margin:0 0 8px;font-size:21px;letter-spacing:-.4px}.faq-pricing p{margin:7px 0;color:var(--muted);font-size:13px;line-height:1.6}
+    .faq-dialog{width:min(100% - 28px,680px);max-height:min(86dvh,760px);border:1px solid var(--line);border-radius:20px;padding:0;box-shadow:0 24px 80px #18251e38}.faq-dialog::backdrop{background:#14201880;backdrop-filter:blur(3px)}.faq-content{padding:clamp(18px,4vw,28px)}.faq-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}.faq-header h2{margin:0;font-size:clamp(23px,4vw,29px);letter-spacing:-.7px}.faq-header p{margin:6px 0 0;color:var(--muted);font-size:14px}.faq-close{width:40px;height:40px;flex:none;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);font-size:22px;line-height:1}.faq-list{display:grid;gap:8px}.faq-list details{border:1px solid var(--line);border-radius:12px;background:#fff}.faq-list summary{position:relative;cursor:pointer;list-style:none;padding:14px 42px 14px 15px;font-weight:700;font-size:14px}.faq-list summary::-webkit-details-marker{display:none}.faq-list summary:after{content:"+";position:absolute;right:15px;top:50%;transform:translateY(-50%);font-size:20px;font-weight:500;color:var(--green)}.faq-list details[open] summary:after{content:"−"}.faq-answer{padding:0 15px 14px;color:var(--muted);font-size:13px;line-height:1.6}.faq-important{margin:16px 0 0;padding:13px 14px;border-radius:12px;background:#edf1eb;color:#536158;font-size:12px;line-height:1.55}.faq-important strong{color:var(--ink)}@media(max-width:650px){.faq-dialog{width:calc(100% - 20px);max-height:calc(100dvh - 24px);border-radius:17px}.faq-content{padding:17px}.faq-list summary{padding:13px 38px 13px 12px;font-size:13px}.faq-answer{padding:0 12px 13px}.faq-header p{font-size:13px}}
     .site-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:20px 0 4px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}.site-footer nav{display:flex;gap:14px;flex-wrap:wrap}.site-footer a{color:var(--green);font-weight:650;text-decoration:none}.site-footer a:hover{text-decoration:underline}
     #guided-demo .modal-actions[role="tablist"]{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px;border-radius:12px;background:#edf1eb}#guided-demo .modal-actions[role="tablist"] button{min-height:44px;border:1px solid transparent;border-radius:9px;background:transparent;color:#536158;font-weight:700;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}#guided-demo .modal-actions[role="tablist"] button[aria-selected="true"]{border-color:#cbd9cd;background:#fff;color:var(--green);box-shadow:0 2px 8px #18251e12}#guided-demo .modal-actions[role="tablist"] button[aria-selected="false"]:hover{border-color:#cbd9cd;background:#f8faf7;color:var(--ink)}#guided-demo .modal-actions[role="tablist"] button:focus-visible{outline:3px solid #9ab8a2;outline-offset:2px}
     @media(max-width:650px){.add-methods{grid-template-columns:1fr}.site-footer{align-items:flex-start;flex-direction:column}.site-footer nav{gap:10px 14px}}
@@ -153,9 +153,29 @@
     <section id="orders" aria-live="polite"></section>
     <p class="note">You’re viewing sample orders. Any changes you make are saved only in this browser.</p>
 
-    <section id="faq-pricing" class="faq-pricing" aria-labelledby="faq-pricing-title"><h2 id="faq-pricing-title">Questions about ReturnJar?</h2><p>ReturnJar helps organize online returns, return deadlines, and refunds. Retailer policies and refund timing are set by each store, so always confirm the details with the retailer.</p><p><strong>Pricing:</strong> Current preview access is free. Any future plan details will be published here before paid plans are introduced.</p></section>
-    <footer class="site-footer" aria-label="Footer"><span>© 2026 ReturnJar</span><nav aria-label="Footer links"><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a><a href="mailto:orders@returnjar.com?subject=ReturnJar%20Support">Contact / Support</a><a href="/#faq-pricing">FAQ / Pricing</a></nav></footer>
+
+    <footer class="site-footer" aria-label="Footer"><span>© 2026 ReturnJar</span><nav aria-label="Footer links"><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a><a href="mailto:orders@returnjar.com?subject=ReturnJar%20Support">Contact / Support</a><a href="#faq-dialog" id="faq-open">Frequently asked questions</a></nav></footer>
   </main>
+
+  <dialog id="faq-dialog" class="faq-dialog" aria-labelledby="faq-title">
+    <div class="faq-content">
+      <div class="faq-header">
+        <div><h2 id="faq-title">Frequently asked questions</h2><p>Straightforward answers about keeping online returns and refunds organized.</p></div>
+        <button class="faq-close" type="button" id="faq-close" aria-label="Close frequently asked questions">×</button>
+      </div>
+      <div class="faq-list">
+        <details><summary>What does ReturnJar help me do?</summary><div class="faq-answer">ReturnJar helps you organize online purchases, keep track of return deadlines, and follow the status of refunds in one place.</div></details>
+        <details><summary>How do I add a purchase?</summary><div class="faq-answer">Add the order details manually, or forward an order confirmation to your personal ReturnJar email address and review the information before saving it.</div></details>
+        <details><summary>Does ReturnJar process returns for me?</summary><div class="faq-answer">No. ReturnJar is a tracking tool. You start and complete returns directly with the retailer or shopping platform.</div></details>
+        <details><summary>Are return windows and policies guaranteed?</summary><div class="faq-answer">No. Return information is general guidance and may change. Retailers set their own eligibility, deadlines, and policies.</div></details>
+        <details><summary>Can ReturnJar confirm that my refund reached my bank?</summary><div class="faq-answer">No. ReturnJar does not access your bank account or verify bank deposits. You can keep track of refund progress, but confirm the deposit with your bank or payment provider.</div></details>
+        <details><summary>Is my information shared with retailers?</summary><div class="faq-answer">ReturnJar does not send your tracking information to retailers. For details about how information is handled, see our <a href="/privacy.html">Privacy Policy</a>.</div></details>
+        <details><summary>Is ReturnJar free?</summary><div class="faq-answer">Preview access is currently free. Any future paid plans and pricing will be clearly shared before they are introduced.</div></details>
+        <details><summary>How can I get help?</summary><div class="faq-answer">Email <a href="mailto:orders@returnjar.com?subject=ReturnJar%20Support">orders@returnjar.com</a> and include a short description of what you need help with.</div></details>
+      </div>
+      <p class="faq-important"><strong>Important:</strong> ReturnJar is an independent tracking tool, not the retailer. For the most up-to-date return instructions, eligibility, and refund timing, confirm directly with the platform where you placed the order.</p>
+    </div>
+  </dialog>
 
   <dialog id="guided-demo" aria-labelledby="guided-demo-title">
     <div class="modal">
@@ -553,6 +573,13 @@
       element("#add-dialog").close();
       renderOrders();
     });
+
+    const faqDialog = element("#faq-dialog");
+    element("#faq-open").addEventListener("click", (event) => {
+      event.preventDefault();
+      if (!faqDialog.open) faqDialog.showModal();
+    });
+    element("#faq-close").addEventListener("click", () => faqDialog.close());
 
     renderOrders();
   </script>
