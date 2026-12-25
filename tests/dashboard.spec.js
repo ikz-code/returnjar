@@ -154,6 +154,19 @@ test("shows the guest preview without a guest label and links to sign-in and reg
   await expect(page.getByRole("link", { name: "Create your account" })).toHaveAttribute("href", "/app/?mode=register");
 });
 
+test("presents the sample dashboard with a clear urgent return and accurate summary", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Order summary" })).toBeVisible();
+  await expect(page.locator("#total")).toHaveText("6");
+  await expect(page.locator("#pending")).toHaveText("4");
+  await expect(page.locator("#urgent")).toHaveText("1");
+  await expect(page.locator("#attention-card")).toContainText("Classic denim jacket");
+  await expect(page.locator("#attention-card")).toContainText("3 days left");
+  await expect(page.getByRole("heading", { name: "Recent orders" })).toBeVisible();
+  await expect(page.locator("#orders")).not.toContainText("Classic denim jacket");
+  await expect(page.locator("#orders")).toContainText("Air Max running shoes");
+});
+
 test("opens registration directly from the guest demo link", async ({ page }) => {
   await mockApi(page);
   await page.goto("/app/?mode=register");
