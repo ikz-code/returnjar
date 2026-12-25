@@ -414,11 +414,11 @@ function setSignedIn(account) {
   const forwardingAddress = element("#forwarding-address");
   const copyForwardingAddress = element("#copy-forwarding-address");
   const forwardingStatus = element("#forwarding-status");
-  if (forwardingAddress) forwardingAddress.textContent = inboxAddress || "Forwarding address is not configured yet";
+  if (forwardingAddress) forwardingAddress.textContent = inboxAddress || "Your address is not ready yet";
   if (copyForwardingAddress) copyForwardingAddress.disabled = !inboxAddress;
   if (forwardingStatus) forwardingStatus.textContent = inboxAddress
-    ? "Your private address is ready. Forward order confirmations here; imports will appear as drafts for review."
-    : "Email forwarding is not configured for this account yet. Manual entry and file upload are still available.";
+    ? "Copy this address and forward an order confirmation to it. It stays the same for your account, and new orders appear here for review."
+    : "Your personal forwarding address is not set up yet. You can still add an item manually or upload an order file.";
   element("#account-email").textContent = account.email || "Account email unavailable";
   element("#account-button").hidden = true;
   element("#account-menu").hidden = false;
