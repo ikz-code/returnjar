@@ -42,11 +42,12 @@ public class ReturnRepository {
 
         UUID orderId;
         if (orderNumber == null || orderNumber.isBlank()) {
-            orderId = jdbc.queryForObject("""
+            List<UUID> matchingOrders = jdbc.query("""
                     SELECT id FROM orders
                     WHERE user_id = ? AND lower(retailer) = lower(?) AND order_number IS NULL
                     ORDER BY created_at DESC LIMIT 1
                     """, (rs, row) -> rs.getObject(1, UUID.class), userId, normalizedRetailer);
+            orderId = matchingOrders.isEmpty() ? null : matchingOrders.get(0);
             if (orderId == null) {
                 orderId = jdbc.queryForObject("""
                         INSERT INTO orders (user_id, retailer, ordered_at)

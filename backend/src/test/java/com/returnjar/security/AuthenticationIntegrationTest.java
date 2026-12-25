@@ -176,7 +176,7 @@ class AuthenticationIntegrationTest {
         mvc.perform(get("/api/returns?userId=" + bobId).header("Authorization", "Bearer " + aliceToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].item_name").value("Alice jacket"));
+                .andExpect(jsonPath("$[0].itemName").value("Alice jacket"));
 
         mvc.perform(get("/api/returns").header("Authorization", "Bearer " + bobToken))
                 .andExpect(status().isOk())

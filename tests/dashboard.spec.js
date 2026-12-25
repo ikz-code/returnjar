@@ -21,7 +21,7 @@ async function mockApi(page, options = {}) {
       return route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ accepted: true }) });
     }
 
-    if (url.pathname === "/api/imports" && method === "GET") {
+    if (url.pathname === "/api/email-imports" && method === "GET") {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -37,7 +37,7 @@ async function mockApi(page, options = {}) {
       });
     }
 
-    if (url.pathname === "/api/auth/me" && method === "GET") {
+    if (url.pathname === "/api/account/me" && method === "GET") {
       if (!authenticatedEmail) {
         return route.fulfill({
           status: 401,
@@ -63,17 +63,18 @@ async function mockApi(page, options = {}) {
         });
       }
       accounts.set(email, payload.password);
+      authenticatedEmail = email;
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ accessToken: "test-token", tokenType: "Bearer", email }),
       });
     }
 
     if (url.pathname === "/api/auth/login" && method === "POST") {
-      const payload = new URLSearchParams(request.postData() || "");
-      const email = (payload.get("email") || "").trim().toLowerCase();
-      if (accounts.get(email) !== payload.get("password")) {
+      const payload = request.postDataJSON();
+      const email = (payload.email || "").trim().toLowerCase();
+      if (accounts.get(email) !== payload.password) {
         return route.fulfill({
           status: 401,
           contentType: "application/json",
@@ -84,7 +85,7 @@ async function mockApi(page, options = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ authenticated: true, email }),
+        body: JSON.stringify({ accessToken: "test-token", tokenType: "Bearer", email }),
       });
     }
 
@@ -307,7 +308,7 @@ test("forgot password opens an email reset form and submits the request", async 
 
 test("shows forwarded return count and allows optional platform filtering", async ({ page }) => {
   await signIn(page);
-  await page.route("https://api.returnjar.com/api/imports", async (route) => route.fulfill({
+  await page.route("https://api.returnjar.com/api/email-imports", async (route) => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify([{ id: "import-1", status: "READY", source: "FORWARDED_EMAIL", items: [
       { id: "a", retailer: "Amazon", itemName: "Headphones", orderReference: "AMZ-1", reviewState: "PENDING" },
@@ -389,3 +390,37 @@ test("accepts common order file extensions and shows selected retailer policy on
   await expect(page.locator(".policy-card[data-policy-retailer='Amazon']")).toBeHidden();
   await expect(page.locator("#return-policies")).toContainText("General information only. Policies may change.");
 });
+
+test("reads an order screenshot through OCR and separates item prices from the order total", async ({ page }) => {
+  const calls = await signIn(page);
+  await page.evaluate(() => {
+    window.Tesseract = {
+      recognize: async () => ({
+        data: { text: [
+          "Amazon",
+          "Order number: 114-9876543-2109876",
+          "Item 1: Kindle Paperwhite (16 GB) - $149.99",
+          "Quantity: 1",
+          "Item 2: Echo Dot (5th Gen, 2022 release) - $49.99",
+          "Quantity: 2",
+          "Order total: $249.97",
+        ].join("\\n") },
+      }),
+    };
+  });
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.locator("#order-details-file").setInputFiles({
+    name: "amazon-order.png", mimeType: "image/png", buffer: Buffer.from("test-image-bytes"),
+  });
+  const rows = page.locator("#extracted-items-list [data-extracted-item]");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0).locator("input").nth(1)).toHaveValue("149.99");
+  await expect(rows.nth(0).locator("input").nth(2)).toHaveValue("1");
+  await expect(rows.nth(1).locator("input").nth(1)).toHaveValue("49.99");
+  await expect(rows.nth(1).locator("input").nth(2)).toHaveValue("2");
+  await expect(page.locator("#return-form [name=value]")).toHaveValue("149.99");
+  await page.getByRole("button", { name: "Save return" }).click();
+  await expect(page.locator("#to-return-count")).toHaveText("2");
+  expect(calls.create).toBe(2);
+});
+
