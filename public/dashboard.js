@@ -405,6 +405,8 @@ function openAuthDialog() {
 
 function setSignedIn(account) {
   currentUser = account;
+  element(".site-header").hidden = false;
+  element("#dashboard").hidden = false;
   const inboxAddress = account.inboxAddress || "";
   const forwardingAddress = element("#forwarding-address");
   const copyForwardingAddress = element("#copy-forwarding-address");
@@ -505,18 +507,138 @@ function parseOrderDetails(text) {
   const source = text.replace(/\r/g, "").replace(/=\r?\n/g, "");
   const field = (pattern) => source.match(pattern)?.[1]?.trim() || "";
   const retailer = popularRetailers.find((name) => source.toLowerCase().includes(name.toLowerCase())) || "";
-  const item = field(/(?:item|product|description)\s*[:#-]\s*([^\n]+)/i);
+  const item = field(/(?:item(?: name)?|product(?: name)?|description)\s*[:#-]\s*([^\n]+)/i);
   const orderReference = field(/(?:order\s*(?:number|no\.?|#|id|reference)?|confirmation\s*(?:number|#))\s*[:#-]?\s*([A-Z0-9-]{5,})/i);
   const deadlineText = field(/(?:return\s*(?:by|deadline|before)|ship\s*by|send\s*by)\s*[:#-]?\s*([^\n]+)/i);
-  const refundText = field(/(?:refund(?: amount)?|total)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
-  let deadline = "";
-  if (deadlineText) {
-    const parsed = new Date(deadlineText);
-    if (!Number.isNaN(parsed.getTime())) {
-      deadline = [parsed.getFullYear(), String(parsed.getMonth() + 1).padStart(2, "0"), String(parsed.getDate()).padStart(2, "0")].join("-");
+  const purchaseText = field(/(?:order date|purchase date|ordered on|date ordered)\s*[:#-]?\s*([^\n]+)/i);
+  const refundText = field(/(?:refund(?: amount)?|order total|grand total|total)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
+  const dateInput = (value) => {
+    if (!value) return "";
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return "";
+    return [parsed.getFullYear(), String(parsed.getMonth() + 1).padStart(2, "0"), String(parsed.getDate()).padStart(2, "0")].join("-");
+  };
+  return { retailer, item, orderReference, deadline: dateInput(deadlineText), purchasedAt: dateInput(purchaseText), value: refundText };
+}
+
+function decodeEmailText(source) {
+  let body = source.replace(/\r/g, "");
+  const boundary = body.match(/boundary="?([^"\n;]+)"?/i)?.[1];
+  body = body.split(/\n\n/).slice(1).join("\n\n") || body;
+  if (boundary) {
+    const textPart = body.split("--" + boundary).find((part) => /content-type:\s*text\/(plain|html)/i.test(part));
+    if (textPart) body = textPart;
+  }
+  const encoding = body.match(/content-transfer-encoding:\s*([^\n]+)/i)?.[1]?.trim().toLowerCase();
+  body = body.replace(/^.*?\n\n/s, "");
+  if (encoding === "quoted-printable") {
+    body = body.replace(/=([0-9A-F]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16))).replace(/=\n/g, "");
+  } else if (encoding === "base64") {
+    try { body = atob(body.replace(/\s/g, "")); } catch { /* Keep original text for review. */ }
+  }
+  if (/<html[\s>]/i.test(body) || /<body[\s>]/i.test(body)) {
+    body = new DOMParser().parseFromString(body, "text/html").body?.textContent || body.replace(/<[^>]*>/g, " ");
+  }
+  return body.replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").trim();
+}
+
+function updateDuplicateNotice() {
+  const form = element("#return-form");
+  const retailer = form.elements.retailer.value.trim().toLowerCase();
+  const orderId = form.elements.orderReference.value.trim().toLowerCase();
+  const itemName = form.elements.namedItem("item").value.trim().toLowerCase();
+  const match = retailer && orderId && itemName
+    ? returns.find((item) => item.retailer.trim().toLowerCase() === retailer
+      && (item.orderReference || "").trim().toLowerCase() === orderId
+      && (item.itemName || item.item || "").trim().toLowerCase() === itemName)
+    : null;
+  const notice = element("#duplicate-order-notice");
+  notice.hidden = !match;
+  notice.textContent = match
+    ? "Existing item found for this platform and order number. Submitting will update it, not create a duplicate."
+    : "";
+  form.querySelector('button[type="submit"]').textContent = match ? "Update existing item" : "Save return";
+}
+
+function showOrderReview(parsed) {
+  const form = element("#return-form");
+  if (parsed.retailer) {
+    let option = [...returnRetailer.options].find((entry) => entry.value.toLowerCase() === parsed.retailer.toLowerCase());
+    if (!option) {
+      option = new Option(parsed.retailer, parsed.retailer);
+      returnRetailer.add(option);
+    }
+    form.elements.retailer.value = option.value;
+  }
+  if (parsed.item) form.elements.namedItem("item").value = parsed.item;
+  if (parsed.orderReference) form.elements.orderReference.value = parsed.orderReference;
+  if (parsed.purchasedAt) form.elements.purchasedAt.value = parsed.purchasedAt;
+  if (parsed.deadline) form.elements.deadline.value = parsed.deadline;
+  if (parsed.value) form.elements.value.value = parsed.value;
+  form.hidden = false;
+  updateDuplicateNotice();
+  const found = [parsed.retailer, parsed.item, parsed.orderReference, parsed.deadline, parsed.value].some(Boolean);
+  element("#order-read-status").textContent = found
+    ? "Order details found. Review or edit the fields below, then submit to save."
+    : "The file was read, but no order details were recognized. Enter the details below before submitting.";
+}
+
+let extractionRun = 0;
+async function waitForTesseract(runId) {
+  if (window.Tesseract?.recognize) return true;
+  element("#order-read-status").textContent = "Loading image reader…";
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    if (runId !== extractionRun) return false;
+    if (window.Tesseract?.recognize) return true;
+    await new Promise((resolve) => window.setTimeout(resolve, 100));
+  }
+  return Boolean(window.Tesseract?.recognize);
+}
+async function extractUploadedFile(file, runId) {
+  if (!file || file.size < 1 || file.size > 10 * 1024 * 1024) throw new Error("Choose a file between 1 byte and 10 MB.");
+  const extension = file.name.split(".").pop().toLowerCase();
+  if (extension === "eml") return decodeEmailText(await file.text());
+  if (extension === "txt") return file.text();
+  if (["png", "jpg", "jpeg"].includes(extension)) {
+    if (!await waitForTesseract(runId)) throw new Error("Image reader could not load. Try an EML or TXT file, or enter details manually.");
+    if (runId !== extractionRun) return "";
+    let timeoutId;
+    const timeout = new Promise((_, reject) => {
+      timeoutId = window.setTimeout(() => reject(new Error("Reading this image took too long. Try a clearer image or enter details manually.")), 30000);
+    });
+    try {
+      const recognition = window.Tesseract.recognize(file, "eng", {
+        logger: (progress) => {
+          if (runId === extractionRun && progress.status === "recognizing text") {
+            element("#order-read-status").textContent = "Reading image… " + Math.round((progress.progress || 0) * 100) + "%";
+          }
+        },
+      }).then((result) => result.data.text);
+      return await Promise.race([recognition, timeout]);
+    } finally {
+      window.clearTimeout(timeoutId);
     }
   }
-  return { retailer, item, orderReference, deadline, value: refundText };
+  throw new Error("Use an EML, TXT, PNG, JPG, or JPEG file.");
+}
+
+async function processOrderFile(file) {
+  if (!file) return;
+  const runId = ++extractionRun;
+  element("#order-read-status").textContent = "Reading order details…";
+  element("#return-form").hidden = false;
+  setEntryTab("manual");
+  try {
+    const text = await extractUploadedFile(file, runId);
+    if (runId === extractionRun) showOrderReview(parseOrderDetails(text));
+  } catch (error) {
+    if (runId === extractionRun) {
+      orderFileInput.value = "";
+      element("#order-read-status").textContent =
+        error.message || "Could not read this file. Try again or enter details manually.";
+    }
+  }
 }
 
 const orderDropZone = element("#order-file-drop");
@@ -533,105 +655,48 @@ if (orderDropZone && orderFileInput) {
   orderDropZone.addEventListener("drop", (event) => {
     const file = event.dataTransfer?.files?.[0];
     if (!file) return;
-    const allowed = /\.(eml|txt|png|jpe?g)$/i.test(file.name);
-    if (!allowed) {
-      setMessage("Use an .eml, .txt, .png, .jpg, or .jpeg file.", true);
+    if (!/\.(eml|txt|png|jpe?g)$/i.test(file.name)) {
+      element("#order-read-status").textContent = "Use an EML, TXT, PNG, JPG, or JPEG file.";
       return;
     }
     const transfer = new DataTransfer();
     transfer.items.add(file);
     orderFileInput.files = transfer.files;
-    element("#order-read-status").textContent = `Ready to read ${file.name}`;
+    processOrderFile(file);
   });
 }
-orderFileInput?.addEventListener("change", () => {
-  const file = orderFileInput.files?.[0];
-  if (file) element("#order-read-status").textContent = `Selected ${file.name}`;
-});
-
-element("#read-order-details").addEventListener("click", async () => {
-  const status = element("#order-read-status");
-  const file = element("#order-details-file").files[0];
+orderFileInput?.addEventListener("change", () => processOrderFile(orderFileInput.files?.[0]));
+let pastePreviewTimer;
+const previewPastedOrder = () => {
   const pasted = element("#order-details-text").value.trim();
-  const button = element("#read-order-details");
-  button.disabled = true;
-  status.textContent = "Reading order details…";
-  try {
-    let imported;
-    if (file) {
-      if (file.size === 0 || file.size > 10 * 1024 * 1024) {
-        throw new Error("Choose a file between 1 byte and 10 MB.");
-      }
-      if (/\.pdf$/i.test(file.name)) {
-        throw new Error("PDF extraction is not enabled yet. Use an EML, TXT, PNG or JPG file, or paste the order details.");
-      }
-      if (/\.(png|jpe?g)$/i.test(file.name)) {
-        const body = new FormData();
-        body.append("file", file);
-        imported = await apiRequest("/api/imports/screenshots", { method: "POST", body });
-      } else if (/\.eml$/i.test(file.name)) {
-        const body = new FormData();
-        body.append("file", file);
-        imported = await apiRequest("/api/imports/eml", { method: "POST", body });
-      } else if (/\.txt$/i.test(file.name)) {
-        imported = await apiRequest("/api/imports/paste", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: await file.text() }),
-        });
-      } else {
-        throw new Error("Use an .eml, .txt, .png, .jpg, or .jpeg file.");
-      }
-    } else {
-      if (!pasted) throw new Error("Choose an order file or paste the order details first.");
-      imported = await apiRequest("/api/imports/paste", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: pasted }),
-      });
-    }
-
-    const draft = (imported.items || []).find((item) => item.reviewState === "REVIEW");
-    if (!draft) {
-      pendingImport = null;
-      status.textContent = "The file was received, but no order details could be identified. Please enter them manually.";
-      setEntryTab("manual");
-      return;
-    }
-
-    pendingImport = { importId: imported.id, itemId: draft.id, version: draft.version };
-    const form = element("#return-form");
-    if (draft.retailer && draft.retailer !== "Unknown retailer") {
-      if (![...returnRetailer.options].some((option) => option.value === draft.retailer)) {
-        returnRetailer.add(new Option(draft.retailer, draft.retailer));
-      }
-      form.elements.retailer.value = draft.retailer;
-    } else {
-      form.elements.retailer.value = "";
-      status.textContent = "Order details extracted. Choose the retailer and review the remaining fields before saving.";
-    }
-    form.elements.item.value = draft.itemName || "";
-    form.elements.orderReference.value = draft.orderReference || "";
-    form.elements.deadline.value = draft.returnDeadline || "";
-    form.elements.value.value = draft.refundAmount ?? "";
-    status.textContent = "Details extracted. Review and correct every field before saving.";
-    setEntryTab("manual");
-  } catch (error) {
-    status.textContent = error.message || "Could not read this file. Try another file or enter the details manually.";
-  } finally {
-    button.disabled = false;
-  }
+  if (pasted) showOrderReview(parseOrderDetails(pasted));
+};
+element("#order-details-text")?.addEventListener("input", () => {
+  window.clearTimeout(pastePreviewTimer);
+  pastePreviewTimer = window.setTimeout(previewPastedOrder, 500);
 });
+element("#order-details-text")?.addEventListener("blur", () => {
+  window.clearTimeout(pastePreviewTimer);
+  previewPastedOrder();
+});
+element("#return-form").querySelectorAll("input, select").forEach((field) => {
+  field.addEventListener("input", updateDuplicateNotice);
+  field.addEventListener("change", updateDuplicateNotice);
+});
+
 document.querySelectorAll("[data-entry-tab]").forEach((button) => {
   button.addEventListener("click", () => setEntryTab(button.dataset.entryTab));
 });
 
 element("#add-return").addEventListener("click", () => {
   pendingImport = null;
+  extractionRun += 1;
   element("#return-form").reset();
   element("#order-details-file").value = "";
   element("#order-details-text").value = "";
   element("#order-read-status").textContent = "";
+  element("#duplicate-order-notice").hidden = true;
+  element("#return-form").querySelector('button[type="submit"]').textContent = "Save return";
   element("#add-title").textContent = "Add Item";
   setEntryTab("manual");
   element("#add-dialog").showModal();
@@ -648,30 +713,13 @@ element("#return-form").addEventListener("submit", async (event) => {
   submit.disabled = true;
   try {
     const data = new FormData(form);
-    if (pendingImport) {
-      const rawValue = data.get("value").trim();
-      await apiRequest(`/api/imports/${encodeURIComponent(pendingImport.importId)}/items/${encodeURIComponent(pendingImport.itemId)}/approve`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          retailer: data.get("retailer"),
-          itemName: data.get("item").trim(),
-          orderReference: data.get("orderReference").trim() || null,
-          purchasedAt: data.get("purchasedAt") || null,
-          returnDeadline: data.get("deadline") || null,
-          reason: data.get("reason").trim() || null,
-          refundAmount: rawValue ? Number(rawValue) : null,
-          currency: "USD",
-          expectedVersion: pendingImport.version,
-        }),
-      });
-      pendingImport = null;
-      await loadReturns();
-      setMessage("Reviewed order details and saved the return.");
-    } else {
-      await addReturn(data);
-    }
+    await addReturn(data);
+    pendingImport = null;
     form.reset();
+    orderFileInput.value = "";
+    element("#order-details-text").value = "";
+    element("#order-read-status").textContent = "";
+    element("#duplicate-order-notice").hidden = true;
     element("#add-dialog").close();
   } catch (error) {
     setMessage(error.message, true);
@@ -779,6 +827,15 @@ element("#auth-form").addEventListener("submit", async (event) => {
   }
 });
 
+element("#password-toggle").addEventListener("click", () => {
+  const password = element("#auth-password");
+  const show = password.type === "password";
+  password.type = show ? "text" : "password";
+  element("#password-toggle").textContent = show ? "Hide" : "Show";
+  element("#password-toggle").setAttribute("aria-label", show ? "Hide password" : "Show password");
+  element("#password-toggle").setAttribute("aria-pressed", String(show));
+});
+
 element("#sign-out").addEventListener("click", async () => {
   try {
     await apiRequest("/api/auth/logout", { method: "POST" });
@@ -787,6 +844,8 @@ element("#sign-out").addEventListener("click", async () => {
     return;
   }
   currentUser = null;
+  element(".site-header").hidden = true;
+  element("#dashboard").hidden = true;
   returns = [];
   csrfToken = "";
   element("#account-menu").open = false;
