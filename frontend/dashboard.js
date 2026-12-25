@@ -76,8 +76,8 @@ const retailerVisuals = {
 
 let returns = [];
 let currentUser = null;
-let csrfToken = "";
-let csrfHeader = "X-XSRF-TOKEN";
+let accessToken = sessionStorage.getItem("returnjar.accessToken") || "";
+
 let authMode = "login";
 let pendingImport = null;
 let emailImports = [];
@@ -151,20 +151,6 @@ function setMessage(message, isError = false) {
   node.classList.toggle("error-message", isError);
 }
 
-async function getCsrfToken() {
-  if (csrfToken) return;
-  let response;
-  try {
-    response = await fetch(`${API_BASE}/api/auth/csrf`, { credentials: "include" });
-  } catch {
-    throw new Error("We couldn't reach ReturnJar. Check your connection and try again.");
-  }
-  if (!response.ok) throw new Error("Could not start a secure session. Please try again.");
-  const data = await response.json();
-  csrfToken = data.token;
-  csrfHeader = data.headerName || "X-XSRF-TOKEN";
-}
-
 function apiErrorMessage(data, status, path) {
   if (status === 409 && path === "/api/auth/register") {
     return "An account with this email already exists. Sign in instead, or use a different email address.";
@@ -188,17 +174,14 @@ function apiErrorMessage(data, status, path) {
 async function apiRequest(path, options = {}) {
   const method = (options.method || "GET").toUpperCase();
   const headers = new Headers(options.headers || {});
-  if (["POST", "PATCH", "PUT", "DELETE"].includes(method)) {
-    await getCsrfToken();
-    headers.set(csrfHeader, csrfToken);
-  }
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
       method,
       headers,
-      credentials: "include",
+      credentials: "omit",
     });
   } catch {
     throw new Error("We couldn't reach ReturnJar. Check your connection and try again.");
@@ -436,7 +419,7 @@ async function loadReturns() {
 async function restoreSession() {
   const isPasswordReset = new URLSearchParams(window.location.search).has("resetToken");
   try {
-    const account = await apiRequest("/api/auth/me");
+    const account = await apiRequest("/api/account/me");
     setSignedIn(account);
     await loadReturns();
   } catch (error) {
@@ -518,6 +501,7 @@ async function addReturn(data, itemOverride = null) {
   const payload = {
     retailer: data.get("retailer"),
     itemName: String(itemOverride?.item ?? data.get("item") ?? "").trim(),
+    quantity: Math.max(1, Number(itemOverride?.quantity ?? 1) || 1),
     orderReference: data.get("orderReference").trim() || null,
     purchasedAt: data.get("purchasedAt") || null,
     returnDeadline: data.get("deadline") || null,
@@ -574,7 +558,7 @@ async function loadEmailImports() {
   if (!countNode || !listNode) return;
   countNode.textContent = "Loading your forwarded orders…";
   try {
-    emailImports = await apiRequest("/api/imports");
+    emailImports = await apiRequest("/api/email-imports");
     const platforms = [...new Set(emailImports.flatMap((entry) =>
       (entry.items || []).map((item) => item.retailer).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
     const filter = element("#import-platform-filter");
@@ -645,22 +629,27 @@ function parseOrderDetails(text) {
   const orderReference = field(/(?:order\s*(?:number|no\.?|#|id|reference)?|confirmation\s*(?:number|#))\s*[:#-]?\s*([A-Z0-9-]{5,})/i);
   const deadlineText = field(/(?:return\s*(?:by|deadline|before)|ship\s*by|send\s*by)\s*[:#-]?\s*([^\n]+)/i);
   const purchaseText = field(/(?:order date|purchase date|ordered on|date ordered)\s*[:#-]?\s*([^\n]+)/i);
-  const refundText = field(/(?:refund(?: amount)?|order total|grand total|total)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
+  const refundText = field(/refund(?: amount)?\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
   const lines = source.split("\n").map((line) => line.trim()).filter(Boolean);
   const items = [];
   for (let index = 0; index < lines.length; index += 1) {
     const match = lines[index].match(/^(?:item|product)(?:\s*(?:name)?\s*#?\s*\d+)?\s*[:#-]\s*(.+)$/i);
     if (!match) continue;
     let item = match[1].trim();
-    let value = item.match(/\$\s*([0-9]+(?:\.[0-9]{1,2})?)/)?.[1] || "";
-    item = item.replace(/\s*[-–—|]?\s*\$\s*[0-9]+(?:\.[0-9]{1,2})?\s*$/, "").trim();
-    const nearbyPrice = lines.slice(index + 1, index + 3).join(" ").match(/(?:item\s*)?(?:price|unit price)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
-    if (!value && nearbyPrice) value = nearbyPrice[1];
-    if (item) items.push({ item, value });
+    const inlinePrice = item.match(/\$\s*([0-9]+(?:\.[0-9]{1,2})?)/)?.[1] || "";
+    const inlineQuantity = item.match(/\b(?:qty|quantity)\s*[:x]?\s*(\d+)\b/i)?.[1] || "";
+    item = item.replace(/\s*[-–—|]?\s*\$\s*[0-9]+(?:\.[0-9]{1,2})?\s*$/, "")
+      .replace(/\s*\b(?:qty|quantity)\s*[:x]?\s*\d+\b/i, "").trim();
+    const nearby = lines.slice(index + 1, index + 4).join(" ");
+    const nearbyPrice = nearby.match(/(?:item\s*)?(?:price|unit price)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i)?.[1] || "";
+    const nearbyQuantity = nearby.match(/\b(?:qty|quantity)\s*[:x]?\s*(\d+)\b/i)?.[1] || "";
+    const value = inlinePrice || nearbyPrice;
+    const quantity = Number(inlineQuantity || nearbyQuantity || 1);
+    if (item) items.push({ item, value, quantity: Number.isInteger(quantity) && quantity > 0 ? quantity : 1 });
   }
   if (!items.length) {
     const item = field(/(?:item(?: name)?|product(?: name)?|description)\s*[:#-]\s*([^\n]+)/i);
-    if (item) items.push({ item, value: refundText });
+    if (item) items.push({ item, value: refundText, quantity: 1 });
   }
   const dateInput = (value) => {
     if (!value) return "";
@@ -668,7 +657,12 @@ function parseOrderDetails(text) {
     if (Number.isNaN(parsed.getTime())) return "";
     return [parsed.getFullYear(), String(parsed.getMonth() + 1).padStart(2, "0"), String(parsed.getDate()).padStart(2, "0")].join("-");
   };
-  return { retailer, item: items[0]?.item || "", items, orderReference, deadline: dateInput(deadlineText), purchasedAt: dateInput(purchaseText), value: refundText };
+  return {
+    retailer, item: items[0]?.item || "", items, orderReference,
+    deadline: dateInput(deadlineText), purchasedAt: dateInput(purchaseText),
+    value: items[0]?.value || refundText,
+    orderTotal: field(/(?:order total|grand total|total)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i),
+  };
 }
 
 function decodeEmailText(source) {
@@ -737,7 +731,10 @@ function showOrderReview(parsed) {
     const price = document.createElement("input");
     price.type = "number"; price.min = "0"; price.step = "0.01"; price.value = item.value || "";
     price.setAttribute("aria-label", `Item ${index + 1} price`);
-    row.append(name, price); list.append(row);
+    const quantity = document.createElement("input");
+    quantity.type = "number"; quantity.min = "1"; quantity.step = "1"; quantity.value = item.quantity || 1;
+    quantity.setAttribute("aria-label", `Item ${index + 1} quantity`);
+    row.append(name, price, quantity); list.append(row);
   });
   form.hidden = false;
   updateDuplicateNotice();
@@ -908,8 +905,8 @@ element("#return-form").addEventListener("submit", async (event) => {
       const extractedRows = [...element("#extracted-items-list").querySelectorAll("[data-extracted-item]")];
       if (extractedRows.length > 1) {
         for (const row of extractedRows) {
-          const [name, price] = row.querySelectorAll("input");
-          if (name.value.trim()) await addReturn(data, { item: name.value.trim(), value: price.value });
+          const [name, price, quantity] = row.querySelectorAll("input");
+          if (name.value.trim()) await addReturn(data, { item: name.value.trim(), value: price.value, quantity: quantity.value });
         }
         await loadReturns();
         setMessage(`${extractedRows.length} items saved to your account.`);
@@ -1053,64 +1050,28 @@ element("#auth-form").addEventListener("submit", async (event) => {
   emailField.value = email;
   const password = element("#auth-password").value;
   const errorNode = element("#auth-error");
-  const showAuthError = (message) => {
-    errorNode.textContent = message;
-    errorNode.hidden = false;
-  };
-  errorNode.textContent = "";
-  errorNode.hidden = true;
-  if (!email) {
-    showAuthError("Enter your email address.");
-    emailField.focus();
-    return;
-  }
-  if (!emailField.checkValidity()) {
-    showAuthError("Enter a valid email address, such as name@example.com.");
-    emailField.focus();
-    return;
-  }
-  if (!password) {
-    showAuthError("Enter your password.");
-    element("#auth-password").focus();
-    return;
-  }
-  if (authMode === "register" && password.length < 12) {
-    showAuthError("Your password must be at least 12 characters long.");
-    element("#auth-password").focus();
-    return;
-  }
-  if (authMode === "register" && new TextEncoder().encode(password).length > 72) {
-    showAuthError("Your password is too long. Use no more than 72 UTF-8 bytes.");
-    element("#auth-password").focus();
-    return;
-  }
-  const submit = element("#auth-submit");
-  submit.disabled = true;
+  const showAuthError = (message) => { errorNode.textContent = message; errorNode.hidden = false; };
+  errorNode.textContent = ""; errorNode.hidden = true;
+  if (!email || !emailField.checkValidity()) { showAuthError("Enter a valid email address."); emailField.focus(); return; }
+  if (!password) { showAuthError("Enter your password."); element("#auth-password").focus(); return; }
+  if (authMode === "register" && password.length < 12) { showAuthError("Your password must be at least 12 characters long."); return; }
+  if (authMode === "register" && new TextEncoder().encode(password).length > 72) { showAuthError("Your password is too long. Use no more than 72 UTF-8 bytes."); return; }
+  const submit = element("#auth-submit"); submit.disabled = true;
   try {
-    if (authMode === "register") {
-      await apiRequest("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-    }
-    if (authMode === "login" || authMode === "register") {
-      await apiRequest("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ email, password }),
-      });
-      csrfToken = "";
-    }
-    const account = await apiRequest("/api/auth/me");
+    const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+    const session = await apiRequest(endpoint, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    accessToken = session.accessToken;
+    if (!accessToken) throw new Error("Sign-in did not return a secure access token.");
+    sessionStorage.setItem("returnjar.accessToken", accessToken);
+    const account = await apiRequest("/api/account/me");
     setSignedIn(account);
     await loadReturns();
     if (authMode === "register") setMessage("Account created.");
-  } catch (error) {
-    showAuthError(error.message || "We couldn't complete that request. Please try again.");
-  } finally {
-    submit.disabled = false;
-  }
+  } catch (error) { showAuthError(error.message || "We couldn't complete that request. Please try again."); }
+  finally { submit.disabled = false; }
 });
 
 element("#password-toggle").addEventListener("click", () => {
@@ -1124,7 +1085,7 @@ element("#password-toggle").addEventListener("click", () => {
 
 element("#sign-out").addEventListener("click", async () => {
   try {
-    await apiRequest("/api/auth/logout", { method: "POST" });
+    accessToken = ""; sessionStorage.removeItem("returnjar.accessToken");
   } catch (error) {
     setMessage(error.message, true);
     return;
@@ -1133,7 +1094,7 @@ element("#sign-out").addEventListener("click", async () => {
   element(".site-header").hidden = true;
   element("#dashboard").hidden = true;
   returns = [];
-  csrfToken = "";
+  accessToken = ""; sessionStorage.removeItem("returnjar.accessToken");
   element("#account-menu").open = false;
   element("#account-menu").hidden = true;
   element("#account-button").hidden = false;

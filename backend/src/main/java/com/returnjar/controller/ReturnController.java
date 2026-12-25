@@ -3,20 +3,18 @@ package com.returnjar.controller;
 import com.returnjar.repository.ReturnEventRepository;
 import com.returnjar.repository.ReturnRepository;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,7 +25,7 @@ import java.util.Locale;
 @RequestMapping("/api/returns")
 public class ReturnController {
     private static final Set<String> ALLOWED_STATUSES = Set.of(
-            "TO_RETURN", "RETURNED", "REFUND_PENDING", "REFUND_RECEIVED", "CANCELLED");
+            "TO_RETURN", "RETURNED", "REFUND_PENDING", "REFUND_RECEIVED", "COMPLETED", "CANCELLED");
     private final ReturnRepository returns;
     private final ReturnEventRepository events;
 
@@ -41,6 +39,15 @@ public class ReturnController {
         return returns.findAllForUser(userId(jwt));
     }
 
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> create(@Valid @RequestBody CreateReturnRequest request,
+                                      @AuthenticationPrincipal Jwt jwt) {
+        return returns.create(userId(jwt), request.retailer(), request.itemName(),
+                request.orderReference(), request.purchasedAt(), request.returnDeadline(),
+                request.reason(), request.quantity(), request.refundAmount());
+    }
+
     @GetMapping("/{returnId}/events")
     public List<Map<String, Object>> events(@PathVariable UUID returnId,
                                              @AuthenticationPrincipal Jwt jwt) {
@@ -48,8 +55,7 @@ public class ReturnController {
     }
 
     @PatchMapping("/{returnId}/status")
-    public void updateStatus(@PathVariable UUID returnId,
-                             @Valid @RequestBody StatusUpdate update,
+    public void updateStatus(@PathVariable UUID returnId, @Valid @RequestBody StatusUpdate update,
                              @AuthenticationPrincipal Jwt jwt) {
         String status = update.status().trim().toUpperCase(Locale.ROOT);
         if (!ALLOWED_STATUSES.contains(status)) {
@@ -67,9 +73,17 @@ public class ReturnController {
         }
     }
 
-    private UUID userId(Jwt jwt) {
-        return UUID.fromString(jwt.getSubject());
-    }
+    private UUID userId(Jwt jwt) { return UUID.fromString(jwt.getSubject()); }
+
+    public record CreateReturnRequest(
+            @NotBlank @Size(max = 120) String retailer,
+            @NotBlank @Size(max = 240) String itemName,
+            @Size(max = 160) String orderReference,
+            LocalDate purchasedAt,
+            LocalDate returnDeadline,
+            @Size(max = 2000) String reason,
+            @Min(1) Integer quantity,
+            @DecimalMin("0.00") BigDecimal refundAmount) {}
 
     public record StatusUpdate(@NotBlank @Size(max = 30) String status) {}
 }
