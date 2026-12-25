@@ -405,6 +405,8 @@ function openAuthDialog() {
 
 function setSignedIn(account) {
   currentUser = account;
+  element(".site-header").hidden = false;
+  element("#dashboard").hidden = false;
   const inboxAddress = account.inboxAddress || "";
   const forwardingAddress = element("#forwarding-address");
   const copyForwardingAddress = element("#copy-forwarding-address");
@@ -779,6 +781,15 @@ element("#auth-form").addEventListener("submit", async (event) => {
   }
 });
 
+element("#password-toggle").addEventListener("click", () => {
+  const password = element("#auth-password");
+  const show = password.type === "password";
+  password.type = show ? "text" : "password";
+  element("#password-toggle").textContent = show ? "Hide" : "Show";
+  element("#password-toggle").setAttribute("aria-label", show ? "Hide password" : "Show password");
+  element("#password-toggle").setAttribute("aria-pressed", String(show));
+});
+
 element("#sign-out").addEventListener("click", async () => {
   try {
     await apiRequest("/api/auth/logout", { method: "POST" });
@@ -787,6 +798,8 @@ element("#sign-out").addEventListener("click", async () => {
     return;
   }
   currentUser = null;
+  element(".site-header").hidden = true;
+  element("#dashboard").hidden = true;
   returns = [];
   csrfToken = "";
   element("#account-menu").open = false;
