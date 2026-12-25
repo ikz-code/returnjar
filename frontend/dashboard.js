@@ -621,8 +621,11 @@ async function processOrderFile(file) {
     const text = await extractUploadedFile(file, runId);
     if (runId === extractionRun) showOrderReview(parseOrderDetails(text));
   } catch (error) {
-    if (runId === extractionRun) element("#order-read-status").textContent =
-      error.message || "Could not read this file. Try another file or enter details manually.";
+    if (runId === extractionRun) {
+      orderFileInput.value = "";
+      element("#order-read-status").textContent =
+        error.message || "Could not read this file. Try again or enter details manually.";
+    }
   }
 }
 
