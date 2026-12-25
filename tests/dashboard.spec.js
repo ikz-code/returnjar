@@ -145,9 +145,9 @@ async function signIn(page, email = "shopper@example.com", password = "a-strong-
   return calls;
 }
 
-test("shows the guest demo first and links to sign-in and registration", async ({ page }) => {
+test("shows the guest preview without a guest label and links to sign-in and registration", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("GUEST DEMO")).toBeVisible();
+  await expect(page.getByText("GUEST DEMO")).toHaveCount(0);
   await expect(page.getByText("Recent orders")).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/app/");
   await expect(page.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/app/?mode=register");
