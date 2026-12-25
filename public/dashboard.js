@@ -847,6 +847,45 @@ element("#password-reset-form")?.addEventListener("submit", async (event) => {
     submit.disabled = false;
   }
 });
+
+const resetTokenFromUrl = new URLSearchParams(window.location.search).get("resetToken");
+if (resetTokenFromUrl) {
+  element("#password-reset-confirm-dialog")?.showModal();
+}
+element("#password-reset-confirm-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const password = element("#new-password").value;
+  const message = element("#password-reset-confirm-message");
+  message.hidden = true;
+  if (new TextEncoder().encode(password).length < 12 || new TextEncoder().encode(password).length > 72) {
+    message.textContent = "Use a password between 12 and 72 UTF-8 bytes.";
+    message.hidden = false;
+    return;
+  }
+  const submit = element("#password-reset-confirm-submit");
+  submit.disabled = true;
+  try {
+    await apiRequest("/api/auth/password-reset/confirm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: resetTokenFromUrl, password }),
+    });
+    message.textContent = "Your password has been reset. You can now sign in.";
+    message.hidden = false;
+    element("#password-reset-confirm-form").reset();
+    window.history.replaceState({}, document.title, window.location.pathname);
+    window.setTimeout(() => {
+      element("#password-reset-confirm-dialog").close();
+      openAuthDialog();
+    }, 900);
+  } catch (error) {
+    message.textContent = error.message || "This reset link is invalid or expired. Request a new one.";
+    message.hidden = false;
+  } finally {
+    submit.disabled = false;
+  }
+});
+
 element("#auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const emailField = element("#auth-email");
