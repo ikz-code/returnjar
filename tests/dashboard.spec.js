@@ -232,6 +232,9 @@ test("adds a return through manual entry and updates the dashboard", async ({ pa
   await signIn(page);
   await page.getByRole("button", { name: "+ Add return" }).click();
   await page.locator("#return-retailer").selectOption("Target");
+  await expect(page.locator("#return-policies")).toBeVisible();
+  await expect(page.locator("#selected-policy-note")).toContainText("Target");
+  await page.keyboard.press("Escape");
   await page.locator('#return-form input[name="item"]').fill("Desk lamp");
   await page.locator('#return-form input[name="value"]').fill("25.50");
   await page.locator('#return-form input[name="deadline"]').fill("2027-01-12");

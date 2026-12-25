@@ -395,7 +395,8 @@ function setAuthMode(mode) {
   element("#auth-error").hidden = true;
   const password = element("#auth-password");
   password.setAttribute("autocomplete", mode === "login" ? "current-password" : "new-password");
-  password.removeAttribute("minlength");
+  if (mode === "register") password.setAttribute("minlength", "12");
+  else password.removeAttribute("minlength");
 }
 
 function openAuthDialog() {
@@ -546,6 +547,14 @@ document.querySelectorAll("dialog.info-section, dialog.policy-section").forEach(
 
 element("#retailer-filter").addEventListener("change", render);
 element("#sort-order").addEventListener("change", render);
+element("#return-retailer")?.addEventListener("change", (event) => {
+  const retailer = event.target.value;
+  if (!retailer) return;
+  const dialog = element("#return-policies");
+  const note = element("#selected-policy-note");
+  if (note) note.textContent = `You selected ${retailer}. Review the general guidance and use the retailer’s order-specific instructions for the exact return window.`;
+  if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
+});
 document.querySelectorAll("[data-status-tab]").forEach((tab) => {
   tab.addEventListener("click", () => {
     activeStatus = tab.dataset.statusTab;
