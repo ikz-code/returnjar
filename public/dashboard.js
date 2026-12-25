@@ -712,7 +712,7 @@ element("#returns").addEventListener("click", async (event) => {
 element("#account-button").addEventListener("click", () => {
   if (!currentUser) openAuthDialog();
 });
-element("#close-auth").addEventListener("click", () => element("#account-dialog").close());
+element("#close-auth")?.addEventListener("click", () => element("#account-dialog").close());
 element("#auth-toggle").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
 element("#auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
