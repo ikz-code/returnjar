@@ -333,3 +333,29 @@ test("reset email link lets the user choose a new password", async ({ page }) =>
   await expect(page.locator("#password-reset-confirm-message")).toContainText("Your password has been reset");
   expect(calls.resetConfirm).toBe(1);
 });
+
+
+test("restores the password-reset button and shows an error when the reset request fails", async ({ page }) => {
+  await mockApi(page);
+  await page.route("https://api.returnjar.com/api/auth/password-reset", (route) => route.abort("failed"));
+  await page.goto("/app/");
+  await page.locator("#auth-email").fill("shopper@example.com");
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  const submit = page.getByRole("button", { name: "Send reset link" });
+  await submit.click();
+  await expect(page.locator("#password-reset-message")).toContainText("We couldn't reach ReturnJar. Check your connection and try again.");
+  await expect(submit).toBeEnabled();
+  await expect(submit).toHaveText("Send reset link");
+});
+
+test("updates the return-policy guidance when the selected platform changes", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  const platform = page.locator("#return-retailer");
+  await platform.selectOption("Target");
+  await expect(page.locator("#return-policies")).toBeVisible();
+  await expect(page.locator("#selected-policy-note")).toContainText("Target");
+  await platform.selectOption("Amazon");
+  await expect(page.locator("#selected-policy-note")).toContainText("Amazon");
+  await expect(page.locator("#selected-policy-note")).not.toContainText("Target");
+});
