@@ -570,7 +570,7 @@ function showOrderReview(parsed) {
     }
     form.elements.retailer.value = option.value;
   }
-  if (parsed.item) form.elements.item.value = parsed.item;
+  if (parsed.item) form.elements.namedItem("item").value = parsed.item;
   if (parsed.orderReference) form.elements.orderReference.value = parsed.orderReference;
   if (parsed.purchasedAt) form.elements.purchasedAt.value = parsed.purchasedAt;
   if (parsed.deadline) form.elements.deadline.value = parsed.deadline;
