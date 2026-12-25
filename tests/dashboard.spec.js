@@ -343,7 +343,7 @@ test("restores the password-reset button and shows an error when the reset reque
   await page.getByRole("button", { name: "Forgot password?" }).click();
   const submit = page.getByRole("button", { name: "Send reset link" });
   await submit.click();
-  await expect(page.locator("#password-reset-message")).toContainText("Failed to fetch");
+  await expect(page.locator("#password-reset-message")).toContainText("We couldn't reach ReturnJar. Check your connection and try again.");
   await expect(submit).toBeEnabled();
   await expect(submit).toHaveText("Send reset link");
 });
