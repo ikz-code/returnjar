@@ -398,10 +398,10 @@ test("shows the first hero walkthrough step immediately on load", async ({ page 
   await expect.poll(() => firstStep.evaluate((element) => getComputedStyle(element).opacity)).not.toBe("0");
 });
 
-test("keeps the two add-method cards balanced and styles the selected tour tab", async ({ page }) => {
+test("keeps the two add-method cards balanced and styles the selected tour tab", async ({ page, isMobile }) => {
   await page.goto("/");
   const columns = await page.locator(".add-methods").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
-  expect(columns).toBe(2);
+  expect(columns).toBe(isMobile ? 1 : 2);
   await page.getByRole("button", { name: "Choose how to add a return" }).click();
   const manual = page.locator("#manual-tab");
   const email = page.locator("#email-tab");
