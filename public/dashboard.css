@@ -323,3 +323,6 @@ textarea { resize:vertical; }
   .inbox-preview-heading label { justify-content:space-between; }
   .inbox-preview-heading select { flex:1; min-width:0; }
 }
+
+#password-reset-confirm-dialog { width:min(440px,calc(100% - 24px)); }
+#password-reset-confirm-form { display:grid; gap:12px; }
