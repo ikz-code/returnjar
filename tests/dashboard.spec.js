@@ -142,7 +142,7 @@ test("shows a useful duplicate-email error during account creation", async ({ pa
   await page.goto("/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.locator("#auth-email").fill(" TAKEN@example.com ");
-  await page.getByLabel("Password").fill("a-strong-password");
+  await page.locator("#auth-password").fill("a-strong-password");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#auth-error")).toBeVisible();
   await expect(page.locator("#auth-error")).toContainText("already exists");
@@ -154,7 +154,7 @@ test("shows inline errors for invalid email and short registration password", as
   await page.goto("/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.locator("#auth-email").fill("not-an-email");
-  await page.getByLabel("Password").fill("short");
+  await page.locator("#auth-password").fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#auth-error")).toHaveText(
     "Enter a valid email address, such as name@example.com.",
@@ -169,7 +169,7 @@ test("creates an account, signs in, and shows the account menu", async ({ page }
   await page.goto("/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.locator("#auth-email").fill("new@example.com");
-  await page.getByLabel("Password").fill("a-strong-password");
+  await page.locator("#auth-password").fill("a-strong-password");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#account-menu")).toBeVisible();
   await expect(page.locator("#account-email")).toHaveText("new@example.com");
@@ -181,7 +181,7 @@ test("shows a clear error for an incorrect password", async ({ page }) => {
   await mockApi(page, { accounts: [["shopper@example.com", "a-strong-password"]] });
   await page.goto("/");
   await page.locator("#auth-email").fill("shopper@example.com");
-  await page.getByLabel("Password").fill("wrong-password");
+  await page.locator("#auth-password").fill("wrong-password");
   await page.locator("#auth-submit").click();
   await expect(page.locator("#auth-error")).toContainText("Email or password is incorrect");
 });
