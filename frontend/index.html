@@ -92,6 +92,8 @@
       .walkthrough-top { align-items: flex-start; }
     }
 
+    .add-method-action{display:flex;justify-content:center;margin:18px auto 2px}.add-method-action .button{min-width:min(100%,280px)}
+    @media(max-width:650px){.add-methods{grid-template-columns:1fr;gap:10px}.add-methods>.stat{padding:16px;border-radius:14px}.add-methods>.stat h3{font-size:18px;line-height:1.25;margin:8px 0 5px}.add-methods>.stat p{font-size:14px;line-height:1.45;margin:0}.add-method-action{margin-top:14px}.add-method-action .button{width:100%}}
   </style>
 </head>
 <body>
@@ -120,10 +122,11 @@
     <section class="stat" aria-labelledby="demo-how-title">
       <h2 id="demo-how-title">Add a return in the way that works for you</h2>
       <p>Take a quick, hands-on tour of both ways to add an order. The examples are safe demo data.</p>
-      <div class="stats">
-        <article class="stat"><span class="step-icon" aria-hidden="true">✍️</span><h3>Enter an order manually</h3><p>Add the store, item, price and purchase date. Then review the return-policy reminder.</p><button class="button" type="button" data-demo-mode="manual">Try manual entry</button></article>
-        <article class="stat"><span class="step-icon" aria-hidden="true">📧</span><h3>Import from an order email</h3><p>See how forwarding an order email or choosing an email file starts the import review.</p><button class="button secondary" type="button" data-demo-mode="email">Try email import</button></article>
+      <div class="stats add-methods">
+        <article class="stat"><span class="step-icon" aria-hidden="true">✍️</span><h3>Enter an order manually</h3><p>Add the store, item, price and purchase date. Then review the return-policy reminder.</p></article>
+        <article class="stat"><span class="step-icon" aria-hidden="true">📧</span><h3>Import from an order email</h3><p>Forward an order confirmation or choose an email file to prepare it for review.</p></article>
       </div>
+      <div class="add-method-action"><button class="button" type="button" id="start-add-tour">Choose how to add a return</button></div>
     </section>
 
     <section id="guest-preview" class="intro"><h2>Sample dashboard</h2></section>
