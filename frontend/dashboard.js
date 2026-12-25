@@ -900,31 +900,42 @@ element("#forgot-password")?.addEventListener("click", () => {
   element("#password-reset-dialog").showModal();
 });
 element("#close-password-reset")?.addEventListener("click", () => element("#password-reset-dialog").close());
+let passwordResetRequestPending = false;
 element("#password-reset-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const email = element("#reset-email").value.trim();
+  if (passwordResetRequestPending) return;
+
+  const emailInput = element("#reset-email");
   const message = element("#password-reset-message");
-  message.hidden = true;
-  if (!element("#reset-email").checkValidity()) {
+  const submit = element("#password-reset-submit");
+  message.hidden = false;
+  message.textContent = "";
+
+  if (!emailInput.checkValidity()) {
     message.textContent = "Enter a valid email address.";
-    message.hidden = false;
+    emailInput.focus();
     return;
   }
-  const submit = element("#password-reset-submit");
+
+  passwordResetRequestPending = true;
   submit.disabled = true;
+  submit.textContent = "Sending…";
+  message.textContent = "Sending your password reset request…";
+  message.setAttribute("role", "status");
   try {
     await apiRequest("/api/auth/password-reset", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email: emailInput.value.trim() }),
     });
     message.textContent = "If an account exists for that email, a password reset link will be sent.";
-    message.hidden = false;
   } catch (error) {
-    message.textContent = error.message || "We couldn't request a reset link. Please try again.";
-    message.hidden = false;
+    message.textContent = error?.message || "We couldn't request a reset link. Please try again.";
+    message.setAttribute("role", "alert");
   } finally {
+    passwordResetRequestPending = false;
     submit.disabled = false;
+    submit.textContent = "Send reset link";
   }
 });
 

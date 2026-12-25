@@ -9,7 +9,7 @@
   <style>
     :root{color-scheme:light;--ink:#18251e;--muted:#68756d;--line:#e5eae3;--paper:#fff;--wash:#f5f7f2;--green:#24563d;--green-soft:#e8f1e9;--amber:#fff3dd;--amber-ink:#8a5712;--red:#fce9e6;--red-ink:#a33d30}
     *{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    button,input,select{font:inherit}button{cursor:pointer}.shell{width:min(100% - 32px,760px);margin:auto;padding:22px 0 48px}
+    button,input,select{font:inherit}button{cursor:pointer}.shell{width:min(100% - 40px,1120px);margin:auto;padding:28px 0 56px}
     header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}.brand{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;letter-spacing:-.7px}.brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--green);color:#fff}.brand-mark svg{width:22px;height:22px;display:block}.brand img{display:block;width:min(230px,42vw);height:auto;max-height:70px;object-fit:contain;object-position:left center}.guest{font-size:12px;color:var(--green);background:var(--green-soft);padding:6px 10px;border-radius:99px;font-weight:700}
 
     .landing-intro{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:28px;align-items:center;margin:18px 0 30px}
@@ -30,25 +30,27 @@
     .walkthrough-caption{position:absolute;left:18px;right:18px;bottom:13px;display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
     @keyframes walkthrough-step{0%,4%{opacity:0;transform:translateY(12px) scale(.98)}8%,27%{opacity:1;transform:translateY(0) scale(1)}33%,100%{opacity:0;transform:translateY(-8px) scale(.99)}}
     .intro{margin-bottom:12px}.section-head{margin-top:26px}
-    @media(max-width:650px){.landing-intro{grid-template-columns:1fr;gap:18px;margin-top:12px}.landing-copy h1{font-size:36px}.landing-copy p{font-size:15px}.walkthrough{min-height:232px}.walkthrough-stage{min-height:158px}.landing-actions a{flex:1}}
+    @media(max-width:650px){.shell{width:min(100% - 24px,760px);padding-top:16px}.landing-intro{grid-template-columns:1fr;gap:18px;margin-top:12px}.landing-copy h1{font-size:36px}.landing-copy p{font-size:15px}.walkthrough{min-height:232px}.walkthrough-stage{min-height:158px}.landing-actions a{flex:1}}
     @media(prefers-reduced-motion:reduce){.walkthrough-card{animation:none;opacity:1;transform:none}.walkthrough-card:nth-child(2),.walkthrough-card:nth-child(3){display:none}}
 
     h1{font-size:clamp(28px,7vw,38px);line-height:1.12;letter-spacing:-1.3px;margin:0 0 7px}.sub{margin:0;color:var(--muted)}.intro{margin-bottom:22px}
     .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 25px}.stat,.panel,.order{background:var(--paper);border:1px solid var(--line);border-radius:16px}.stat{padding:14px}.stat strong{display:block;font-size:25px;letter-spacing:-.7px}.stat span{font-size:12px;color:var(--muted)}
     .toolbar{display:grid;grid-template-columns:minmax(180px,1fr) 155px 145px auto;gap:9px;margin:0 0 13px}.field{width:100%;min-width:0;border:1px solid var(--line);background:white;border-radius:11px;padding:11px 12px;color:var(--ink)}.field:focus-visible,button:focus-visible,.order:focus-visible{outline:3px solid #9ab8a2;outline-offset:2px}.button{border:0;border-radius:11px;padding:11px 14px;background:var(--green);color:#fff;font-weight:700;white-space:nowrap}.button:hover{background:#193f2c}.button.secondary{background:#edf1eb;color:var(--ink);border:1px solid var(--line)}
-    .section-head{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px}.section-head h2{font-size:18px;margin:0;letter-spacing:-.4px}.sample{font-size:11px;color:var(--muted)}
+    .section-head{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px;gap:12px}.section-head h2{font-size:clamp(22px,2.4vw,26px);font-weight:800;margin:0;letter-spacing:-.5px}.sample{font-size:14px;font-weight:800;letter-spacing:.04em;color:var(--muted)}@media(max-width:650px){.section-head h2{font-size:22px}.sample{font-size:13px}}
     #orders{display:grid;gap:10px}.order{padding:14px;display:flex;align-items:center;gap:13px;cursor:pointer;transition:border-color .15s,transform .15s}.order:hover{border-color:#b8c9ba;transform:translateY(-1px)}.product-icon{width:48px;height:48px;flex:none;border-radius:13px;background:var(--wash);display:grid;place-items:center;font-size:23px}.order-main{min-width:0;flex:1}.order-title{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.order-meta{font-size:12px;color:var(--muted)}.order-side{text-align:right;flex:none}.price{font-weight:750}.status{display:inline-block;margin-top:4px;padding:4px 8px;border-radius:99px;font-size:11px;font-weight:700}.soon{background:var(--amber);color:var(--amber-ink)}.open{background:var(--green-soft);color:var(--green)}.expired{background:var(--red);color:var(--red-ink)}
     .empty{padding:26px;text-align:center;color:var(--muted);background:white;border:1px dashed var(--line);border-radius:14px}
     .note{margin-top:22px;padding:13px 14px;background:#edf1eb;border-radius:13px;color:#536158;font-size:12px}
     dialog{width:min(100% - 28px,430px);border:1px solid var(--line);border-radius:18px;padding:0;box-shadow:0 20px 70px #18251e30}dialog::backdrop{background:#14201866}.modal{padding:20px}.modal h2{margin:0 0 5px}.modal p{color:var(--muted);font-size:13px}.modal-actions{display:flex;gap:8px;margin-top:16px}.modal-actions>*{flex:1}.detail-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
     label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px}
-    dialog{max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}.field,.button{min-height:44px} .order{min-height:72px} @media(max-width:650px){.shell{padding-bottom:calc(28px + env(safe-area-inset-bottom))}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.toolbar #add{grid-column:1/-1}.toolbar select{max-width:none}.button{min-height:46px}.field{min-height:46px}.modal{padding:18px}}@media(max-width:430px){.shell{width:min(100% - 24px,760px);padding-top:16px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:22px}.stat span{font-size:11px}.toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.toolbar select{font-size:13px;padding:10px 8px}.order{padding:12px;gap:10px}.product-icon{width:42px;height:42px}.order-title{font-size:14px}.order-meta{font-size:11px}.order-side{max-width:112px}.status{font-size:10px;padding:4px 6px}.detail-row{gap:12px;font-size:13px}.detail-row strong{text-align:right;overflow-wrap:anywhere}}@media(max-width:350px){.brand{font-size:19px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}.toolbar{grid-template-columns:1fr}.toolbar input,.toolbar #add{grid-column:auto}.order{gap:8px}.order-side{max-width:100px}.order-meta{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+    dialog{max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}.field,.button{min-height:44px} .order{min-height:72px} @media(max-width:650px){.shell{padding-bottom:calc(28px + env(safe-area-inset-bottom))}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.toolbar #add{grid-column:1/-1}.toolbar select{max-width:none}.button{min-height:46px}.field{min-height:46px}.modal{padding:18px}}@media(max-width:430px){.shell{width:min(100% - 24px,760px);padding-top:16px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:22px}.stat span{font-size:11px}.toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.toolbar select{font-size:13px;padding:10px 8px}.order{padding:12px;gap:10px}.product-icon{width:42px;height:42px}.order-title{font-size:14px}.order-meta{font-size:11px}.order-side{max-width:112px}.status{font-size:10px;padding:4px 6px}.detail-row{gap:12px;font-size:13px}.detail-row strong{text-align:right;overflow-wrap:anywhere}}@media(max-width:350px){.guest{font-size:10px;padding:5px 8px}.brand{font-size:19px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}.toolbar{grid-template-columns:1fr}.toolbar input,.toolbar #add{grid-column:auto}.order{gap:8px}.order-side{max-width:100px}.order-meta{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
   .guest-actions{display:flex;align-items:center;gap:8px}.guest-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 13px;border-radius:11px;text-decoration:none;font-size:13px;font-weight:750;white-space:nowrap}.guest-actions .guest-signin{background:var(--green);color:#fff}.guest-actions .guest-register{background:#fff;color:var(--ink);border:1px solid var(--line)}@media(max-width:390px){.guest-actions{gap:6px}.guest-actions a{padding:8px 9px;font-size:12px}}
+
+
   </style>
 </head>
 <body>
   <main class="shell">
-    <header><a class="brand" href="/" aria-label="returnjar home"><img src="/returnjar-logo.svg" alt="returnjar"></a><div class="guest-actions"><a class="guest-signin" href="/app/">Sign in</a><a class="guest-register" href="/app/?mode=register">Create account</a></div></header>
+    <header><a class="brand" href="/" aria-label="returnjar home"><img src="/returnjar-logo.svg" alt="returnjar"></a><div class="guest-actions"><a class="guest-signin" href="/app/">Sign in</a></div></header>
     <section class="landing-intro" aria-labelledby="landing-title">
       <div class="landing-copy">
         <h1 id="landing-title">Get your money back. Keep every return on track.</h1>
@@ -68,7 +70,17 @@
         <div class="walkthrough-caption"><span>Order → Return → Refund</span><span>ReturnJar preview</span></div>
       </section>
     </section>
-    <section id="guest-preview" class="intro"><h2>See how your returns stay organized</h2><p class="sub">Explore the sample dashboard below. No account needed.</p></section>
+
+    <section class="stat" aria-labelledby="demo-how-title">
+      <h2 id="demo-how-title">Add a return in the way that works for you</h2>
+      <p>Take a quick, hands-on tour of both ways to add an order. The examples are safe demo data.</p>
+      <div class="stats">
+        <article class="stat"><span class="step-icon" aria-hidden="true">✍️</span><h3>Enter an order manually</h3><p>Add the store, item, price and purchase date. Then review the return-policy reminder.</p><button class="button" type="button" data-demo-mode="manual">Try manual entry</button></article>
+        <article class="stat"><span class="step-icon" aria-hidden="true">📧</span><h3>Import from an order email</h3><p>See how forwarding an order email or choosing an email file starts the import review.</p><button class="button secondary" type="button" data-demo-mode="email">Try email import</button></article>
+      </div>
+    </section>
+
+    <section id="guest-preview" class="intro"><h2>Sample dashboard</h2></section>
     <section class="stats" aria-label="Order summary">
       <div class="stat"><strong id="total">6</strong><span>Sample orders</span></div>
       <div class="stat"><strong id="pending">3</strong><span>Return windows open</span></div>
@@ -77,8 +89,44 @@
     <div class="section-head"><h2>Recent orders</h2><span class="sample">DEMO DATA</span></div>
     <div class="toolbar"><input id="search" class="field" type="search" placeholder="Search products or stores" aria-label="Search orders"><select id="platform-filter" class="field" aria-label="Filter by platform"><option value="all">All platforms</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Lowe’s</option><option>Macy’s</option><option>Sephora</option><option>Chewy</option><option>Wayfair</option><option>Kohl’s</option><option>Nike</option><option>Apple</option><option>Other</option></select><select id="filter" class="field" aria-label="Filter orders" style="max-width:145px"><option value="all">All orders</option><option value="open">Return open</option><option value="expired">Window ended</option></select><button class="button" id="add">＋ Add order</button></div>
     <section id="orders" aria-live="polite"></section>
-    <p class="note">You’re browsing as a guest. These are example orders only; no account, email access, Java service or database is connected. Your manually added demo orders stay in this browser.</p>
+    <p class="note">You’re viewing sample orders. Any changes you make are saved only in this browser.</p>
   </main>
+
+  <dialog id="guided-demo" aria-labelledby="guided-demo-title">
+    <div class="modal">
+      <h2 id="guided-demo-title">Add an order</h2>
+      <p>Explore the steps with sample information. Nothing is sent or uploaded to a server.</p>
+      <div class="modal-actions" role="tablist" aria-label="Add order method">
+        <button type="button" id="manual-tab" role="tab" aria-controls="manual-panel" aria-selected="true">Manual entry</button>
+        <button type="button" id="email-tab" role="tab" aria-controls="email-panel" aria-selected="false">Email import</button>
+      </div>
+      <section class="stat" id="manual-panel" role="tabpanel" aria-labelledby="manual-tab">
+        <label for="demo-store">Shopping platform</label>
+        <select class="field" id="demo-store"><option>Amazon</option><option>Walmart</option><option>Target</option><option>Best Buy</option><option>Nike</option><option>Other</option></select>
+        <label for="demo-product">Product name</label><input class="field" id="demo-product" value="Everyday backpack">
+        <label for="demo-price">Order total ($)</label><input class="field" id="demo-price" type="number" value="74.95" min="0" step=".01">
+        <label for="demo-date">Purchase date</label><input class="field" id="demo-date" type="date">
+        <div class="note" id="manual-policy"><strong>Return policy reminder</strong><p>Choose a store to preview its return-policy reminder. Always confirm the final deadline with the retailer.</p></div>
+        <div class="modal-actions"><button class="button" type="button" id="manual-next">Review order</button></div>
+      </section>
+      <section class="stat" id="email-panel" role="tabpanel" aria-labelledby="email-tab" hidden>
+        <div class="note"><strong>Forward your order confirmation</strong><p>In the real flow, forward a retailer confirmation to your personal ReturnJar forwarding address. ReturnJar can then prepare the order for your review.</p></div>
+        <label for="demo-forward">Forwarding address (example)</label><input class="field" id="demo-forward" value="orders@returnjar.com" readonly>
+        <label class="note" for="demo-email-file">Or choose an email file to preview
+          <input id="demo-email-file" type="file" accept=".eml,.msg,.pdf,.png,.jpg,.jpeg">
+        </label>
+        <p class="sample" id="demo-file-status" aria-live="polite">No file selected. This preview won’t upload or send your files.</p>
+        <div class="modal-actions"><button class="button" type="button" id="email-next">Preview import review</button></div>
+      </section>
+      <section class="stat" id="review-panel" role="tabpanel" hidden>
+        <div class="note"><strong id="review-heading">Review before adding</strong><p id="review-copy">Check the details and return-policy reminder before you add the order.</p></div>
+        <div class="modal-actions"><button class="button secondary" type="button" id="review-back">Back</button><button class="button" type="button" id="review-done">Finish demo</button></div>
+      </section>
+      <div class="modal-actions"><button type="button" class="button secondary" id="close-guided-demo">Close tour</button></div>
+      <p class="sample">This is a preview. Email and file imports are examples only.</p>
+    </div>
+  </dialog>
+
   <dialog id="details"><div class="modal"><h2 id="detail-title">Order details</h2><p id="detail-store"></p><div id="detail-rows"></div><div class="modal-actions"><button class="button secondary" id="close-details">Close</button></div></div></dialog>
   <dialog id="add-dialog"><form class="modal" id="add-form"><h2>Add a demo order</h2><p>Enter an order to try the tracker. This is saved only in this browser.</p>
     <label for="product">Product</label><input class="field" id="product" required maxlength="70" placeholder="e.g. Running shoes">
