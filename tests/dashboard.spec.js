@@ -442,3 +442,18 @@ test("shows legal links only on registration and keeps forgot password on sign-i
   const logoOutline = await page.locator(".auth-brand").evaluate((element) => getComputedStyle(element).outlineStyle);
   expect(logoOutline).toBe("none");
 });
+
+
+test("prioritizes near-deadline orders and supports alternate order sorting", async ({ page }) => {
+  await page.goto("/");
+  const cards = page.locator("#orders .order");
+  await expect(cards.first()).toContainText("Classic denim jacket");
+  await expect(cards.first()).toContainText("3 days left");
+  await expect(cards.first().locator(".order-deadline")).toContainText("Return deadline");
+  await page.locator("#sort").selectOption("newest");
+  await expect(cards.first()).toContainText("Everyday carry backpack");
+  await page.locator("#sort").selectOption("value");
+  await expect(cards.first()).toContainText("AirPods Pro");
+  await page.locator("#sort").selectOption("priority");
+  await expect(cards.first()).toContainText("Classic denim jacket");
+});
