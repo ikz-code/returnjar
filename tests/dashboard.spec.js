@@ -150,7 +150,7 @@ test("shows the guest preview without a guest label and links to sign-in and reg
   await expect(page.getByText("GUEST DEMO")).toHaveCount(0);
   await expect(page.getByText("Recent orders")).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/app/");
-  await expect(page.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/app/?mode=register");
+  await expect(page.getByRole("link", { name: "Create your account" })).toHaveAttribute("href", "/app/?mode=register");
 });
 
 test("opens registration directly from the guest demo link", async ({ page }) => {
