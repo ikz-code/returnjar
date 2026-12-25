@@ -433,6 +433,7 @@ async function loadReturns() {
 }
 
 async function restoreSession() {
+  const isPasswordReset = new URLSearchParams(window.location.search).has("resetToken");
   try {
     const account = await apiRequest("/api/auth/me");
     setSignedIn(account);
@@ -444,11 +445,11 @@ async function restoreSession() {
       element("#account-button").hidden = false;
       returns = [];
       render();
-      openAuthDialog();
+      if (!isPasswordReset) openAuthDialog();
       return;
     }
     setMessage(error.message, true);
-    openAuthDialog();
+    if (!isPasswordReset) openAuthDialog();
   }
 }
 
