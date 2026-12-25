@@ -44,11 +44,24 @@
     label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px}
     dialog{max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}.field,.button{min-height:44px} .order{min-height:72px} @media(max-width:650px){.shell{padding-bottom:calc(28px + env(safe-area-inset-bottom))}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.toolbar #add{grid-column:1/-1}.toolbar select{max-width:none}.button{min-height:46px}.field{min-height:46px}.modal{padding:18px}}@media(max-width:430px){.shell{width:min(100% - 24px,760px);padding-top:16px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:22px}.stat span{font-size:11px}.toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.toolbar select{font-size:13px;padding:10px 8px}.order{padding:12px;gap:10px}.product-icon{width:42px;height:42px}.order-title{font-size:14px}.order-meta{font-size:11px}.order-side{max-width:112px}.status{font-size:10px;padding:4px 6px}.detail-row{gap:12px;font-size:13px}.detail-row strong{text-align:right;overflow-wrap:anywhere}}@media(max-width:350px){.guest{font-size:10px;padding:5px 8px}.brand{font-size:19px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}.toolbar{grid-template-columns:1fr}.toolbar input,.toolbar #add{grid-column:auto}.order{gap:8px}.order-side{max-width:100px}.order-meta{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
   .guest-actions{display:flex;align-items:center;gap:8px}.guest-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 13px;border-radius:11px;text-decoration:none;font-size:13px;font-weight:750;white-space:nowrap}.guest-actions .guest-signin{background:var(--green);color:#fff}.guest-actions .guest-register{background:#fff;color:var(--ink);border:1px solid var(--line)}@media(max-width:390px){.guest-actions{gap:6px}.guest-actions a{padding:8px 9px;font-size:12px}}
-  </style>
+
+    .demo-how{margin:26px 0 30px;padding:22px;border:1px solid var(--line);border-radius:18px;background:#fff}
+    .demo-how h2{margin:0 0 6px;font-size:22px;letter-spacing:-.5px}.demo-how>p{margin:0;color:var(--muted);font-size:14px}
+    .demo-paths{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+    .demo-path{padding:16px;border:1px solid var(--line);border-radius:14px;background:#fbfcfa}
+    .demo-path .step-icon{font-size:22px}.demo-path h3{margin:8px 0 4px;font-size:15px}.demo-path p{margin:0 0 12px;color:var(--muted);font-size:12px;min-height:36px}
+    .demo-path button{width:100%}.demo-flow-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+    .demo-flow-step{padding:11px;border-radius:12px;background:var(--wash);font-size:12px}.demo-flow-step strong{display:block;margin-bottom:3px}.demo-flow-step span{color:var(--muted)}
+    .demo-tabs{display:flex;gap:8px;margin:14px 0}.demo-tabs button{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink);font-weight:700}.demo-tabs button[aria-selected="true"]{background:var(--green-soft);border-color:#b9cdbd;color:var(--green)}
+    .demo-panel[hidden]{display:none}.upload-drop{display:block;margin-top:12px;padding:16px;border:1px dashed #aab9aa;border-radius:12px;background:#f8faf7;text-align:center}.upload-drop input{display:block;width:100%;margin-top:9px;font-size:12px}
+    .policy-preview{margin-top:12px;padding:12px;border-radius:12px;background:#f3f6f1;font-size:12px}.policy-preview strong{display:block;margin-bottom:4px}.policy-preview p{margin:0;color:var(--muted)}
+    .demo-notice{font-size:11px;color:var(--muted);margin-top:12px}
+    @media(max-width:520px){.demo-how{padding:16px}.demo-paths{grid-template-columns:1fr}.demo-path p{min-height:0}.demo-flow-steps{grid-template-columns:1fr}.demo-flow-step{display:flex;gap:8px}.demo-flow-step strong{min-width:105px}.guest-actions a{min-height:40px}}
+\n  </style>
 </head>
 <body>
   <main class="shell">
-    <header><div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 7.5h12v9H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 7.5V5.8A1.8 1.8 0 0 1 10.8 4h2.4A1.8 1.8 0 0 1 15 5.8v1.7M9 12h6m-3-2v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>returnjar</div><div class="guest-actions"><span class="guest">GUEST DEMO</span><a class="guest-signin" href="/app/">Sign in</a><a class="guest-register" href="/app/?mode=register">Create account</a></div></header>
+    <header><div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 7.5h12v9H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 7.5V5.8A1.8 1.8 0 0 1 10.8 4h2.4A1.8 1.8 0 0 1 15 5.8v1.7M9 12h6m-3-2v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>returnjar</div><div class="guest-actions"><a class="guest-signin" href="/app/">Sign in</a><a class="guest-register" href="/app/?mode=register">Create account</a></div></header>
     <section class="landing-intro" aria-labelledby="landing-title">
       <div class="landing-copy">
         <h1 id="landing-title">Get your money back. Keep every return on track.</h1>
@@ -68,7 +81,21 @@
         <div class="walkthrough-caption"><span>Order → Return → Refund</span><span>ReturnJar preview</span></div>
       </section>
     </section>
-    <section id="guest-preview" class="intro"><h2>See how your returns stay organized</h2><p class="sub">Explore the sample dashboard below. No account needed.</p></section>
+
+    <section class="demo-how" aria-labelledby="demo-how-title">
+      <h2 id="demo-how-title">Add a return in the way that works for you</h2>
+      <p>Take a quick, hands-on tour of both ways to add an order. The examples are safe demo data.</p>
+      <div class="demo-paths">
+        <article class="demo-path"><span class="step-icon" aria-hidden="true">✍️</span><h3>Enter an order manually</h3><p>Add the store, item, price and purchase date. Then review the return-policy reminder.</p><button class="button" type="button" data-demo-mode="manual">Try manual entry</button></article>
+        <article class="demo-path"><span class="step-icon" aria-hidden="true">📧</span><h3>Import from an order email</h3><p>See how forwarding an order email or choosing an email file starts the import review.</p><button class="button secondary" type="button" data-demo-mode="email">Try email import</button></article>
+      </div>
+      <div class="demo-flow-steps" aria-label="What happens next">
+        <div class="demo-flow-step"><strong>1. Add the order</strong><span>Manual details or an email file.</span></div>
+        <div class="demo-flow-step"><strong>2. Review the details</strong><span>Check the store, item and dates.</span></div>
+        <div class="demo-flow-step"><strong>3. Check the policy</strong><span>See the store policy reminder before tracking.</span></div>
+      </div>
+    </section>
+\n    <section id="guest-preview" class="intro"><h2>See how your returns stay organized</h2><p class="sub">Explore the sample dashboard below. No account needed.</p></section>
     <section class="stats" aria-label="Order summary">
       <div class="stat"><strong id="total">6</strong><span>Sample orders</span></div>
       <div class="stat"><strong id="pending">3</strong><span>Return windows open</span></div>
@@ -79,7 +106,42 @@
     <section id="orders" aria-live="polite"></section>
     <p class="note">You’re browsing as a guest. These are example orders only; no account, email access, Java service or database is connected. Your manually added demo orders stay in this browser.</p>
   </main>
-  <dialog id="details"><div class="modal"><h2 id="detail-title">Order details</h2><p id="detail-store"></p><div id="detail-rows"></div><div class="modal-actions"><button class="button secondary" id="close-details">Close</button></div></div></dialog>
+
+  <dialog id="guided-demo" aria-labelledby="guided-demo-title">
+    <div class="modal">
+      <h2 id="guided-demo-title">Add an order</h2>
+      <p>Explore the steps with sample information. Nothing is sent or uploaded to a server.</p>
+      <div class="demo-tabs" role="tablist" aria-label="Add order method">
+        <button type="button" id="manual-tab" role="tab" aria-controls="manual-panel" aria-selected="true">Manual entry</button>
+        <button type="button" id="email-tab" role="tab" aria-controls="email-panel" aria-selected="false">Email import</button>
+      </div>
+      <section class="demo-panel" id="manual-panel" role="tabpanel" aria-labelledby="manual-tab">
+        <label for="demo-store">Shopping platform</label>
+        <select class="field" id="demo-store"><option>Amazon</option><option>Walmart</option><option>Target</option><option>Best Buy</option><option>Nike</option><option>Other</option></select>
+        <label for="demo-product">Product name</label><input class="field" id="demo-product" value="Everyday backpack">
+        <label for="demo-price">Order total ($)</label><input class="field" id="demo-price" type="number" value="74.95" min="0" step=".01">
+        <label for="demo-date">Purchase date</label><input class="field" id="demo-date" type="date">
+        <div class="policy-preview" id="manual-policy"><strong>Return policy reminder</strong><p>Choose a store to preview its return-policy reminder. Always confirm the final deadline with the retailer.</p></div>
+        <div class="modal-actions"><button class="button" type="button" id="manual-next">Review order</button></div>
+      </section>
+      <section class="demo-panel" id="email-panel" role="tabpanel" aria-labelledby="email-tab" hidden>
+        <div class="policy-preview"><strong>Forward your order confirmation</strong><p>In the real flow, forward a retailer confirmation to your personal ReturnJar forwarding address. ReturnJar can then prepare the order for your review.</p></div>
+        <label for="demo-forward">Forwarding address (example)</label><input class="field" id="demo-forward" value="orders@returnjar.com" readonly>
+        <label class="upload-drop" for="demo-email-file">Or choose an email file to preview
+          <input id="demo-email-file" type="file" accept=".eml,.msg,.pdf,.png,.jpg,.jpeg">
+        </label>
+        <p class="demo-notice" id="demo-file-status" aria-live="polite">No file selected. This demo does not transmit or process files.</p>
+        <div class="modal-actions"><button class="button" type="button" id="email-next">Preview import review</button></div>
+      </section>
+      <section class="demo-panel" id="review-panel" role="tabpanel" hidden>
+        <div class="policy-preview"><strong id="review-heading">Review before adding</strong><p id="review-copy">Check the details and return-policy reminder before you add the order.</p></div>
+        <div class="modal-actions"><button class="button secondary" type="button" id="review-back">Back</button><button class="button" type="button" id="review-done">Finish demo</button></div>
+      </section>
+      <div class="modal-actions"><button type="button" class="button secondary" id="close-guided-demo">Close tour</button></div>
+      <p class="demo-notice">Demo only: no account, email inbox, file upload service or retailer connection is active here.</p>
+    </div>
+  </dialog>
+\n  <dialog id="details"><div class="modal"><h2 id="detail-title">Order details</h2><p id="detail-store"></p><div id="detail-rows"></div><div class="modal-actions"><button class="button secondary" id="close-details">Close</button></div></div></dialog>
   <dialog id="add-dialog"><form class="modal" id="add-form"><h2>Add a demo order</h2><p>Enter an order to try the tracker. This is saved only in this browser.</p>
     <label for="product">Product</label><input class="field" id="product" required maxlength="70" placeholder="e.g. Running shoes">
     <label for="store">Shopping platform</label><select class="field" id="store" required><option value="">Choose a platform</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Lowe’s</option><option>Macy’s</option><option>Sephora</option><option>Chewy</option><option>Wayfair</option><option>Kohl’s</option><option>Nike</option><option>Apple</option><option>Other</option></select>
