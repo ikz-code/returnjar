@@ -115,21 +115,19 @@ async function signIn(page, email = "shopper@example.com", password = "a-strong-
   await mockApi(page, { accounts: [[email, password]] });
   await page.goto("/");
   await page.locator("#auth-email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.locator("#auth-password").fill(password);
   await page.locator("#auth-submit").click();
   await expect(page.locator("#account-menu")).toBeVisible();
 }
 
-test("shows a clear guest dashboard and sign-in entry point", async ({ page }) => {
+test("shows the dedicated sign-in entry before the private dashboard", async ({ page }) => {
   await mockApi(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Get your money back" })).toBeVisible();
-  await expect(page.locator("#account-button")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator("#auth-email")).toBeVisible();
+  await expect(page.locator("#auth-password")).toBeVisible();
+  await expect(page.locator("#dashboard")).toBeHidden();
   await expect(page.locator("#account-menu")).toBeHidden();
-  await expect(page.locator("#to-return-count")).toHaveText("0");
-  await expect(page.locator("#pending-count")).toHaveText("0");
-  await expect(page.locator("#completed-count")).toHaveText("0");
-  await expect(page.getByRole("button", { name: "Add your first return" })).toBeVisible();
 });
 
 test("shows a useful duplicate-email error during account creation", async ({ page }) => {
@@ -137,7 +135,7 @@ test("shows a useful duplicate-email error during account creation", async ({ pa
   await page.goto("/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.locator("#auth-email").fill(" TAKEN@example.com ");
-  await page.getByLabel("Password").fill("a-strong-password");
+  await page.locator("#auth-password").fill("a-strong-password");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#auth-error")).toBeVisible();
   await expect(page.locator("#auth-error")).toContainText("already exists");
@@ -149,7 +147,7 @@ test("shows inline errors for invalid email and short registration password", as
   await page.goto("/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.locator("#auth-email").fill("not-an-email");
-  await page.getByLabel("Password").fill("short");
+  await page.locator("#auth-password").fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#auth-error")).toHaveText(
     "Enter a valid email address, such as name@example.com.",
@@ -164,7 +162,7 @@ test("creates an account, signs in, and shows the account menu", async ({ page }
   await page.goto("/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.locator("#auth-email").fill("new@example.com");
-  await page.getByLabel("Password").fill("a-strong-password");
+  await page.locator("#auth-password").fill("a-strong-password");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#account-menu")).toBeVisible();
   await expect(page.locator("#account-email")).toHaveText("new@example.com");
@@ -176,7 +174,7 @@ test("shows a clear error for an incorrect password", async ({ page }) => {
   await mockApi(page, { accounts: [["shopper@example.com", "a-strong-password"]] });
   await page.goto("/");
   await page.locator("#auth-email").fill("shopper@example.com");
-  await page.getByLabel("Password").fill("wrong-password");
+  await page.locator("#auth-password").fill("wrong-password");
   await page.locator("#auth-submit").click();
   await expect(page.locator("#auth-error")).toContainText("Email or password is incorrect");
 });
@@ -213,5 +211,5 @@ test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }
     content: document.documentElement.scrollWidth,
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
-  await expect(page.locator("#account-button")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
 });
