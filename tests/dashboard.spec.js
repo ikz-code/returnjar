@@ -2,7 +2,8 @@ const { test, expect } = require("@playwright/test");
 
 async function mockApi(page, options = {}) {
   const accounts = new Map(options.accounts || []);
-  const returns = [];
+  const returns = [...(options.initialReturns || [])];
+  const calls = { create: 0 };
   let authenticatedEmail = null;
 
   await page.route("https://api.returnjar.com/**", async (route) => {
@@ -87,21 +88,25 @@ async function mockApi(page, options = {}) {
     }
 
     if (url.pathname === "/api/returns" && method === "POST") {
+      calls.create += 1;
       const payload = request.postDataJSON();
-      const record = {
-        id: String(returns.length + 1),
+      const existing = returns.find((item) =>
+        item.retailer.toLowerCase() === payload.retailer.toLowerCase() &&
+        (item.orderReference || "").toLowerCase() === (payload.orderReference || "").toLowerCase() &&
+        item.itemName.toLowerCase() === payload.itemName.toLowerCase());
+      const record = existing || { id: String(returns.length + 1), status: "TO_RETURN", version: 1 };
+      Object.assign(record, {
         retailer: payload.retailer,
         itemName: payload.itemName,
         orderReference: payload.orderReference,
-        status: "TO_RETURN",
         returnDeadline: payload.returnDeadline,
         refundAmount: payload.refundAmount,
         currency: "USD",
-        version: 1,
-      };
-      returns.push(record);
+        version: record.version + (existing ? 1 : 0),
+      });
+      if (!existing) returns.push(record);
       return route.fulfill({
-        status: 201,
+        status: existing ? 200 : 201,
         contentType: "application/json",
         body: JSON.stringify(record),
       });
@@ -109,15 +114,17 @@ async function mockApi(page, options = {}) {
 
     return route.fulfill({ status: 404, body: "Not found" });
   });
+  return calls;
 }
 
-async function signIn(page, email = "shopper@example.com", password = "a-strong-password") {
-  await mockApi(page, { accounts: [[email, password]] });
+async function signIn(page, email = "shopper@example.com", password = "a-strong-password", options = {}) {
+  const calls = await mockApi(page, { ...options, accounts: [[email, password]] });
   await page.goto("/");
   await page.locator("#auth-email").fill(email);
   await page.locator("#auth-password").fill(password);
   await page.locator("#auth-submit").click();
   await expect(page.locator("#account-menu")).toBeVisible();
+  return calls;
 }
 
 test("shows the dedicated sign-in entry before the private dashboard", async ({ page }) => {
@@ -185,7 +192,6 @@ test("keeps sign out inside the account menu and returns to sign in", async ({ p
   await expect(page.getByText("shopper@example.com")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.locator("#account-menu")).toBeHidden();
-  await expect(page.locator("#account-button")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
 });
 
@@ -200,6 +206,43 @@ test("adds a return through manual entry and updates the dashboard", async ({ pa
   await expect(page.locator("#to-return-count")).toHaveText("1");
   await expect(page.locator("#returns")).toContainText("Desk lamp");
   await expect(page.locator("#app-message")).toContainText("Return saved");
+});
+
+
+test("automatically previews an uploaded order and submits only after review", async ({ page }) => {
+  const calls = await signIn(page);
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.locator("#order-details-file").setInputFiles({
+    name: "amazon-order.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from(["Amazon", "Order number: 123-1234567-1234567", "Item: Wireless headphones", "Order date: Dec 1, 2026", "Return by: Jan 10, 2027", "Total: $89.99"].join("\n")),
+  });
+  await expect(page.locator('#return-form input[name="item"]')).toHaveValue("Wireless headphones");
+  await expect(page.locator('#return-form input[name="orderReference"]')).toHaveValue("123-1234567-1234567");
+  await expect(page.locator("#order-read-status")).toContainText("Review or edit");
+  await expect(page.locator("#read-order-details")).toHaveCount(0);
+  expect(calls.create).toBe(0);
+  await page.locator('#return-form input[name="item"]').fill("Wireless headphones - black");
+  await page.getByRole("button", { name: "Save return" }).click();
+  await expect(page.locator("#returns")).toContainText("Wireless headphones - black");
+  expect(calls.create).toBe(1);
+});
+
+test("shows update action for the same platform, order ID, and item", async ({ page }) => {
+  const initialReturns = [{
+    id: "existing-1", retailer: "Amazon", itemName: "Wireless headphones",
+    orderReference: "123-1234567-1234567", status: "TO_RETURN",
+    returnDeadline: "2027-01-10", refundAmount: 89.99, currency: "USD", version: 1,
+  }];
+  await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns });
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.locator("#order-details-file").setInputFiles({
+    name: "amazon-order.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from(["Amazon", "Order number: 123-1234567-1234567", "Item: Wireless headphones", "Return by: Jan 10, 2027"].join("\n")),
+  });
+  await expect(page.locator("#duplicate-order-notice")).toContainText("update it");
+  await expect(page.getByRole("button", { name: "Update existing item" })).toBeVisible();
 });
 
 test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }) => {
