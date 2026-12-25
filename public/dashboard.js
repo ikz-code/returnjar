@@ -398,7 +398,8 @@ function setAuthMode(mode) {
 }
 
 function openAuthDialog() {
-  setAuthMode("login");
+  const requestedMode = new URLSearchParams(window.location.search).get("mode");
+  setAuthMode(requestedMode === "register" ? "register" : "login");
   const dialog = element("#account-dialog");
   if (!dialog.open) dialog.showModal();
 }
