@@ -64,7 +64,7 @@
         <div class="walkthrough-top"><span>A quick look at how it works</span><span class="walkthrough-live">3 simple steps</span></div>
         <div class="walkthrough-stage" aria-live="off">
           <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">📩</span><span><strong>1. Add a purchase</strong><small>Winter jacket · $129<br>Forward your receipt or add the details yourself.</small></span><span class="walkthrough-tag">Added</span></article>
-          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">📅</span><span><strong>2. Know what is due</strong><small>Return by Jan 4<br>Your upcoming deadlines stay easy to spot.</small></span><span class="walkthrough-tag">3 days left</span></article>
+          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">📅</span><span><strong>2. Know what is due</strong><small>Return by Dec 28<br>Your upcoming deadlines stay easy to spot.</small></span><span class="walkthrough-tag">3 days left</span></article>
           <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">💸</span><span><strong>3. Follow your refund</strong><small>$129 refund<br>See what has been returned and paid back.</small></span><span class="walkthrough-tag">Received</span></article>
         </div>
         <div class="walkthrough-caption"><span>Order → Return → Refund</span><span>ReturnJar preview</span></div>
@@ -83,8 +83,8 @@
     <section id="guest-preview" class="intro"><h2>Sample dashboard</h2></section>
     <section class="stats" aria-label="Order summary">
       <div class="stat"><strong id="total">6</strong><span>Sample orders</span></div>
-      <div class="stat"><strong id="pending">4</strong><span>Return windows open</span></div>
-      <div class="stat"><strong id="urgent">1</strong><span>Due in 7 days</span></div>
+      <div class="stat"><strong id="pending">3</strong><span>Return windows open</span></div>
+      <div class="stat"><strong id="urgent">2</strong><span>Due in 7 days</span></div>
     </section>
     <div class="section-head"><h2>Recent orders</h2><span class="sample">DEMO DATA</span></div>
     <div class="toolbar"><input id="search" class="field" type="search" placeholder="Search products or stores" aria-label="Search orders"><select id="platform-filter" class="field" aria-label="Filter by platform"><option value="all">All platforms</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Lowe’s</option><option>Macy’s</option><option>Sephora</option><option>Chewy</option><option>Wayfair</option><option>Kohl’s</option><option>Nike</option><option>Apple</option><option>Other</option></select><select id="filter" class="field" aria-label="Filter orders" style="max-width:145px"><option value="all">All orders</option><option value="open">Return open</option><option value="expired">Window ended</option></select><button class="button" id="add">＋ Add order</button></div>
@@ -129,12 +129,16 @@
 
   <dialog id="details"><div class="modal"><h2 id="detail-title">Order details</h2><p id="detail-store"></p><div id="detail-rows"></div><div class="modal-actions"><button class="button secondary" id="close-details">Close</button></div></div></dialog>
   <dialog id="add-dialog"><form class="modal" id="add-form"><h2>Add a demo order</h2><p>Enter an order to try the tracker. This is saved only in this browser.</p>
-    <label for="product">Product</label><input class="field" id="product" required maxlength="70" placeholder="e.g. Running shoes">
+    <label for="product-image">Upload a receipt or order screenshot</label>
+    <input class="field" id="product-image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="image-ocr-status">
+    <p class="note" id="image-ocr-status" aria-live="polite">Choose an image to read the item name. Image processing happens in this browser.</p>
+    <label for="product">Product name</label><input class="field" id="product" required maxlength="70" placeholder="e.g. Running shoes">
     <label for="store">Shopping platform</label><select class="field" id="store" required><option value="">Choose a platform</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Lowe’s</option><option>Macy’s</option><option>Sephora</option><option>Chewy</option><option>Wayfair</option><option>Kohl’s</option><option>Nike</option><option>Apple</option><option>Other</option></select>
     <label for="amount">Price ($)</label><input class="field" id="amount" required type="number" min="0" step=".01" placeholder="89.00">
     <label for="purchased">Purchase date</label><input class="field" id="purchased" required type="date">
     <div class="modal-actions"><button type="button" class="button secondary" id="cancel-add">Cancel</button><button class="button" type="submit">Save order</button></div>
   </form></dialog>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
   <script>
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -272,7 +276,6 @@
         ["Purchase date", dateText(order.purchased)],
         ["Order total", money(order.price)],
         ["Return status", status.text],
-        ["Added via", order.source || "Sample order"],
         ["Return deadline", dateText(dateOffset(order.days))]
       ];
 
@@ -294,8 +297,6 @@
 
     const guidedDemo = element("#guided-demo");
     let previousDemoPanel = "manual";
-    let pendingDemoOrder = null;
-
     const showDemoPanel = (panel) => {
       ["manual", "email", "review"].forEach((name) => {
         const active = name === panel;
@@ -304,123 +305,95 @@
         if (tab) tab.setAttribute("aria-selected", String(active));
       });
     };
-
     const openGuidedDemo = (mode) => {
-      pendingDemoOrder = null;
-      element("#demo-email-file").value = "";
-      element("#demo-file-status").textContent = "No file selected. This preview won’t upload or send your files.";
-      if (!element("#demo-date").value) element("#demo-date").value = dateOffset(-3);
       showDemoPanel(mode === "email" ? "email" : "manual");
+      if (!element("#demo-date").value) element("#demo-date").value = dateOffset(-3);
       if (!guidedDemo.open) guidedDemo.showModal();
     };
-
     document.querySelectorAll("[data-demo-mode]").forEach((button) => {
       button.addEventListener("click", () => openGuidedDemo(button.dataset.demoMode));
     });
     element("#manual-tab").addEventListener("click", () => showDemoPanel("manual"));
     element("#email-tab").addEventListener("click", () => showDemoPanel("email"));
-
     element("#demo-store").addEventListener("change", (event) => {
       element("#manual-policy").querySelector("p").textContent =
         event.target.value + " return windows vary by item and account. Confirm the final deadline with the retailer.";
     });
-
     element("#manual-next").addEventListener("click", () => {
-      const product = element("#demo-product").value.trim();
+      previousDemoPanel = "manual";
+      const product = element("#demo-product").value.trim() || "Sample order";
       const price = Number(element("#demo-price").value);
-      const purchased = element("#demo-date").value || dateOffset(-3);
-      const purchaseDate = new Date(purchased + "T00:00:00");
-      if (!product) {
-        element("#demo-product").focus();
-        return;
-      }
-      if (!Number.isFinite(price) || price <= 0) {
+      if (!Number.isFinite(price) || price < 0) {
         element("#demo-price").focus();
         return;
       }
-      if (Number.isNaN(purchaseDate.getTime()) || purchaseDate > today) {
-        element("#demo-date").focus();
-        return;
-      }
-
-      const ageDays = Math.floor((today - purchaseDate) / 86400000);
-      const daysRemaining = 30 - ageDays;
-      const id = Date.now();
-      pendingDemoOrder = {
-        id,
-        product,
-        store: element("#demo-store").value,
-        platform: element("#demo-store").value,
-        orderId: "DEMO-" + String(id).slice(-6),
-        price,
-        purchased,
-        days: daysRemaining,
-        icon: "📦",
-        source: "Manual demo"
-      };
-      element("#review-heading").textContent = "Review your sample order";
+      element("#review-heading").textContent = "Your order is ready to review";
       element("#review-copy").textContent =
-        pendingDemoOrder.store + " · " + product + " · " + money(price) +
-        ". Sample deadline estimate: " + dateText(dateOffset(daysRemaining)) +
-        ". Retailer policies vary; confirm the real deadline with the store.";
-      previousDemoPanel = "manual";
+        element("#demo-store").value + " · " + product + " · " + money(price) +
+        ". Check the retailer’s return policy before relying on a deadline.";
       showDemoPanel("review");
     });
-
     element("#demo-email-file").addEventListener("change", (event) => {
       const file = event.target.files && event.target.files[0];
       element("#demo-file-status").textContent = file
-        ? file.name + " selected. The demo does not open, read, or upload this file."
+        ? file.name + " selected. This local demo will not upload or read the file."
         : "No file selected. This preview won’t upload or send your files.";
     });
-
+    element("#email-next").addEventListener("click", () => {
+      previousDemoPanel = "email";
+      const file = element("#demo-email-file").files[0];
+      element("#review-heading").textContent = "Email import preview";
+      element("#review-copy").textContent = file
+        ? file.name + " is selected. In the real product, the order details would be prepared for your review. This demo does not read or upload the file."
+        : "A forwarded order email would be prepared for review in the real product. This demo does not send email or connect to an inbox.";
+      showDemoPanel("review");
+    });
+    element("#review-back").addEventListener("click", () => showDemoPanel(previousDemoPanel));
+    let pendingDemoOrder = null;
+    element("#manual-next").addEventListener("click", () => {
+      const purchased = element("#demo-date").value || dateOffset(-3);
+      const ageDays = Math.max(0, Math.floor((today - new Date(purchased + "T00:00:00")) / 86400000));
+      pendingDemoOrder = {
+        id: Date.now(),
+        product: element("#demo-product").value.trim() || "Sample order",
+        store: element("#demo-store").value,
+        platform: element("#demo-store").value,
+        orderId: "DEMO-" + String(Date.now()).slice(-6),
+        price: Number(element("#demo-price").value),
+        purchased,
+        days: Math.max(0, 30 - ageDays),
+        icon: "📦"
+      };
+    });
     element("#email-next").addEventListener("click", () => {
       const file = element("#demo-email-file").files[0];
-      const id = Date.now();
       pendingDemoOrder = {
-        id,
-        product: "Example email order",
+        id: Date.now(),
+        product: file ? "Imported sample order" : "Forwarded sample order",
         store: "Amazon",
         platform: "Amazon",
-        orderId: "DEMO-" + String(id).slice(-6),
+        orderId: "DEMO-" + String(Date.now()).slice(-6),
         price: 74.95,
         purchased: dateOffset(-3),
         days: 27,
-        icon: "📦",
-        source: "Email demo"
+        icon: "📦"
       };
-      element("#review-heading").textContent = "Example order ready to review";
-      element("#review-copy").textContent = file
-        ? file.name + " was selected. This example order is sample data; the demo does not read or upload the file."
-        : "This is an example of the order details ReturnJar could prepare from a forwarded email. No email is sent or read in this demo.";
-      previousDemoPanel = "email";
-      showDemoPanel("review");
     });
-
-    element("#review-back").addEventListener("click", () => showDemoPanel(previousDemoPanel));
     element("#review-done").addEventListener("click", () => {
-      if (!pendingDemoOrder) return;
-      orders.unshift(pendingDemoOrder);
-      try {
-        localStorage.setItem("returnjar-demo-orders", JSON.stringify(orders));
-      } catch {
-        // Keep the new sample order visible for this page session.
+      if (pendingDemoOrder) {
+        orders.unshift(pendingDemoOrder);
+        try {
+          localStorage.setItem("returnjar-demo-orders", JSON.stringify(orders));
+        } catch {
+          // Keep the new sample order visible for this page session.
+        }
+        renderOrders();
+        pendingDemoOrder = null;
       }
-      pendingDemoOrder = null;
-      element("#search").value = "";
-      element("#filter").value = "all";
-      element("#platform-filter").value = "all";
-      renderOrders();
       guidedDemo.close();
       document.querySelector("#guest-preview").scrollIntoView({ behavior: "smooth", block: "start" });
     });
-    element("#close-guided-demo").addEventListener("click", () => {
-      pendingDemoOrder = null;
-      guidedDemo.close();
-    });
-    guidedDemo.addEventListener("close", () => {
-      pendingDemoOrder = null;
-    });
+    element("#close-guided-demo").addEventListener("click", () => guidedDemo.close());
 
     element("#search").addEventListener("input", renderOrders);
     element("#filter").addEventListener("change", renderOrders);
@@ -428,6 +401,60 @@
     element("#close-details").addEventListener("click", () => element("#details").close());
     element("#add").addEventListener("click", () => element("#add-dialog").showModal());
     element("#cancel-add").addEventListener("click", () => element("#add-dialog").close());
+
+    element("#product-image").addEventListener("change", async (event) => {
+      const file = event.target.files && event.target.files[0];
+      const status = element("#image-ocr-status");
+      if (!file) {
+        status.textContent = "Choose an image to read the item name. Image processing happens in this browser.";
+        return;
+      }
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        status.textContent = "Choose a JPG, PNG, or WebP image.";
+        event.target.value = "";
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        status.textContent = "That image is larger than 10 MB. Choose a smaller image.";
+        event.target.value = "";
+        return;
+      }
+      if (!window.Tesseract) {
+        status.textContent = "Image text reader could not load. You can still enter the product name manually.";
+        return;
+      }
+
+      status.textContent = "Reading text from your image…";
+      let worker;
+      try {
+        worker = await Tesseract.createWorker("eng", 1);
+        const result = await worker.recognize(file);
+        const lines = (result.data.text || "").split(/\r?\n/)
+          .map((line) => line.replace(/\s+/g, " ").trim())
+          .filter((line) => line.length >= 3 && line.length <= 70)
+          .filter((line) => !/^(order|receipt|invoice|subtotal|total|tax|shipping|delivery|payment|date|qty|quantity|price|thank you|amazon|walmart|target)$/i.test(line))
+          .filter((line) => !/(order number|order #|tracking|subtotal|grand total|tax|shipping|payment method|sold by|ship to)/i.test(line))
+          .filter((line) => !/^[$€£]?\s?\d+[.,]?\d*\s*$/.test(line))
+          .sort((left, right) => {
+            const score = (value) => (/^[A-Za-z]/.test(value) ? 2 : 0) +
+              (/[A-Za-z].*[A-Za-z]/.test(value) ? 2 : 0) -
+              (/[0-9]{4,}/.test(value) ? 3 : 0) -
+              (/\b(?:www|http|com)\b/i.test(value) ? 3 : 0);
+            return score(right) - score(left);
+          });
+        if (lines.length) {
+          element("#product").value = lines[0].replace(/^[-•*\s]+/, "").slice(0, 70);
+          element("#product").focus();
+          status.textContent = "Suggested item name: " + element("#product").value + ". Please check it before saving.";
+        } else {
+          status.textContent = "We couldn’t confidently find an item name. Try a clearer receipt or enter it manually.";
+        }
+      } catch (error) {
+        status.textContent = "Couldn’t read this image. Try a clearer JPG or PNG, or enter the item name manually.";
+      } finally {
+        if (worker) await worker.terminate();
+      }
+    });
 
     element("#add-form").addEventListener("submit", (event) => {
       event.preventDefault();
