@@ -342,7 +342,50 @@
       showDemoPanel("review");
     });
     element("#review-back").addEventListener("click", () => showDemoPanel("manual"));
-    element("#review-done").addEventListener("click", () => guidedDemo.close());
+    let pendingDemoOrder = null;
+    element("#manual-next").addEventListener("click", () => {
+      const purchased = element("#demo-date").value || dateOffset(-3);
+      const ageDays = Math.max(0, Math.floor((today - new Date(purchased + "T00:00:00")) / 86400000));
+      pendingDemoOrder = {
+        id: Date.now(),
+        product: element("#demo-product").value.trim() || "Sample order",
+        store: element("#demo-store").value,
+        platform: element("#demo-store").value,
+        orderId: "DEMO-" + String(Date.now()).slice(-6),
+        price: Number(element("#demo-price").value),
+        purchased,
+        days: Math.max(0, 30 - ageDays),
+        icon: "📦"
+      };
+    });
+    element("#email-next").addEventListener("click", () => {
+      const file = element("#demo-email-file").files[0];
+      pendingDemoOrder = {
+        id: Date.now(),
+        product: file ? "Imported sample order" : "Forwarded sample order",
+        store: "Amazon",
+        platform: "Amazon",
+        orderId: "DEMO-" + String(Date.now()).slice(-6),
+        price: 74.95,
+        purchased: dateOffset(-3),
+        days: 27,
+        icon: "📦"
+      };
+    });
+    element("#review-done").addEventListener("click", () => {
+      if (pendingDemoOrder) {
+        orders.unshift(pendingDemoOrder);
+        try {
+          localStorage.setItem("returnjar-demo-orders", JSON.stringify(orders));
+        } catch {
+          // Keep the new sample order visible for this page session.
+        }
+        renderOrders();
+        pendingDemoOrder = null;
+      }
+      guidedDemo.close();
+      document.querySelector("#guest-preview").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
     element("#close-guided-demo").addEventListener("click", () => guidedDemo.close());
 
     element("#search").addEventListener("input", renderOrders);
