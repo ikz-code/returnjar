@@ -83,8 +83,8 @@
     <section id="guest-preview" class="intro"><h2>Sample dashboard</h2></section>
     <section class="stats" aria-label="Order summary">
       <div class="stat"><strong id="total">6</strong><span>Sample orders</span></div>
-      <div class="stat"><strong id="pending">3</strong><span>Return windows open</span></div>
-      <div class="stat"><strong id="urgent">2</strong><span>Due in 7 days</span></div>
+      <div class="stat"><strong id="pending">4</strong><span>Return windows open</span></div>
+      <div class="stat"><strong id="urgent">1</strong><span>Due in 7 days</span></div>
     </section>
     <div class="section-head"><h2>Recent orders</h2><span class="sample">DEMO DATA</span></div>
     <div class="toolbar"><input id="search" class="field" type="search" placeholder="Search products or stores" aria-label="Search orders"><select id="platform-filter" class="field" aria-label="Filter by platform"><option value="all">All platforms</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Lowe’s</option><option>Macy’s</option><option>Sephora</option><option>Chewy</option><option>Wayfair</option><option>Kohl’s</option><option>Nike</option><option>Apple</option><option>Other</option></select><select id="filter" class="field" aria-label="Filter orders" style="max-width:145px"><option value="all">All orders</option><option value="open">Return open</option><option value="expired">Window ended</option></select><button class="button" id="add">＋ Add order</button></div>
@@ -272,6 +272,7 @@
         ["Purchase date", dateText(order.purchased)],
         ["Order total", money(order.price)],
         ["Return status", status.text],
+        ["Added via", order.source || "Sample order"],
         ["Return deadline", dateText(dateOffset(order.days))]
       ];
 
@@ -293,6 +294,8 @@
 
     const guidedDemo = element("#guided-demo");
     let previousDemoPanel = "manual";
+    let pendingDemoOrder = null;
+
     const showDemoPanel = (panel) => {
       ["manual", "email", "review"].forEach((name) => {
         const active = name === panel;
@@ -301,95 +304,123 @@
         if (tab) tab.setAttribute("aria-selected", String(active));
       });
     };
+
     const openGuidedDemo = (mode) => {
-      showDemoPanel(mode === "email" ? "email" : "manual");
+      pendingDemoOrder = null;
+      element("#demo-email-file").value = "";
+      element("#demo-file-status").textContent = "No file selected. This preview won’t upload or send your files.";
       if (!element("#demo-date").value) element("#demo-date").value = dateOffset(-3);
+      showDemoPanel(mode === "email" ? "email" : "manual");
       if (!guidedDemo.open) guidedDemo.showModal();
     };
+
     document.querySelectorAll("[data-demo-mode]").forEach((button) => {
       button.addEventListener("click", () => openGuidedDemo(button.dataset.demoMode));
     });
     element("#manual-tab").addEventListener("click", () => showDemoPanel("manual"));
     element("#email-tab").addEventListener("click", () => showDemoPanel("email"));
+
     element("#demo-store").addEventListener("change", (event) => {
       element("#manual-policy").querySelector("p").textContent =
         event.target.value + " return windows vary by item and account. Confirm the final deadline with the retailer.";
     });
+
     element("#manual-next").addEventListener("click", () => {
-      previousDemoPanel = "manual";
-      const product = element("#demo-product").value.trim() || "Sample order";
+      const product = element("#demo-product").value.trim();
       const price = Number(element("#demo-price").value);
-      if (!Number.isFinite(price) || price < 0) {
+      const purchased = element("#demo-date").value || dateOffset(-3);
+      const purchaseDate = new Date(purchased + "T00:00:00");
+      if (!product) {
+        element("#demo-product").focus();
+        return;
+      }
+      if (!Number.isFinite(price) || price <= 0) {
         element("#demo-price").focus();
         return;
       }
-      element("#review-heading").textContent = "Your order is ready to review";
+      if (Number.isNaN(purchaseDate.getTime()) || purchaseDate > today) {
+        element("#demo-date").focus();
+        return;
+      }
+
+      const ageDays = Math.floor((today - purchaseDate) / 86400000);
+      const daysRemaining = 30 - ageDays;
+      const id = Date.now();
+      pendingDemoOrder = {
+        id,
+        product,
+        store: element("#demo-store").value,
+        platform: element("#demo-store").value,
+        orderId: "DEMO-" + String(id).slice(-6),
+        price,
+        purchased,
+        days: daysRemaining,
+        icon: "📦",
+        source: "Manual demo"
+      };
+      element("#review-heading").textContent = "Review your sample order";
       element("#review-copy").textContent =
-        element("#demo-store").value + " · " + product + " · " + money(price) +
-        ". Check the retailer’s return policy before relying on a deadline.";
+        pendingDemoOrder.store + " · " + product + " · " + money(price) +
+        ". Sample deadline estimate: " + dateText(dateOffset(daysRemaining)) +
+        ". Retailer policies vary; confirm the real deadline with the store.";
+      previousDemoPanel = "manual";
       showDemoPanel("review");
     });
+
     element("#demo-email-file").addEventListener("change", (event) => {
       const file = event.target.files && event.target.files[0];
       element("#demo-file-status").textContent = file
-        ? file.name + " selected. This local demo will not upload or read the file."
+        ? file.name + " selected. The demo does not open, read, or upload this file."
         : "No file selected. This preview won’t upload or send your files.";
     });
-    element("#email-next").addEventListener("click", () => {
-      previousDemoPanel = "email";
-      const file = element("#demo-email-file").files[0];
-      element("#review-heading").textContent = "Email import preview";
-      element("#review-copy").textContent = file
-        ? file.name + " is selected. In the real product, the order details would be prepared for your review. This demo does not read or upload the file."
-        : "A forwarded order email would be prepared for review in the real product. This demo does not send email or connect to an inbox.";
-      showDemoPanel("review");
-    });
-    element("#review-back").addEventListener("click", () => showDemoPanel(previousDemoPanel));
-    let pendingDemoOrder = null;
-    element("#manual-next").addEventListener("click", () => {
-      const purchased = element("#demo-date").value || dateOffset(-3);
-      const ageDays = Math.max(0, Math.floor((today - new Date(purchased + "T00:00:00")) / 86400000));
-      pendingDemoOrder = {
-        id: Date.now(),
-        product: element("#demo-product").value.trim() || "Sample order",
-        store: element("#demo-store").value,
-        platform: element("#demo-store").value,
-        orderId: "DEMO-" + String(Date.now()).slice(-6),
-        price: Number(element("#demo-price").value),
-        purchased,
-        days: Math.max(0, 30 - ageDays),
-        icon: "📦"
-      };
-    });
+
     element("#email-next").addEventListener("click", () => {
       const file = element("#demo-email-file").files[0];
+      const id = Date.now();
       pendingDemoOrder = {
-        id: Date.now(),
-        product: file ? "Imported sample order" : "Forwarded sample order",
+        id,
+        product: "Example email order",
         store: "Amazon",
         platform: "Amazon",
-        orderId: "DEMO-" + String(Date.now()).slice(-6),
+        orderId: "DEMO-" + String(id).slice(-6),
         price: 74.95,
         purchased: dateOffset(-3),
         days: 27,
-        icon: "📦"
+        icon: "📦",
+        source: "Email demo"
       };
+      element("#review-heading").textContent = "Example order ready to review";
+      element("#review-copy").textContent = file
+        ? file.name + " was selected. This example order is sample data; the demo does not read or upload the file."
+        : "This is an example of the order details ReturnJar could prepare from a forwarded email. No email is sent or read in this demo.";
+      previousDemoPanel = "email";
+      showDemoPanel("review");
     });
+
+    element("#review-back").addEventListener("click", () => showDemoPanel(previousDemoPanel));
     element("#review-done").addEventListener("click", () => {
-      if (pendingDemoOrder) {
-        orders.unshift(pendingDemoOrder);
-        try {
-          localStorage.setItem("returnjar-demo-orders", JSON.stringify(orders));
-        } catch {
-          // Keep the new sample order visible for this page session.
-        }
-        renderOrders();
-        pendingDemoOrder = null;
+      if (!pendingDemoOrder) return;
+      orders.unshift(pendingDemoOrder);
+      try {
+        localStorage.setItem("returnjar-demo-orders", JSON.stringify(orders));
+      } catch {
+        // Keep the new sample order visible for this page session.
       }
+      pendingDemoOrder = null;
+      element("#search").value = "";
+      element("#filter").value = "all";
+      element("#platform-filter").value = "all";
+      renderOrders();
       guidedDemo.close();
       document.querySelector("#guest-preview").scrollIntoView({ behavior: "smooth", block: "start" });
     });
-    element("#close-guided-demo").addEventListener("click", () => guidedDemo.close());
+    element("#close-guided-demo").addEventListener("click", () => {
+      pendingDemoOrder = null;
+      guidedDemo.close();
+    });
+    guidedDemo.addEventListener("close", () => {
+      pendingDemoOrder = null;
+    });
 
     element("#search").addEventListener("input", renderOrders);
     element("#filter").addEventListener("change", renderOrders);
