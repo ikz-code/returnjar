@@ -2,7 +2,7 @@ name: Frontend CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration/all-open-prs]
   push:
     branches: [main, "feature/**", "fix/**", "chore/**"]
   workflow_dispatch:
