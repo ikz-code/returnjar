@@ -419,6 +419,10 @@ test("renders public footer links and crawlable policy pages in the sitemap", as
   await expect(page.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms.html");
   await expect(page.getByRole("link", { name: "Contact / Support" })).toHaveAttribute("href", /mailto:orders@returnjar.com/);
   await expect(page.getByRole("link", { name: "FAQ / Pricing" })).toHaveAttribute("href", "/#faq-pricing");
+  await expect(page.getByRole("heading", { name: "Frequently asked questions" })).toBeVisible();
+  await expect(page.getByText("Does ReturnJar process returns for me?")).toBeVisible();
+  await expect(page.getByText("Are return windows and policies guaranteed?")).toBeVisible();
+  await expect(page.getByText("ReturnJar is an independent tracking tool, not the retailer.")).toBeVisible();
   const sitemap = await page.request.get("/sitemap.xml");
   expect(sitemap.ok()).toBeTruthy();
   const sitemapText = await sitemap.text();
@@ -441,4 +445,19 @@ test("shows legal links only on registration and keeps forgot password on sign-i
   expect(headingFont).not.toContain("Georgia");
   const logoOutline = await page.locator(".auth-brand").evaluate((element) => getComputedStyle(element).outlineStyle);
   expect(logoOutline).toBe("none");
+});
+
+
+test("prioritizes near-deadline orders and supports alternate order sorting", async ({ page }) => {
+  await page.goto("/");
+  const cards = page.locator("#orders .order");
+  await expect(cards.first()).toContainText("Classic denim jacket");
+  await expect(cards.first()).toContainText("3 days left");
+  await expect(cards.first().locator(".order-deadline")).toContainText("Return deadline");
+  await page.locator("#sort").selectOption("newest");
+  await expect(cards.first()).toContainText("Everyday carry backpack");
+  await page.locator("#sort").selectOption("value");
+  await expect(cards.first()).toContainText("AirPods Pro");
+  await page.locator("#sort").selectOption("priority");
+  await expect(cards.first()).toContainText("Classic denim jacket");
 });
