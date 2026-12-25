@@ -176,12 +176,12 @@ class AuthenticationIntegrationTest {
         mvc.perform(get("/api/returns?userId=" + bobId).header("Authorization", "Bearer " + aliceToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].item_name").value("Alice jacket"));
+                .andExpect(jsonPath("$[0].itemName").value("Alice jacket"));
 
         mvc.perform(get("/api/returns").header("Authorization", "Bearer " + bobToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].item_name").value("Bob tablet"));
+                .andExpect(jsonPath("$[0].itemName").value("Bob tablet"));
 
         mvc.perform(get("/api/returns/" + bobReturn + "/events")
                         .header("Authorization", "Bearer " + aliceToken))
@@ -236,6 +236,38 @@ class AuthenticationIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM returns WHERE id = ?", Integer.class, bobReturn))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void createsReturnsThroughTheAuthenticatedApiAndPreventsDuplicateItems() throws Exception {
+        String token = register("create-return@example.com");
+        String payload = """
+                {"retailer":"Amazon","itemName":"Kindle Paperwhite","orderReference":"114-9876543-2109876",
+                 "purchasedAt":"2026-12-01","returnDeadline":"2026-12-31","reason":"Wrong size",
+                 "quantity":2,"refundAmount":149.99}
+                """;
+        String created = mvc.perform(post("/api/returns")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.itemName").value("Kindle Paperwhite"))
+                .andExpect(jsonPath("$.quantity").value(2))
+                .andExpect(jsonPath("$.refundAmount").value(149.99))
+                .andReturn().getResponse().getContentAsString();
+        String returnId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(created).get("id").asText();
+
+        mvc.perform(post("/api/returns")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(returnId));
+
+        mvc.perform(get("/api/returns").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].itemName").value("Kindle Paperwhite"))
+                .andExpect(jsonPath("$[0].orderReference").value("114-9876543-2109876"));
     }
 
     private java.util.UUID userId(String email) {

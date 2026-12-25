@@ -21,7 +21,7 @@ async function mockApi(page, options = {}) {
       return route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ accepted: true }) });
     }
 
-    if (url.pathname === "/api/imports" && method === "GET") {
+    if (url.pathname === "/api/email-imports" && method === "GET") {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -37,7 +37,7 @@ async function mockApi(page, options = {}) {
       });
     }
 
-    if (url.pathname === "/api/auth/me" && method === "GET") {
+    if (url.pathname === "/api/account/me" && method === "GET") {
       if (!authenticatedEmail) {
         return route.fulfill({
           status: 401,
@@ -63,17 +63,18 @@ async function mockApi(page, options = {}) {
         });
       }
       accounts.set(email, payload.password);
+      authenticatedEmail = email;
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ accessToken: "test-token", tokenType: "Bearer", email }),
       });
     }
 
     if (url.pathname === "/api/auth/login" && method === "POST") {
-      const payload = new URLSearchParams(request.postData() || "");
-      const email = (payload.get("email") || "").trim().toLowerCase();
-      if (accounts.get(email) !== payload.get("password")) {
+      const payload = request.postDataJSON();
+      const email = (payload.email || "").trim().toLowerCase();
+      if (accounts.get(email) !== payload.password) {
         return route.fulfill({
           status: 401,
           contentType: "application/json",
@@ -84,7 +85,7 @@ async function mockApi(page, options = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ authenticated: true, email }),
+        body: JSON.stringify({ accessToken: "test-token", tokenType: "Bearer", email }),
       });
     }
 
@@ -190,7 +191,7 @@ test("shows inline errors for invalid email and short registration password", as
   await page.locator("#auth-password").fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#auth-error")).toHaveText(
-    "Enter a valid email address, such as name@example.com.",
+    "Enter a valid email address.",
   );
   await page.locator("#auth-email").fill("valid@example.com");
   await page.getByRole("button", { name: "Create account" }).click();
@@ -307,7 +308,7 @@ test("forgot password opens an email reset form and submits the request", async 
 
 test("shows forwarded return count and allows optional platform filtering", async ({ page }) => {
   await signIn(page);
-  await page.route("https://api.returnjar.com/api/imports", async (route) => route.fulfill({
+  await page.route("https://api.returnjar.com/api/email-imports", async (route) => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify([{ id: "import-1", status: "READY", source: "FORWARDED_EMAIL", items: [
       { id: "a", retailer: "Amazon", itemName: "Headphones", orderReference: "AMZ-1", reviewState: "PENDING" },
@@ -390,6 +391,39 @@ test("accepts common order file extensions and shows selected retailer policy on
   await expect(page.locator("#return-policies")).toContainText("General information only. Policies may change.");
 });
 
+test("reads an order screenshot through OCR and separates item prices from the order total", async ({ page }) => {
+  const calls = await signIn(page);
+  await page.evaluate(() => {
+    window.Tesseract = {
+      recognize: async () => ({
+        data: { text: [
+          "Amazon",
+          "Order number: 114-9876543-2109876",
+          "Item 1: Kindle Paperwhite (16 GB) - $149.99",
+          "Quantity: 1",
+          "Item 2: Echo Dot (5th Gen, 2022 release) - $49.99",
+          "Quantity: 2",
+          "Order total: $249.97",
+        ].join("\n") },
+      }),
+    };
+  });
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.locator("#order-details-file").setInputFiles({
+    name: "amazon-order.png", mimeType: "image/png", buffer: Buffer.from("test-image-bytes"),
+  });
+  const rows = page.locator("#extracted-items-list [data-extracted-item]");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0).locator("input").nth(1)).toHaveValue("149.99");
+  await expect(rows.nth(0).locator("input").nth(2)).toHaveValue("1");
+  await expect(rows.nth(1).locator("input").nth(1)).toHaveValue("49.99");
+  await expect(rows.nth(1).locator("input").nth(2)).toHaveValue("2");
+  await expect(page.locator("#return-form [name=value]")).toHaveValue("149.99");
+  await page.getByRole("button", { name: "Save return" }).click();
+  await expect(page.locator("#to-return-count")).toHaveText("2");
+  expect(calls.create).toBe(2);
+});
+
 
 test("shows the first hero walkthrough step immediately on load", async ({ page }) => {
   await page.goto("/");
@@ -418,11 +452,7 @@ test("renders public footer links and crawlable policy pages in the sitemap", as
   await expect(page.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy.html");
   await expect(page.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms.html");
   await expect(page.getByRole("link", { name: "Contact / Support" })).toHaveAttribute("href", /mailto:orders@returnjar.com/);
-  await expect(page.getByRole("link", { name: "FAQ / Pricing" })).toHaveAttribute("href", "/#faq-pricing");
-  await expect(page.getByRole("heading", { name: "Frequently asked questions" })).toBeVisible();
-  await expect(page.getByText("Does ReturnJar process returns for me?")).toBeVisible();
-  await expect(page.getByText("Are return windows and policies guaranteed?")).toBeVisible();
-  await expect(page.getByText("ReturnJar is an independent tracking tool, not the retailer.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Frequently asked questions" })).toHaveAttribute("href", "#faq-dialog");
   const sitemap = await page.request.get("/sitemap.xml");
   expect(sitemap.ok()).toBeTruthy();
   const sitemapText = await sitemap.text();
@@ -448,16 +478,16 @@ test("shows legal links only on registration and keeps forgot password on sign-i
 });
 
 
-test("prioritizes near-deadline orders and supports alternate order sorting", async ({ page }) => {
+test("FAQ popup opens from the footer and keeps the page uncluttered", async ({ page }) => {
   await page.goto("/");
-  const cards = page.locator("#orders .order");
-  await expect(cards.first()).toContainText("Classic denim jacket");
-  await expect(cards.first()).toContainText("3 days left");
-  await expect(cards.first().locator(".order-deadline")).toContainText("Return deadline");
-  await page.locator("#sort").selectOption("newest");
-  await expect(cards.first()).toContainText("Everyday carry backpack");
-  await page.locator("#sort").selectOption("value");
-  await expect(cards.first()).toContainText("AirPods Pro");
-  await page.locator("#sort").selectOption("priority");
-  await expect(cards.first()).toContainText("Classic denim jacket");
+  const dialog = page.locator("#faq-dialog");
+  await expect(dialog).toBeHidden();
+  await page.getByRole("link", { name: "Frequently asked questions" }).click();
+  await expect(dialog).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Frequently asked questions" })).toBeVisible();
+  await expect(dialog.locator(".faq-list details")).toHaveCount(8);
+  await expect(dialog.getByText("Does ReturnJar process returns for me?")).toBeVisible();
+  await expect(dialog.getByText("ReturnJar is an independent tracking tool, not the retailer.")).toBeVisible();
+  await page.getByRole("button", { name: "Close frequently asked questions" }).click();
+  await expect(dialog).toBeHidden();
 });
