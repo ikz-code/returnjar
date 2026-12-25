@@ -299,3 +299,27 @@ textarea { resize:vertical; }
 #auth-toggle { padding: 0; border: 0; background: none; color: var(--green); font-weight: 700; text-decoration: underline; }
 #auth-form > .helper-copy { margin: 0; text-align: center; }
 #auth-error { margin: 0; color: #a12d25; }
+
+/* Mobile dialog safety: keep long add-item content inside the visible viewport. */
+#add-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+#add-dialog .add-dialog-content { min-height: 0; }
+#add-dialog .forward-entry-panel, #add-dialog .entry-panel { min-width: 0; }
+.auth-links { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+#password-reset-dialog { width:min(440px,calc(100% - 24px)); }
+#password-reset-form { display:grid; gap:12px; }
+.inbox-preview { margin:16px 0; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--paper); }
+.inbox-preview-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.inbox-preview-heading label { display:flex; align-items:center; gap:7px; font-size:.8rem; }
+.inbox-preview-heading select { min-width:140px; }
+.email-import-list { display:grid; gap:8px; margin-top:10px; }
+.email-import-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px; border:1px solid var(--line); border-radius:9px; }
+.email-import-details { display:grid; min-width:0; gap:2px; }
+.email-import-details strong { overflow-wrap:anywhere; }
+.email-import-value { white-space:nowrap; }
+@media(max-width:520px) {
+  #add-dialog { width:calc(100% - 16px); max-height:calc(100dvh - 16px); padding:16px; }
+  #add-dialog .dialog-heading h2 { font-size:1.5rem; }
+  .inbox-preview-heading { align-items:stretch; }
+  .inbox-preview-heading label { justify-content:space-between; }
+  .inbox-preview-heading select { flex:1; min-width:0; }
+}
