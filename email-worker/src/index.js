@@ -40,7 +40,7 @@ export default {
         const timestamp = String(Math.floor(Date.now() / 1000));
         const signature = await signRequest(env.INGEST_SIGNING_KEY, timestamp, alias, raw);
         const response = await fetch(
-          `${env.BACKEND_URL.replace(/\\/$/, "")}/api/inbound/email/${encodeURIComponent(alias)}`,
+          `${env.BACKEND_URL.endsWith("/") ? env.BACKEND_URL.slice(0, -1) : env.BACKEND_URL}/api/inbound/email/${encodeURIComponent(alias)}`,
           {
             method: "POST",
             headers: {
