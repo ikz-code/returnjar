@@ -579,7 +579,7 @@ test("finds unlabeled product names in retailer-independent receipt text locally
       "Quantity: 1",
       "Order total: $94.99",
       "Thank you for shopping",
-    ].join("\\n")),
+    ].join(String.fromCharCode(10))),
   });
   await expect(page.locator("#return-form [name=item]")).toHaveValue("Wireless Noise Cancelling Headphones");
   await expect(page.locator("#return-form [name=value]")).toHaveValue("89.99");
