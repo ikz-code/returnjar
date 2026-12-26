@@ -29,13 +29,6 @@ async function mockApi(page, options = {}) {
       });
     }
 
-    if (url.pathname === "/api/auth/csrf" && method === "GET") {
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ headerName: "X-XSRF-TOKEN", token: "test-csrf-token" }),
-      });
-    }
 
     if (url.pathname === "/api/auth/me" && method === "GET") {
       if (!authenticatedEmail) {
@@ -85,7 +78,7 @@ async function mockApi(page, options = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ accessToken: "test-token", tokenType: "Bearer", email }),
+        body: JSON.stringify({ authenticated: true, email }),
       });
     }
 
