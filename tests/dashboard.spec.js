@@ -3,7 +3,7 @@ const { test, expect } = require("@playwright/test");
 async function mockApi(page, options = {}) {
   const accounts = new Map(options.accounts || []);
   const returns = [...(options.initialReturns || [])];
-  const calls = { create: 0, reset: 0, resetConfirm: 0, csrf: 0 };
+  const calls = { create: 0, update: 0, reset: 0, resetConfirm: 0, csrf: 0 };
   let authenticatedEmail = null;
 
   await page.route("https://api.returnjar.com/**", async (route) => {
@@ -104,6 +104,28 @@ async function mockApi(page, options = {}) {
         contentType: "application/json",
         body: JSON.stringify(returns),
       });
+    }
+
+    if (url.pathname.startsWith("/api/returns/") && method === "PATCH") {
+      calls.update += 1;
+      const id = url.pathname.split("/").pop();
+      const payload = request.postDataJSON();
+      const record = returns.find((item) => item.id === id);
+      if (!record || record.version !== payload.expectedVersion) {
+        return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ message: "Return was changed; reload and try again" }) });
+      }
+      Object.assign(record, {
+        retailer: payload.retailer,
+        itemName: payload.itemName,
+        orderReference: payload.orderReference,
+        purchasedAt: payload.purchasedAt,
+        returnDeadline: payload.returnDeadline,
+        reason: payload.reason,
+        refundAmount: payload.refundAmount,
+        currency: payload.currency,
+        version: record.version + 1,
+      });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(record) });
     }
 
     if (url.pathname === "/api/returns" && method === "POST") {
@@ -293,6 +315,40 @@ test("shows update action for the same platform, order ID, and item", async ({ p
   });
   await expect(page.locator("#duplicate-order-notice")).toContainText("update it");
   await expect(page.getByRole("button", { name: "Update existing item" })).toBeVisible();
+});
+
+
+test("saves a named Other retailer and offers it in future platform choices", async ({ page }) => {
+  const calls = await signIn(page);
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.locator("#return-retailer").selectOption("Other");
+  await expect(page.locator("#custom-retailer-field")).toBeVisible();
+  await page.locator("#custom-retailer-name").fill("Local Bike Shop");
+  await page.locator('#return-form input[name="item"]').fill("Road helmet");
+  await page.getByRole("button", { name: "Save return" }).click();
+  await expect(page.locator("#returns")).toContainText("Road helmet");
+  await expect(page.locator("#app-message")).toContainText("Return saved");
+  await expect(page.locator("#return-retailer")).toContainText("Local Bike Shop");
+  expect(calls.create).toBe(1);
+});
+
+test("opens return details and edits the saved return", async ({ page }) => {
+  const initialReturns = [{
+    id: "return-1", retailer: "Amazon", itemName: "Wireless headphones",
+    orderReference: "ORDER-123", purchasedAt: "2026-12-01", returnDeadline: "2027-01-10",
+    reason: "Wrong color", status: "TO_RETURN", refundAmount: 89.99, currency: "USD", version: 1,
+  }];
+  const calls = await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns });
+  await page.locator(".return-card").click();
+  await expect(page.getByRole("dialog", { name: "Return details" })).toBeVisible();
+  await expect(page.locator("#detail-item")).toHaveText("Wireless headphones");
+  await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("heading", { name: "Edit return" })).toBeVisible();
+  await page.locator('#return-form input[name="item"]').fill("Wireless headphones - blue");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.locator("#returns")).toContainText("Wireless headphones - blue");
+  await expect(page.locator("#app-message")).toContainText("Return details updated");
+  expect(calls.update).toBe(1);
 });
 
 test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }) => {

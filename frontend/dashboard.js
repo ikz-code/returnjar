@@ -76,6 +76,7 @@ const retailerVisuals = {
 
 let returns = [];
 let currentUser = null;
+let editingReturnId = null;
 let csrfToken = "";
 let csrfHeader = "X-XSRF-TOKEN";
 
@@ -236,6 +237,8 @@ function mapReturn(record) {
     id: record.id,
     retailer: record.retailer,
     item: record.itemName,
+    purchasedAt: record.purchasedAt || "",
+    reason: record.reason || "",
     orderReference: record.orderReference || "",
     status: record.status,
     deadline: record.returnDeadline || "",
@@ -330,10 +333,53 @@ function createReturnCard(item) {
     milestone("Refund received", item.refundDate ? formatDate(item.refundDate) : "Not yet", item.status === "COMPLETED"),
   );
   card.append(main, timeline);
+  card.dataset.returnId = item.id;
+  card.tabIndex = 0;
+  card.setAttribute("aria-label", "View return details for " + (item.item || "item"));
+  card.addEventListener("click", (event) => {
+    if (event.target.closest("button")) return;
+    openReturnDetails(item);
+  });
+  card.addEventListener("keydown", (event) => {
+    if (event.target !== card || !["Enter", " "].includes(event.key)) return;
+    event.preventDefault();
+    openReturnDetails(item);
+  });
   return card;
 }
 
+function openReturnDetails(item) {
+  const values = {
+    retailer: item.retailer,
+    item: item.item,
+    order: item.orderReference || "Not provided",
+    purchased: item.purchasedAt ? formatDate(item.purchasedAt) : "Not provided",
+    deadline: item.deadline ? formatDate(item.deadline) : "Not provided",
+    reason: item.reason || "Not provided",
+    value: item.value != null ? formatValue(item.value, item.currency) : "Not provided",
+    status: statusLabels[item.status] || item.status,
+  };
+  Object.entries(values).forEach(([key, value]) => {
+    const node = element("#detail-" + key);
+    if (node) node.textContent = value;
+  });
+  element("#return-details-dialog").dataset.returnId = item.id;
+  element("#return-details-dialog").showModal();
+}
+
 function populateRetailers() {
+  const returnSelect = element("#return-retailer");
+  if (returnSelect) {
+    const selectedPlatform = returnSelect.value;
+    const customRetailers = [...new Set(returns.map((item) => item.retailer).filter(Boolean))]
+      .filter((name) => !popularRetailers.includes(name))
+      .sort((a, b) => a.localeCompare(b));
+    returnSelect.replaceChildren(new Option("Choose a platform", ""));
+    [...popularRetailers].sort((a, b) => a.localeCompare(b)).forEach((name) => returnSelect.add(new Option(name, name)));
+    customRetailers.forEach((name) => returnSelect.add(new Option(name, name)));
+    returnSelect.add(new Option("Other", "Other"));
+    if ([...returnSelect.options].some((option) => option.value === selectedPlatform)) returnSelect.value = selectedPlatform;
+  }
   const filter = element("#retailer-filter");
   const selected = filter.value;
   filter.replaceChildren(new Option("All platforms", "all"));
@@ -461,11 +507,21 @@ async function restoreSession() {
   }
 }
 
+function resolveRetailer(data) {
+  const selected = String(data.get("retailer") || "").trim();
+  if (selected !== "Other") return selected;
+  const custom = String(data.get("customRetailer") || "").trim();
+  if (!custom) throw new Error("Enter the retailer name.");
+  if (custom.length > 160) throw new Error("Retailer names must be 160 characters or fewer.");
+  const existing = returns.find((item) => item.retailer.toLowerCase() === custom.toLowerCase());
+  return existing?.retailer || custom;
+}
+
 async function approveImport(data) {
   if (!pendingImport) throw new Error("Select a forwarded order draft to review.");
   const rawValue = data.get("value").trim();
   const payload = {
-    retailer: data.get("retailer"),
+    retailer: resolveRetailer(data),
     itemName: data.get("item").trim(),
     orderReference: data.get("orderReference").trim() || null,
     purchasedAt: data.get("purchasedAt") || null,
@@ -523,7 +579,7 @@ function reviewImportDraft(importId, itemId) {
 async function addReturn(data, itemOverride = null) {
   const rawValue = String(itemOverride?.value ?? data.get("value") ?? "").trim();
   const payload = {
-    retailer: data.get("retailer"),
+    retailer: resolveRetailer(data),
     itemName: String(itemOverride?.item ?? data.get("item") ?? "").trim(),
     quantity: Math.max(1, Number(itemOverride?.quantity ?? 1) || 1),
     orderReference: data.get("orderReference").trim() || null,
@@ -542,6 +598,54 @@ async function addReturn(data, itemOverride = null) {
   setMessage("Return saved to your account.");
 }
 
+async function updateReturn(data) {
+  const item = returns.find((entry) => String(entry.id) === String(editingReturnId));
+  if (!item) throw new Error("This return is no longer available. Refresh and try again.");
+  const rawValue = String(data.get("value") || "").trim();
+  const payload = {
+    retailer: resolveRetailer(data),
+    itemName: String(data.get("item") || "").trim(),
+    orderReference: String(data.get("orderReference") || "").trim() || null,
+    purchasedAt: data.get("purchasedAt") || null,
+    returnDeadline: data.get("deadline") || null,
+    reason: String(data.get("reason") || "").trim() || null,
+    refundAmount: rawValue ? Number(rawValue) : null,
+    currency: item.currency || "USD",
+    expectedVersion: item.version,
+  };
+  await apiRequest("/api/returns/" + encodeURIComponent(item.id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  editingReturnId = null;
+  await loadReturns();
+  setMessage("Return details updated.");
+}
+
+function startEditingReturn(item) {
+  editingReturnId = item.id;
+  const form = element("#return-form");
+  form.reset();
+  const retailer = form.elements.retailer;
+  if (![...retailer.options].some((option) => option.value === item.retailer)) {
+    retailer.add(new Option(item.retailer, item.retailer));
+  }
+  retailer.value = item.retailer;
+  form.elements.namedItem("item").value = item.item || "";
+  form.elements.orderReference.value = item.orderReference || "";
+  form.elements.purchasedAt.value = item.purchasedAt || "";
+  form.elements.deadline.value = item.deadline || "";
+  form.elements.reason.value = item.reason || "";
+  form.elements.value.value = item.value == null ? "" : String(item.value);
+  element("#add-title").textContent = "Edit return";
+  form.querySelector('button[type="submit"]').textContent = "Save changes";
+  setEntryTab("manual");
+  updateCustomRetailerField();
+  element("#return-details-dialog").close();
+  element("#add-dialog").showModal();
+}
+
 document.querySelectorAll("[data-open-info]").forEach((button) => {
   button.addEventListener("click", () => {
     const dialog = document.getElementById(button.dataset.openInfo);
@@ -555,9 +659,17 @@ document.querySelectorAll("dialog.info-section, dialog.policy-section").forEach(
 
 element("#retailer-filter").addEventListener("change", render);
 element("#sort-order").addEventListener("change", render);
+function updateCustomRetailerField() {
+  const field = element("#custom-retailer-field");
+  const input = element("#custom-retailer-name");
+  const isOther = element("#return-retailer").value === "Other";
+  if (field) field.hidden = !isOther;
+  if (input) input.required = isOther;
+}
 element("#return-retailer")?.addEventListener("change", (event) => {
+  updateCustomRetailerField();
   const retailer = event.target.value;
-  if (!retailer) return;
+  if (!retailer || !popularRetailers.includes(retailer)) return;
   const dialog = element("#return-policies");
   const note = element("#selected-policy-note");
   const cards = [...document.querySelectorAll(".policy-card")];
@@ -712,6 +824,13 @@ function decodeEmailText(source) {
 
 function updateDuplicateNotice() {
   const form = element("#return-form");
+  const notice = element("#duplicate-order-notice");
+  if (editingReturnId) {
+    notice.hidden = true;
+    notice.textContent = "";
+    form.querySelector('button[type="submit"]').textContent = "Save changes";
+    return;
+  }
   const retailer = form.elements.retailer.value.trim().toLowerCase();
   const orderId = form.elements.orderReference.value.trim().toLowerCase();
   const itemName = form.elements.namedItem("item").value.trim().toLowerCase();
@@ -720,7 +839,6 @@ function updateDuplicateNotice() {
       && (item.orderReference || "").trim().toLowerCase() === orderId
       && (item.itemName || item.item || "").trim().toLowerCase() === itemName)
     : null;
-  const notice = element("#duplicate-order-notice");
   notice.hidden = !match;
   notice.textContent = match
     ? "Existing item found for this platform and order number. Submitting will update it, not create a duplicate."
@@ -898,6 +1016,7 @@ document.querySelectorAll("[data-entry-tab]").forEach((button) => {
 
 element("#add-return").addEventListener("click", () => {
   pendingImport = null;
+  editingReturnId = null;
   extractionRun += 1;
   element("#return-form").reset();
   element("#order-details-file").value = "";
@@ -908,14 +1027,19 @@ element("#add-return").addEventListener("click", () => {
   element("#duplicate-order-notice").hidden = true;
   element("#return-form").querySelector('button[type="submit"]').textContent = "Save return";
   element("#add-title").textContent = "Add Item";
+  element("#return-form").querySelector('button[type="submit"]').textContent = "Save return";
+  updateCustomRetailerField();
   setEntryTab("manual");
   element("#add-dialog").showModal();
 });
-element("#close-dialog").addEventListener("click", () => element("#add-dialog").close());
-const returnRetailer = element("#return-retailer");
-[...popularRetailers].sort((a, b) => a.localeCompare(b)).forEach((retailer) => {
-  returnRetailer.add(new Option(retailer, retailer));
+element("#close-dialog").addEventListener("click", () => {
+  editingReturnId = null;
+  pendingImport = null;
+  element("#add-dialog").close();
 });
+const returnRetailer = element("#return-retailer");
+populateRetailers();
+updateCustomRetailerField();
 element("#return-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -925,6 +1049,8 @@ element("#return-form").addEventListener("submit", async (event) => {
     const data = new FormData(form);
     if (pendingImport) {
       await approveImport(data);
+    } else if (editingReturnId) {
+      await updateReturn(data);
     } else {
       const extractedRows = [...element("#extracted-items-list").querySelectorAll("[data-extracted-item]")];
       if (extractedRows.length > 1) {
@@ -939,7 +1065,9 @@ element("#return-form").addEventListener("submit", async (event) => {
       }
     }
     pendingImport = null;
+    editingReturnId = null;
     form.reset();
+    updateCustomRetailerField();
     orderFileInput.value = "";
     element("#order-details-text").value = "";
     element("#order-read-status").textContent = "";
@@ -950,6 +1078,12 @@ element("#return-form").addEventListener("submit", async (event) => {
   } finally {
     submit.disabled = false;
   }
+});
+
+element("#return-details-dialog")?.querySelector("[data-close-return-details]")?.addEventListener("click", () => element("#return-details-dialog").close());
+element("#return-details-dialog")?.querySelector("[data-edit-return]")?.addEventListener("click", () => {
+  const item = returns.find((entry) => String(entry.id) === element("#return-details-dialog").dataset.returnId);
+  if (item) startEditingReturn(item);
 });
 
 element("#returns").addEventListener("click", async (event) => {
@@ -1144,6 +1278,7 @@ element("#sign-out").addEventListener("click", async () => {
 element("#preview-email").addEventListener("click", () => {
   if (!currentUser) { openAuthDialog(); return; }
   pendingImport = null;
+  editingReturnId = null;
   element("#return-form").reset();
   element("#add-title").textContent = "Forward an Order Email";
   setEntryTab("forward");
