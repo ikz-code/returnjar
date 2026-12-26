@@ -886,13 +886,13 @@ function parseOrderDetails(text) {
         break;
       }
       if (!foundPrice && !explicit) continue;
-      if (price && !quantity) {
-        for (let cursor = end + 1; cursor < Math.min(lines.length, end + 3); cursor += 1) {
-          const following = lines[cursor];
-          const followingQuantity = following.match(quantityPattern)?.[1] || "";
-          if (followingQuantity) { quantity = followingQuantity; end = cursor; break; }
-          if (explicitPattern.test(following) || pricePattern.test(following)) break;
-        }
+    }
+    if (price && !quantity) {
+      for (let cursor = end + 1; cursor < Math.min(lines.length, end + 3); cursor += 1) {
+        const following = lines[cursor];
+        const followingQuantity = following.match(quantityPattern)?.[1] || "";
+        if (followingQuantity) { quantity = followingQuantity; end = cursor; break; }
+        if (explicitPattern.test(following) || pricePattern.test(following)) break;
       }
     }
     itemName = cleanCandidate(itemName);
