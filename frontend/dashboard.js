@@ -411,6 +411,8 @@ function openAuthDialog() {
 
 function setSignedIn(account) {
   currentUser = account;
+  const brandLink = element(".site-header .brand");
+  if (brandLink) brandLink.href = "/app/";
   element(".site-header").hidden = false;
   element("#dashboard").hidden = false;
   const inboxAddress = account.inboxAddress || "";
@@ -445,6 +447,8 @@ async function restoreSession() {
   } catch (error) {
     if (error.message === "Please sign in to continue.") {
       currentUser = null;
+      const brandLink = element(".site-header .brand");
+      if (brandLink) brandLink.href = "/";
       element("#account-menu").hidden = true;
       element("#account-button").hidden = false;
       returns = [];
@@ -1124,6 +1128,8 @@ element("#sign-out").addEventListener("click", async () => {
     return;
   }
   currentUser = null;
+  const brandLink = element(".site-header .brand");
+  if (brandLink) brandLink.href = "/";
   element(".site-header").hidden = true;
   element("#dashboard").hidden = true;
   returns = [];
