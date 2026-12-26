@@ -931,10 +931,38 @@ async function waitForTesseract(runId) {
   }
   return Boolean(window.Tesseract?.recognize);
 }
+async function prepareImageForOcr(image) {
+  if (!window.createImageBitmap) return image;
+  let bitmap;
+  try { bitmap = await window.createImageBitmap(image); } catch { return image; }
+  try {
+    const scale = Math.min(2.5, 3000 / Math.max(bitmap.width, bitmap.height), Math.max(1, 1800 / Math.min(bitmap.width, bitmap.height)));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return image;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    for (let index = 0; index < pixels.data.length; index += 4) {
+      const luminance = 0.299 * pixels.data[index] + 0.587 * pixels.data[index + 1] + 0.114 * pixels.data[index + 2];
+      const enhanced = Math.max(0, Math.min(255, (luminance - 128) * 1.35 + 128));
+      pixels.data[index] = enhanced;
+      pixels.data[index + 1] = enhanced;
+      pixels.data[index + 2] = enhanced;
+    }
+    context.putImageData(pixels, 0, 0);
+    return canvas;
+  } finally {
+    bitmap.close?.();
+  }
+}
 async function recognizeOrderImage(image, runId) {
   if (!await waitForTesseract(runId)) throw new Error("Image reader could not load. Try an EML, TXT, or PDF file, or enter details manually.");
   if (runId !== extractionRun) return "";
-  const result = await window.Tesseract.recognize(image, "eng", {
+  const preparedImage = await prepareImageForOcr(image);
+  if (runId !== extractionRun) return "";
+  const result = await window.Tesseract.recognize(preparedImage, "eng", {
     logger: (progress) => {
       if (runId === extractionRun && progress.status === "recognizing text") {
         element("#order-read-status").textContent = "Reading image… " + Math.round((progress.progress || 0) * 100) + "%";
