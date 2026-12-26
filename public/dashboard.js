@@ -824,6 +824,13 @@ function decodeEmailText(source) {
 
 function updateDuplicateNotice() {
   const form = element("#return-form");
+  const notice = element("#duplicate-order-notice");
+  if (editingReturnId) {
+    notice.hidden = true;
+    notice.textContent = "";
+    form.querySelector('button[type="submit"]').textContent = "Save changes";
+    return;
+  }
   const retailer = form.elements.retailer.value.trim().toLowerCase();
   const orderId = form.elements.orderReference.value.trim().toLowerCase();
   const itemName = form.elements.namedItem("item").value.trim().toLowerCase();
@@ -832,7 +839,6 @@ function updateDuplicateNotice() {
       && (item.orderReference || "").trim().toLowerCase() === orderId
       && (item.itemName || item.item || "").trim().toLowerCase() === itemName)
     : null;
-  const notice = element("#duplicate-order-notice");
   notice.hidden = !match;
   notice.textContent = match
     ? "Existing item found for this platform and order number. Submitting will update it, not create a duplicate."
