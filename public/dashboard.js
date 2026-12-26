@@ -817,27 +817,27 @@ function parseOrderDetails(text) {
   const purchaseText = field(/(?:order date|purchase date|ordered on|date ordered)\s*[:#-]?\s*([^\n]+)/i);
   const refundText = field(/refund(?: amount)?\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
   const lines = source.split("\n").map((line) => line.replace(/[|¦]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
-  const excluded = /\b(?:order\s*(?:number|no\.?|#|id|date|total|summary)|confirmation|invoice|receipt|subtotal|grand total|total|tax|shipping|delivery|discount|promotion|payment|billing|shipping address|tracking|return policy|thank you|quantity|qty|sku|upc|website|customer service|help center|sold by|ship to|bill to|card ending|visa|mastercard|paypal|gift card)\b/i;
+  const excluded = /\b(?:order\s*(?:number|no\.?|#|id|date|total|summary)|confirmation|invoice|receipt|subtotal|grand total|total|tax|shipping|delivery|discount|promotion|payment|billing|shipping address|tracking|return policy|thank you|sku|upc|website|customer service|help center|sold by|ship to|bill to|card ending|visa|mastercard|paypal|gift card)\b/i;
   const pricePattern = /\$\s*\d{1,5}(?:,\d{3})*(?:\.\d{2})?/;
   const cleanCandidate = (line) => line
     .replace(/^\s*(?:item|product|description|name)\s*(?:name)?\s*(?:#?\d+)?\s*[:#-]\s*/i, "")
     .replace(/^\s*(?:\d+[.)]\s*)/, "")
-    .replace(/\s*(?:[-–—|]\s*)?\$\s*\d{1,5}(?:,\d{3})*(?:\.\d{2})?\s*$/i, "")
     .replace(/\s+\b(?:qty|quantity)\s*[:x]?\s*\d+\b.*$/i, "")
+    .replace(/\s*(?:[-–—|]\s*)?\$\s*\d{1,5}(?:,\d{3})*(?:\.\d{2})?/gi, "")
     .replace(/\s+\b(?:size|color|colour)\s*[:#-].*$/i, "")
     .replace(/\s{2,}/g, " ").replace(/^[\W_]+|[\W_]+$/g, "").trim();
-  const candidates = [];
   const explicit = /^(?:item|product|description)(?:\s*(?:name)?\s*#?\s*\d+)?\s*[:#-]\s*(.+)$/i;
+  const candidates = [];
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
     if (excluded.test(line)) continue;
     const labelMatch = line.match(explicit);
-    const cleaned = cleanCandidate(line);
+    const cleaned = cleanCandidate(labelMatch ? labelMatch[1] : line);
     const alphaWords = cleaned.match(/[A-Za-z][A-Za-z0-9'&+./-]*/g) || [];
     if (cleaned.length < 4 || cleaned.length > 140 || alphaWords.length < 2) continue;
     if (/^(?:https?:|www\.|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i.test(cleaned)) continue;
     if (/\b(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}-\d{2}-\d{2})\b/.test(cleaned)) continue;
-    const nearby = lines.slice(Math.max(0, index - 1), Math.min(lines.length, index + 3)).join(" ");
+    const nearby = lines.slice(Math.max(0, index - 1), Math.min(lines.length, index + 4)).join(" ");
     const hasPrice = pricePattern.test(line) || pricePattern.test(nearby);
     const hasQty = /\b(?:qty|quantity)\s*[:x]?\s*\d+\b/i.test(nearby);
     const isExplicit = Boolean(labelMatch);
@@ -845,19 +845,31 @@ function parseOrderDetails(text) {
       + Math.min(alphaWords.length, 6) * 0.35
       - (/\b(?:order|return|refund|shipping|payment|address|support|policy)\b/i.test(cleaned) ? 5 : 0)
       - (cleaned.length < 8 ? 1 : 0);
-    if (isExplicit || hasPrice || hasQty) {
-      const item = cleanCandidate(labelMatch ? labelMatch[1] : line);
-      if (item && !excluded.test(item)) candidates.push({ index, item, score, line });
+    if (isExplicit || pricePattern.test(line) || hasPrice || hasQty) {
+      if (candidates.length) {
+        const previous = candidates[candidates.length - 1];
+        const gap = index - previous.index;
+        const hasOwnPrice = pricePattern.test(line);
+        const previousNearby = lines.slice(previous.index, Math.min(lines.length, previous.index + 4)).join(" ");
+        const sameProductBlock = gap <= 2 && !hasOwnPrice
+          && !pricePattern.test(lines.slice(previous.index, index).join(" "))
+          && /\b(?:qty|quantity)\s*[:x]?\s*\d+\b/i.test(previousNearby);
+        if (sameProductBlock && !isExplicit) {
+          previous.item = cleanCandidate(previous.item + " " + cleaned);
+          previous.lastIndex = index;
+          continue;
+        }
+      }
+      candidates.push({ index, lastIndex: index, item: cleaned, score, line });
     }
   }
-  candidates.sort((a, b) => a.index - b.index);
   const seen = new Set();
   const items = [];
   for (const candidate of candidates) {
     const key = candidate.item.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    const nearby = lines.slice(candidate.index, Math.min(lines.length, candidate.index + 4)).join(" ");
+    const nearby = lines.slice(candidate.index, Math.min(lines.length, candidate.index + 5)).join(" ");
     const inlinePrice = candidate.line.match(pricePattern)?.[0] || "";
     const nearbyPrice = nearby.match(pricePattern)?.[0] || "";
     const price = (inlinePrice || nearbyPrice).replace(/[$,]/g, "");
@@ -882,7 +894,6 @@ function parseOrderDetails(text) {
     orderTotal: field(/(?:order total|grand total|total)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i),
   };
 }
-
 function decodeEmailText(source) {
   let body = source.replace(/\r/g, "");
   const boundary = body.match(/boundary="?([^"\n;]+)"?/i)?.[1];
