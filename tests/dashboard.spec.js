@@ -291,7 +291,7 @@ test("automatically previews an uploaded order and submits only after review", a
   });
   await expect(page.locator('#return-form input[name="item"]')).toHaveValue("Wireless headphones");
   await expect(page.locator('#return-form input[name="orderReference"]')).toHaveValue("123-1234567-1234567");
-  await expect(page.locator("#order-read-status")).toContainText("Review or edit");
+  await expect(page.locator("#order-read-status")).toContainText("Review each item");
   await expect(page.locator("#read-order-details")).toHaveCount(0);
   expect(calls.create).toBe(0);
   await page.locator('#return-form input[name="item"]').fill("Wireless headphones - black");
