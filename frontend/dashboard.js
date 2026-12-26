@@ -1032,7 +1032,11 @@ element("#add-return").addEventListener("click", () => {
   setEntryTab("manual");
   element("#add-dialog").showModal();
 });
-element("#close-dialog").addEventListener("click", () => element("#add-dialog").close());
+element("#close-dialog").addEventListener("click", () => {
+  editingReturnId = null;
+  pendingImport = null;
+  element("#add-dialog").close();
+});
 const returnRetailer = element("#return-retailer");
 populateRetailers();
 updateCustomRetailerField();
@@ -1274,6 +1278,7 @@ element("#sign-out").addEventListener("click", async () => {
 element("#preview-email").addEventListener("click", () => {
   if (!currentUser) { openAuthDialog(); return; }
   pendingImport = null;
+  editingReturnId = null;
   element("#return-form").reset();
   element("#add-title").textContent = "Forward an Order Email";
   setEntryTab("forward");
