@@ -565,3 +565,153 @@ test("FAQ popup opens from the footer and keeps the page uncluttered", async ({ 
   await page.getByRole("button", { name: "Close frequently asked questions" }).click();
   await expect(dialog).toBeHidden();
 });
+
+
+test("finds unlabeled product names in retailer-independent receipt text locally", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.locator("#order-details-file").setInputFiles({
+    name: "store-receipt.txt", mimeType: "text/plain",
+    buffer: Buffer.from([
+      "PURCHASE CONFIRMATION",
+      "Wireless Noise Cancelling Headphones",
+      "$89.99",
+      "Quantity: 1",
+      "Order total: $94.99",
+      "Thank you for shopping",
+    ].join(String.fromCharCode(10))),
+  });
+  await expect(page.locator("#return-form [name=item]")).toHaveValue("Wireless Noise Cancelling Headphones");
+  await expect(page.locator("#return-form [name=value]")).toHaveValue("89.99");
+  await expect(page.locator("#order-read-status")).toContainText("Order details found");
+});
+
+
+test("extracts every product from a Target-style multi-item order screenshot", async ({ page }) => {
+  const calls = await signIn(page);
+  await page.evaluate(() => {
+    window.Tesseract = {
+      recognize: async () => ({
+        data: { text: [
+          "TARGET",
+          "Thank you for your order!",
+          "Order #9876543210",
+          "Placed today",
+          "Estimated delivery: Wed, Nov 18",
+          "Keurig K-Elite Single-Serve Coffee Maker -",
+          "Brushed Slate",
+          "Qty: 1",
+          "$149.99",
+          "Target Home Velvet Throw Pillow - Forest",
+          "Green",
+          "Qty: 2",
+          "$30.00 ($15.00 each)",
+          "Alex Johnson",
+          "789 Pine Street",
+          "Chicago, IL 60614",
+          "Order Summary",
+          "Subtotal (3 items) $179.99",
+          "Delivery Free",
+          "Discounts (Target Circle) -$15.00",
+          "Estimated Tax $14.85",
+          "Total $179.84",
+          "Target RedCard",
+        ].join(String.fromCharCode(10)) },
+      }),
+    };
+  });
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.locator("#order-details-file").setInputFiles({
+    name: "target-order.png", mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=", "base64"),
+  });
+  const rows = page.locator("#extracted-items-list [data-extracted-item]");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Keurig K-Elite Single-Serve Coffee Maker");
+  await expect(rows.nth(0)).toContainText("Brushed Slate");
+  await expect(rows.nth(0).locator("input").nth(1)).toHaveValue("149.99");
+  await expect(rows.nth(0).locator("input").nth(2)).toHaveValue("1");
+  await expect(rows.nth(1)).toContainText("Target Home Velvet Throw Pillow");
+  await expect(rows.nth(1)).toContainText("Forest Green");
+  await expect(rows.nth(1).locator("input").nth(1)).toHaveValue("30.00");
+  await expect(rows.nth(1).locator("input").nth(2)).toHaveValue("2");
+  await expect(page.locator("#order-read-status")).toContainText("2 items found");
+  await page.getByRole("button", { name: "Save return" }).click();
+  await expect(page.locator("#returns")).toContainText("Keurig K-Elite Single-Serve Coffee Maker");
+  await expect(page.locator("#returns")).toContainText("Target Home Velvet Throw Pillow");
+  expect(calls.create).toBe(2);
+});
+
+test("handles varied receipt layouts without mistaking totals, addresses, or payment text for products", async ({ page }) => {
+  const cases = [
+    {
+      name: "inline-price-and-quantity",
+      text: ["Walmart", "Order #W12345678", "USB-C Charging Hub $24.99 Qty: 1", "Wireless Mouse $18.50 Qty: 2", "Subtotal $61.99", "Tax $4.20", "Total $66.19"],
+      expected: [["USB-C Charging Hub", "24.99", "1"], ["Wireless Mouse", "18.50", "2"]],
+    },
+    {
+      name: "unlabeled-lines-separated-from-price",
+      text: ["PURCHASE CONFIRMATION", "Sony WH-1000XM5 Wireless Headphones", "$299.99", "Qty: 1", "Shipping $0.00", "Order total $299.99"],
+      expected: [["Sony WH-1000XM5 Wireless Headphones", "299.99", "1"]],
+    },
+    {
+      name: "explicit-product-labels",
+      text: ["Order confirmation", "Product: Ceramic Table Lamp", "Price: $42.00", "Quantity: 1", "Item 2: Linen Cushion Cover", "$16.00", "Qty: 2", "Subtotal $74.00"],
+      expected: [["Ceramic Table Lamp", "42.00", "1"], ["Linen Cushion Cover", "16.00", "2"]],
+    },
+    {
+      name: "summary-and-address-no-item",
+      text: ["ORDER CONFIRMATION", "Order number: 987654321", "Alex Johnson", "789 Pine Street", "Chicago, IL 60614", "Subtotal $50.00", "Delivery Free", "Estimated Tax $4.00", "Total $54.00", "Visa ending 1234"],
+      expected: [],
+    },
+  ];
+  for (const scenario of cases) {
+    await signIn(page);
+    await page.getByRole("button", { name: "+ Add return" }).click();
+    await page.locator("#order-details-file").setInputFiles({
+      name: scenario.name + ".txt", mimeType: "text/plain",
+      buffer: Buffer.from(scenario.text.join(String.fromCharCode(10))),
+    });
+    const rows = page.locator("#extracted-items-list [data-extracted-item]");
+    if (scenario.expected.length) {
+      await expect(rows).toHaveCount(scenario.expected.length);
+      for (let index = 0; index < scenario.expected.length; index += 1) {
+        await expect(rows.nth(index)).toContainText(scenario.expected[index][0]);
+        await expect(rows.nth(index).locator("input").nth(1)).toHaveValue(scenario.expected[index][1]);
+        await expect(rows.nth(index).locator("input").nth(2)).toHaveValue(scenario.expected[index][2]);
+      }
+    } else {
+      await expect(rows).toHaveCount(0);
+      await expect(page.locator("#return-form [name=item]")).toHaveValue("");
+    }
+    await page.goto("/app/");
+  }
+});
+
+
+test("runs retailer-independent extraction matrix across all 100 supported retailers", async ({ page }) => {
+  await signIn(page);
+  const retailers = ["Amazon","Walmart","eBay","Target","Best Buy","Costco","Sam's Club","Home Depot","Lowe's","Macy's","Kohl's","Nordstrom","Nordstrom Rack","TJ Maxx","Marshalls","Ross","Burlington","JCPenney","Dillard's","Neiman Marcus","Saks Fifth Avenue","Bloomingdale's","Gap","Old Navy","Banana Republic","Athleta","Nike","Adidas","Foot Locker","Dick's Sporting Goods","REI","Patagonia","Lululemon","Sephora","Ulta Beauty","Bath & Body Works","Victoria's Secret","IKEA","Wayfair","Chewy","Petco","PetSmart","Etsy","Temu","Shein","AliExpress","Apple","Samsung","Dell","HP","Kroger","Publix","Aldi","Trader Joe's","Whole Foods Market","Albertsons","Safeway","Meijer","H-E-B","Wegmans","Grocery Outlet","Sprouts Farmers Market","CVS","Walgreens","Rite Aid","Dollar General","Family Dollar","Five Below","Dollar Tree","GameStop","Micro Center","B&H Photo Video","Newegg","Adorama","Sony","Microsoft Store","Nintendo","Lenovo","Asus","Acer","Zappos","ASOS","Zara","H&M","Uniqlo","American Eagle","Abercrombie & Fitch","Hollister","Carter's","Gap Factory","The Children's Place","Overstock","Ashley Furniture","Pottery Barn","West Elm","Crate & Barrel","Williams Sonoma","Bed Bath & Beyond","Lands' End","LL Bean"];
+  const results = await page.evaluate((names) => {
+    const layouts = [
+      (store) => [store, "Order #AB123456", "Wireless Noise Cancelling Headphones $89.99 Qty: 1", "Subtotal $89.99", "Tax $7.20", "Total $97.19"],
+      (store) => [store, "Confirmation #ZX987654", "Product: Stainless Steel Water Bottle", "$24.50", "Quantity: 2", "Shipping Free", "Grand total $49.00"],
+      (store) => [store, "Order ID: CD7654321", "1. Ergonomic Office Chair - Black $129.00 Qty: 1", "2. USB-C Docking Station $59.99 Qty: 1", "Discount -$10.00", "Order total $178.99"],
+      (store) => [store, "Order #EF246810", "Item: Cotton Bath Towel Set", "Price: $34.00", "Qty: 1", "Ship to Alex Johnson", "Visa ending 1234", "Total $34.00"],
+    ];
+    const failures = [];
+    for (const retailer of names) {
+      for (let layout = 0; layout < layouts.length; layout += 1) {
+        const parsed = window.parseOrderDetails(layouts[layout](retailer).join(String.fromCharCode(10)));
+        if (parsed.retailer !== retailer) failures.push({ retailer, layout, field: "retailer", actual: parsed.retailer });
+        const expectedCount = layout === 2 ? 2 : 1;
+        if (parsed.items.length !== expectedCount) failures.push({ retailer, layout, field: "itemCount", actual: parsed.items.length, expected: expectedCount });
+        if (!parsed.items[0]?.item) failures.push({ retailer, layout, field: "firstItem", actual: parsed.items[0] });
+      }
+    }
+    return { retailerCount: names.length, layoutsPerRetailer: layouts.length, totalCases: names.length * layouts.length, failures };
+  }, retailers);
+  expect(results.retailerCount).toBe(100);
+  expect(results.totalCases).toBe(400);
+  expect(results.failures).toEqual([]);
+});
