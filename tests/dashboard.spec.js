@@ -687,3 +687,31 @@ test("handles varied receipt layouts without mistaking totals, addresses, or pay
     await page.goto("/app/");
   }
 });
+
+
+test("runs retailer-independent extraction matrix across all 100 supported retailers", async ({ page }) => {
+  await signIn(page);
+  const retailers = ["Amazon","Walmart","eBay","Target","Best Buy","Costco","Sam's Club","Home Depot","Lowe's","Macy's","Kohl's","Nordstrom","Nordstrom Rack","TJ Maxx","Marshalls","Ross","Burlington","JCPenney","Dillard's","Neiman Marcus","Saks Fifth Avenue","Bloomingdale's","Gap","Old Navy","Banana Republic","Athleta","Nike","Adidas","Foot Locker","Dick's Sporting Goods","REI","Patagonia","Lululemon","Sephora","Ulta Beauty","Bath & Body Works","Victoria's Secret","IKEA","Wayfair","Chewy","Petco","PetSmart","Etsy","Temu","Shein","AliExpress","Apple","Samsung","Dell","HP","Kroger","Publix","Aldi","Trader Joe's","Whole Foods Market","Albertsons","Safeway","Meijer","H-E-B","Wegmans","Grocery Outlet","Sprouts Farmers Market","CVS","Walgreens","Rite Aid","Dollar General","Family Dollar","Five Below","Dollar Tree","GameStop","Micro Center","B&H Photo Video","Newegg","Adorama","Sony","Microsoft Store","Nintendo","Lenovo","Asus","Acer","Zappos","ASOS","Zara","H&M","Uniqlo","American Eagle","Abercrombie & Fitch","Hollister","Carter's","Gap Factory","The Children's Place","Overstock","Ashley Furniture","Pottery Barn","West Elm","Crate & Barrel","Williams Sonoma","Bed Bath & Beyond","Lands' End","LL Bean"];
+  const results = await page.evaluate((names) => {
+    const layouts = [
+      (store) => [store, "Order #AB123456", "Wireless Noise Cancelling Headphones $89.99 Qty: 1", "Subtotal $89.99", "Tax $7.20", "Total $97.19"],
+      (store) => [store, "Confirmation #ZX987654", "Product: Stainless Steel Water Bottle", "$24.50", "Quantity: 2", "Shipping Free", "Grand total $49.00"],
+      (store) => [store, "Order ID: CD7654321", "1. Ergonomic Office Chair - Black $129.00 Qty: 1", "2. USB-C Docking Station $59.99 Qty: 1", "Discount -$10.00", "Order total $178.99"],
+      (store) => [store, "Order #EF246810", "Item: Cotton Bath Towel Set", "Price: $34.00", "Qty: 1", "Ship to Alex Johnson", "Visa ending 1234", "Total $34.00"],
+    ];
+    const failures = [];
+    for (const retailer of names) {
+      for (let layout = 0; layout < layouts.length; layout += 1) {
+        const parsed = window.parseOrderDetails(layouts[layout](retailer).join(String.fromCharCode(10)));
+        if (parsed.retailer !== retailer) failures.push({ retailer, layout, field: "retailer", actual: parsed.retailer });
+        const expectedCount = layout === 2 ? 2 : 1;
+        if (parsed.items.length !== expectedCount) failures.push({ retailer, layout, field: "itemCount", actual: parsed.items.length, expected: expectedCount });
+        if (!parsed.items[0]?.item) failures.push({ retailer, layout, field: "firstItem", actual: parsed.items[0] });
+      }
+    }
+    return { retailerCount: names.length, layoutsPerRetailer: layouts.length, totalCases: names.length * layouts.length, failures };
+  }, retailers);
+  expect(results.retailerCount).toBe(100);
+  expect(results.totalCases).toBe(400);
+  expect(results.failures).toEqual([]);
+});
