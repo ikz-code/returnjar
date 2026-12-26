@@ -811,71 +811,88 @@ function setEntryTab(value) {
 function parseOrderDetails(text) {
   const source = String(text || "").replace(/\r/g, "").replace(/=\r?\n/g, "");
   const field = (pattern) => source.match(pattern)?.[1]?.trim() || "";
-  const retailer = popularRetailers.find((name) => source.toLowerCase().includes(name.toLowerCase())) || "";
+  const lines = source.split("\n").map((line) => line.replace(/[|¦]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const retailer = popularRetailers.slice().sort((a, b) => b.length - a.length)
+    .find((name) => source.toLowerCase().includes(name.toLowerCase())) || "";
   const orderReference = field(/(?:order\s*(?:number|no\.?|#|id|reference)?|confirmation\s*(?:number|#))\s*[:#-]?\s*([A-Z0-9-]{5,})/i);
   const deadlineText = field(/(?:return\s*(?:by|deadline|before)|ship\s*by|send\s*by)\s*[:#-]?\s*([^\n]+)/i);
   const purchaseText = field(/(?:order date|purchase date|ordered on|date ordered)\s*[:#-]?\s*([^\n]+)/i);
   const refundText = field(/refund(?: amount)?\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
-  const lines = source.split("\n").map((line) => line.replace(/[|¦]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
-  const excluded = /\b(?:order\s*(?:number|no\.?|#|id|date|total|summary)|confirmation|invoice|receipt|subtotal|grand total|total|tax|shipping|delivery|discount|promotion|payment|billing|shipping address|tracking|return policy|thank you|sku|upc|website|customer service|help center|sold by|ship to|bill to|card ending|visa|mastercard|paypal|gift card)\b/i;
   const pricePattern = /\$\s*\d{1,5}(?:,\d{3})*(?:\.\d{2})?/;
-  const cleanCandidate = (line) => line
-    .replace(/^\s*(?:item|product|description|name)\s*(?:name)?\s*(?:#?\d+)?\s*[:#-]\s*/i, "")
-    .replace(/^\s*(?:\d+[.)]\s*)/, "")
+  const priceOnly = /^\$?\s*\d{1,5}(?:,\d{3})*(?:\.\d{2})?(?:\s*\([^)]*\))?$/;
+  const quantityPattern = /\b(?:qty|quantity)\s*[:x]?\s*(\d+)\b/i;
+  const excluded = /^(?:order\b|confirmation\b|invoice\b|receipt\b|subtotal\b|grand total\b|total\b|tax\b|shipping\b|delivery\b|discount\b|promotion\b|payment\b|billing\b|tracking\b|return policy\b|thank you\b|sku\b|upc\b|website\b|customer service\b|help center\b|sold by\b|ship to\b|bill to\b|card ending\b|visa\b|mastercard\b|paypal\b|gift card\b|price\b|unit price\b|estimated\b|placed\b|date\b|support\b)/i;
+  const cleanCandidate = (value) => value
+    .replace(/^\s*(?:item|product|description)\s*(?:name)?\s*#?\s*\d*\s*[:#-]\s*/i, "")
+    .replace(/^\s*\d+[.)]\s*/, "")
     .replace(/\s+\b(?:qty|quantity)\s*[:x]?\s*\d+\b.*$/i, "")
     .replace(/\s*(?:[-–—|]\s*)?\$\s*\d{1,5}(?:,\d{3})*(?:\.\d{2})?/gi, "")
-    .replace(/\s+\b(?:size|color|colour)\s*[:#-].*$/i, "")
     .replace(/\s{2,}/g, " ").replace(/^[\W_]+|[\W_]+$/g, "").trim();
-  const explicit = /^(?:item|product|description)(?:\s*(?:name)?\s*#?\s*\d+)?\s*[:#-]\s*(.+)$/i;
-  const candidates = [];
+  const explicitPattern = /^(?:item|product|description)(?:\s*(?:name)?\s*#?\s*\d*)?\s*[:#-]\s*(.+)$/i;
+  const retailerLine = (line) => retailer && line.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+    === retailer.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const items = [];
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
-    if (excluded.test(line)) continue;
-    const labelMatch = line.match(explicit);
-    const cleaned = cleanCandidate(labelMatch ? labelMatch[1] : line);
-    const alphaWords = cleaned.match(/[A-Za-z][A-Za-z0-9'&+./-]*/g) || [];
-    if (cleaned.length < 4 || cleaned.length > 140 || alphaWords.length < 2) continue;
-    if (/^(?:https?:|www\.|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i.test(cleaned)) continue;
-    if (/\b(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}-\d{2}-\d{2})\b/.test(cleaned)) continue;
-    const nearby = lines.slice(Math.max(0, index - 1), Math.min(lines.length, index + 4)).join(" ");
-    const hasPrice = pricePattern.test(line) || pricePattern.test(nearby);
-    const hasQty = /\b(?:qty|quantity)\s*[:x]?\s*\d+\b/i.test(nearby);
-    const isExplicit = Boolean(labelMatch);
-    const score = (isExplicit ? 8 : 0) + (hasPrice ? 4 : 0) + (hasQty ? 2 : 0)
-      + Math.min(alphaWords.length, 6) * 0.35
-      - (/\b(?:order|return|refund|shipping|payment|address|support|policy)\b/i.test(cleaned) ? 5 : 0)
-      - (cleaned.length < 8 ? 1 : 0);
-    if (isExplicit || pricePattern.test(line) || hasPrice || hasQty) {
-      if (candidates.length) {
-        const previous = candidates[candidates.length - 1];
-        const gap = index - previous.index;
-        const hasOwnPrice = pricePattern.test(line);
-        const previousNearby = lines.slice(previous.index, Math.min(lines.length, previous.index + 4)).join(" ");
-        const sameProductBlock = gap <= 2 && !hasOwnPrice
-          && !pricePattern.test(lines.slice(previous.index, index).join(" "))
-          && /\b(?:qty|quantity)\s*[:x]?\s*\d+\b/i.test(previousNearby);
-        if (sameProductBlock && !isExplicit) {
-          previous.item = cleanCandidate(previous.item + " " + cleaned);
-          previous.lastIndex = index;
+    if (excluded.test(line) || retailerLine(line)) continue;
+    const explicit = line.match(explicitPattern);
+    const inlinePrice = line.match(pricePattern)?.[0] || "";
+    const inlineQuantity = line.match(quantityPattern)?.[1] || "";
+    const candidateText = cleanCandidate(explicit ? explicit[1] : line);
+    const words = candidateText.match(/[A-Za-z][A-Za-z0-9'&+./-]*/g) || [];
+    if (candidateText.length < 4 || candidateText.length > 140 || words.length < 2) continue;
+    if (/^(?:https?:|www\.|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i.test(candidateText)) continue;
+    if (/\b(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}-\d{2}-\d{2})\b/.test(candidateText)) continue;
+
+    let itemName = candidateText;
+    let price = inlinePrice;
+    let quantity = inlineQuantity;
+    let end = index;
+    if (!inlinePrice) {
+      let foundPrice = false;
+      for (let cursor = index + 1; cursor < Math.min(lines.length, index + 4); cursor += 1) {
+        const detail = lines[cursor];
+        if (excluded.test(detail) || retailerLine(detail)) break;
+        const detailPrice = detail.match(pricePattern)?.[0] || "";
+        const detailQuantity = detail.match(quantityPattern)?.[1] || "";
+        if (priceOnly.test(detail.replace(/,/g, "")) || detailPrice && /^(?:price|unit price)\b/i.test(detail)) {
+          price = detailPrice || detail.match(/^\$?\s*[\d,.]+/)?.[0] || "";
+          end = cursor;
+          foundPrice = true;
+          break;
+        }
+        if (detailQuantity) {
+          quantity = detailQuantity;
+          end = cursor;
           continue;
         }
+        if (detailPrice) {
+          price = detailPrice;
+          end = cursor;
+          foundPrice = true;
+          break;
+        }
+        if (/^(?:size|color|colour)\s*[:#-]/i.test(detail)) {
+          itemName += " " + detail.replace(/^(?:size|color|colour)\s*[:#-]\s*/i, "");
+          end = cursor;
+          continue;
+        }
+        const detailWords = detail.match(/[A-Za-z][A-Za-z0-9'&+./-]*/g) || [];
+        if (!explicit && detailWords.length >= 1 && detail.length <= 55 && !/\d{3,}/.test(detail)) {
+          itemName += " " + detail;
+          end = cursor;
+          continue;
+        }
+        break;
       }
-      candidates.push({ index, lastIndex: index, item: cleaned, score, line });
+      if (!foundPrice && !explicit) continue;
     }
-  }
-  const seen = new Set();
-  const items = [];
-  for (const candidate of candidates) {
-    const key = candidate.item.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    const nearby = lines.slice(candidate.index, Math.min(lines.length, candidate.index + 5)).join(" ");
-    const inlinePrice = candidate.line.match(pricePattern)?.[0] || "";
-    const nearbyPrice = nearby.match(pricePattern)?.[0] || "";
-    const price = (inlinePrice || nearbyPrice).replace(/[$,]/g, "");
-    const inlineQuantity = nearby.match(/\b(?:qty|quantity)\s*[:x]?\s*(\d+)\b/i)?.[1] || "";
-    const quantity = Math.max(1, Number(inlineQuantity || 1));
-    items.push({ item: candidate.item, value: price, quantity });
+    itemName = cleanCandidate(itemName);
+    const key = itemName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (key && !items.some((entry) => entry.item.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === key)) {
+      items.push({ item: itemName, value: (price || "").replace(/[$,]/g, ""), quantity: Math.max(1, Number(quantity || 1)) });
+    }
+    index = Math.max(index, end);
   }
   if (!items.length) {
     const labelled = field(/(?:item(?: name)?|product(?: name)?|description)\s*[:#-]\s*([^\n]+)/i);
@@ -893,8 +910,7 @@ function parseOrderDetails(text) {
     value: items[0]?.value || refundText,
     orderTotal: field(/(?:order total|grand total|total)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i),
   };
-}
-function decodeEmailText(source) {
+}function decodeEmailText(source) {
   let body = source.replace(/\r/g, "");
   const boundary = body.match(/boundary="?([^"\n;]+)"?/i)?.[1];
   body = body.split(/\n\n/).slice(1).join("\n\n") || body;
