@@ -3,7 +3,7 @@ const { test, expect } = require("@playwright/test");
 async function mockApi(page, options = {}) {
   const accounts = new Map(options.accounts || []);
   const returns = [...(options.initialReturns || [])];
-  const calls = { create: 0, reset: 0, resetConfirm: 0 };
+  const calls = { create: 0, reset: 0, resetConfirm: 0, csrf: 0 };
   let authenticatedEmail = null;
 
   await page.route("https://api.returnjar.com/**", async (route) => {
@@ -11,17 +11,17 @@ async function mockApi(page, options = {}) {
     const url = new URL(request.url());
     const method = request.method();
 
-    if (url.pathname === "/api/auth/password-reset/confirm" && method === "POST") {
+    if (url.pathname === "/api/auth/csrf" && method === "GET") {\n      calls.csrf += 1;\n      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ headerName: "X-XSRF-TOKEN", token: "test-csrf-token" }) });\n    }\n\n    if (url.pathname === "/api/auth/password-reset/confirm" && method === "POST") {
       calls.resetConfirm += 1;
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ message: "Your password has been reset. You can now sign in." }) });
     }
 
     if (url.pathname === "/api/auth/password-reset" && method === "POST") {
       calls.reset += 1;
-      return route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ accepted: true }) });
+      return route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ message: "If an account exists for that email, a password reset link will be sent." }) });
     }
 
-    if (url.pathname === "/api/email-imports" && method === "GET") {
+    if (url.pathname === "/api/imports" && method === "GET") {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -37,7 +37,7 @@ async function mockApi(page, options = {}) {
       });
     }
 
-    if (url.pathname === "/api/account/me" && method === "GET") {
+    if (url.pathname === "/api/auth/me" && method === "GET") {
       if (!authenticatedEmail) {
         return route.fulfill({
           status: 401,
@@ -67,14 +67,14 @@ async function mockApi(page, options = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ accessToken: "test-token", tokenType: "Bearer", email }),
+        body: JSON.stringify({ authenticated: true, email }),
       });
     }
 
     if (url.pathname === "/api/auth/login" && method === "POST") {
       const payload = request.postDataJSON();
       const email = (payload.email || "").trim().toLowerCase();
-      if (accounts.get(email) !== payload.password) {
+      if (accounts.get(email) !== payload.get("password")) {
         return route.fulfill({
           status: 401,
           contentType: "application/json",
@@ -321,7 +321,7 @@ test("forgot password opens an email reset form and submits the request", async 
 
 test("shows forwarded return count and allows optional platform filtering", async ({ page }) => {
   await signIn(page);
-  await page.route("https://api.returnjar.com/api/email-imports", async (route) => route.fulfill({
+  await page.route("https://api.returnjar.com/api/imports", async (route) => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify([{ id: "import-1", status: "READY", source: "FORWARDED_EMAIL", items: [
       { id: "a", retailer: "Amazon", itemName: "Headphones", orderReference: "AMZ-1", reviewState: "PENDING" },
