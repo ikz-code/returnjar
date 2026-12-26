@@ -1032,11 +1032,18 @@ if (resetTokenFromUrl) {
 element("#password-reset-confirm-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const password = element("#new-password").value;
+  const confirmPassword = element("#confirm-new-password").value;
   const message = element("#password-reset-confirm-message");
   message.hidden = true;
   if (new TextEncoder().encode(password).length < 12 || new TextEncoder().encode(password).length > 72) {
     message.textContent = "Use a password between 12 and 72 UTF-8 bytes.";
     message.hidden = false;
+    return;
+  }
+  if (password !== confirmPassword) {
+    message.textContent = "The passwords do not match. Please enter the same password in both fields.";
+    message.hidden = false;
+    element("#confirm-new-password").focus();
     return;
   }
   const submit = element("#password-reset-confirm-submit");
