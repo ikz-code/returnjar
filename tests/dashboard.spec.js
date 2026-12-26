@@ -3,7 +3,7 @@ const { test, expect } = require("@playwright/test");
 async function mockApi(page, options = {}) {
   const accounts = new Map(options.accounts || []);
   const returns = [...(options.initialReturns || [])];
-  const calls = { create: 0, reset: 0, resetConfirm: 0 };
+  const calls = { create: 0, reset: 0, resetConfirm: 0, csrf: 0 };
   let authenticatedEmail = null;
 
   await page.route("https://api.returnjar.com/**", async (route) => {
@@ -18,16 +18,17 @@ async function mockApi(page, options = {}) {
 
     if (url.pathname === "/api/auth/password-reset" && method === "POST") {
       calls.reset += 1;
-      return route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ accepted: true }) });
+      return route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ message: "If an account exists for that email, a password reset link will be sent." }) });
     }
 
-    if (url.pathname === "/api/email-imports" && method === "GET") {
+    if (url.pathname === "/api/imports" && method === "GET") {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify(options.imports || []),
       });
     }
+
 
     if (url.pathname === "/api/auth/csrf" && method === "GET") {
       return route.fulfill({
@@ -37,7 +38,7 @@ async function mockApi(page, options = {}) {
       });
     }
 
-    if (url.pathname === "/api/account/me" && method === "GET") {
+    if (url.pathname === "/api/auth/me" && method === "GET") {
       if (!authenticatedEmail) {
         return route.fulfill({
           status: 401,
@@ -63,18 +64,17 @@ async function mockApi(page, options = {}) {
         });
       }
       accounts.set(email, payload.password);
-      authenticatedEmail = email;
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ accessToken: "test-token", tokenType: "Bearer", email }),
+        body: JSON.stringify({ email }),
       });
     }
 
     if (url.pathname === "/api/auth/login" && method === "POST") {
-      const payload = request.postDataJSON();
-      const email = (payload.email || "").trim().toLowerCase();
-      if (accounts.get(email) !== payload.password) {
+      const payload = new URLSearchParams(request.postData() || "");
+      const email = (payload.get("email") || "").trim().toLowerCase();
+      if (accounts.get(email) !== payload.get("password")) {
         return route.fulfill({
           status: 401,
           contentType: "application/json",
@@ -85,7 +85,7 @@ async function mockApi(page, options = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ accessToken: "test-token", tokenType: "Bearer", email }),
+        body: JSON.stringify({ authenticated: true, email }),
       });
     }
 
@@ -204,7 +204,7 @@ test("shows inline errors for invalid email and short registration password", as
   await page.locator("#auth-password").fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#auth-error")).toHaveText(
-    "Enter a valid email address.",
+    "Enter a valid email address, such as name@example.com.",
   );
   await page.locator("#auth-email").fill("valid@example.com");
   await page.getByRole("button", { name: "Create account" }).click();
@@ -321,7 +321,7 @@ test("forgot password opens an email reset form and submits the request", async 
 
 test("shows forwarded return count and allows optional platform filtering", async ({ page }) => {
   await signIn(page);
-  await page.route("https://api.returnjar.com/api/email-imports", async (route) => route.fulfill({
+  await page.route("https://api.returnjar.com/api/imports", async (route) => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify([{ id: "import-1", status: "READY", source: "FORWARDED_EMAIL", items: [
       { id: "a", retailer: "Amazon", itemName: "Headphones", orderReference: "AMZ-1", reviewState: "PENDING" },
@@ -343,6 +343,11 @@ test("reset email link lets the user choose a new password", async ({ page }) =>
   await page.goto("/app/?resetToken=one-time-token");
   await expect(page.getByRole("dialog", { name: "Choose a new password" })).toBeVisible();
   await page.locator("#new-password").fill("a-new-strong-password");
+  await page.locator("#confirm-new-password").fill("a-different-password");
+  await page.getByRole("button", { name: "Update password" }).click();
+  await expect(page.locator("#password-reset-confirm-message")).toContainText("passwords do not match");
+  expect(calls.resetConfirm).toBe(0);
+  await page.locator("#confirm-new-password").fill("a-new-strong-password");
   await page.getByRole("button", { name: "Update password" }).click();
   await expect(page.locator("#password-reset-confirm-message")).toContainText("Your password has been reset");
   expect(calls.resetConfirm).toBe(1);
@@ -423,7 +428,7 @@ test("reads an order screenshot through OCR and separates item prices from the o
   });
   await page.getByRole("button", { name: "+ Add return" }).click();
   await page.locator("#order-details-file").setInputFiles({
-    name: "amazon-order.png", mimeType: "image/png", buffer: Buffer.from("test-image-bytes"),
+    name: "amazon-order.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=", "base64"),
   });
   const rows = page.locator("#extracted-items-list [data-extracted-item]");
   await expect(rows).toHaveCount(2);

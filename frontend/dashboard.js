@@ -76,7 +76,8 @@ const retailerVisuals = {
 
 let returns = [];
 let currentUser = null;
-let accessToken = sessionStorage.getItem("returnjar.accessToken") || "";
+let csrfToken = "";
+let csrfHeader = "X-XSRF-TOKEN";
 
 let authMode = "login";
 let pendingImport = null;
@@ -151,6 +152,20 @@ function setMessage(message, isError = false) {
   node.classList.toggle("error-message", isError);
 }
 
+async function getCsrfToken() {
+  if (csrfToken) return;
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/api/auth/csrf`, { credentials: "include" });
+  } catch {
+    throw new Error("We couldn't reach ReturnJar. Check your connection and try again.");
+  }
+  if (!response.ok) throw new Error("Could not start a secure session. Please refresh and try again.");
+  const data = await response.json();
+  csrfToken = data.token;
+  csrfHeader = data.headerName || "X-XSRF-TOKEN";
+}
+
 function apiErrorMessage(data, status, path) {
   if (status === 409 && path === "/api/auth/register") {
     return "An account with this email already exists. Sign in instead, or use a different email address.";
@@ -174,14 +189,17 @@ function apiErrorMessage(data, status, path) {
 async function apiRequest(path, options = {}) {
   const method = (options.method || "GET").toUpperCase();
   const headers = new Headers(options.headers || {});
-  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  if (["POST", "PATCH", "PUT", "DELETE"].includes(method)) {
+    await getCsrfToken();
+    headers.set(csrfHeader, csrfToken);
+  }
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
       method,
       headers,
-      credentials: "omit",
+      credentials: "include",
     });
   } catch {
     throw new Error("We couldn't reach ReturnJar. Check your connection and try again.");
@@ -421,7 +439,7 @@ async function loadReturns() {
 async function restoreSession() {
   const isPasswordReset = new URLSearchParams(window.location.search).has("resetToken");
   try {
-    const account = await apiRequest("/api/account/me");
+    const account = await apiRequest("/api/auth/me");
     setSignedIn(account);
     await loadReturns();
   } catch (error) {
@@ -560,7 +578,7 @@ async function loadEmailImports() {
   if (!countNode || !listNode) return;
   countNode.textContent = "Loading your forwarded orders…";
   try {
-    emailImports = await apiRequest("/api/email-imports");
+    emailImports = await apiRequest("/api/imports");
     const platforms = [...new Set(emailImports.flatMap((entry) =>
       (entry.items || []).map((item) => item.retailer).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
     const filter = element("#import-platform-filter");
@@ -1014,11 +1032,18 @@ if (resetTokenFromUrl) {
 element("#password-reset-confirm-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const password = element("#new-password").value;
+  const confirmPassword = element("#confirm-new-password").value;
   const message = element("#password-reset-confirm-message");
   message.hidden = true;
   if (new TextEncoder().encode(password).length < 12 || new TextEncoder().encode(password).length > 72) {
     message.textContent = "Use a password between 12 and 72 UTF-8 bytes.";
     message.hidden = false;
+    return;
+  }
+  if (password !== confirmPassword) {
+    message.textContent = "The passwords do not match. Please enter the same password in both fields.";
+    message.hidden = false;
+    element("#confirm-new-password").focus();
     return;
   }
   const submit = element("#password-reset-confirm-submit");
@@ -1054,21 +1079,27 @@ element("#auth-form").addEventListener("submit", async (event) => {
   const errorNode = element("#auth-error");
   const showAuthError = (message) => { errorNode.textContent = message; errorNode.hidden = false; };
   errorNode.textContent = ""; errorNode.hidden = true;
-  if (!email || !emailField.checkValidity()) { showAuthError("Enter a valid email address."); emailField.focus(); return; }
+  if (!email || !emailField.checkValidity()) { showAuthError("Enter a valid email address, such as name@example.com."); emailField.focus(); return; }
   if (!password) { showAuthError("Enter your password."); element("#auth-password").focus(); return; }
   if (authMode === "register" && password.length < 12) { showAuthError("Your password must be at least 12 characters long."); return; }
   if (authMode === "register" && new TextEncoder().encode(password).length > 72) { showAuthError("Your password is too long. Use no more than 72 UTF-8 bytes."); return; }
   const submit = element("#auth-submit"); submit.disabled = true;
   try {
-    const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
-    const session = await apiRequest(endpoint, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
+    if (authMode === "register") {
+      await apiRequest("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+    }
+    const session = await apiRequest("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ email, password }),
     });
-    accessToken = session.accessToken;
-    if (!accessToken) throw new Error("Sign-in did not return a secure access token.");
-    sessionStorage.setItem("returnjar.accessToken", accessToken);
-    const account = await apiRequest("/api/account/me");
+    if (!session?.authenticated) throw new Error("Sign-in could not be confirmed. Please try again.");
+    csrfToken = "";
+    const account = await apiRequest("/api/auth/me");
     setSignedIn(account);
     await loadReturns();
     if (authMode === "register") setMessage("Account created.");
@@ -1087,7 +1118,7 @@ element("#password-toggle").addEventListener("click", () => {
 
 element("#sign-out").addEventListener("click", async () => {
   try {
-    accessToken = ""; sessionStorage.removeItem("returnjar.accessToken");
+    await apiRequest("/api/auth/logout", { method: "POST" });
   } catch (error) {
     setMessage(error.message, true);
     return;
@@ -1096,7 +1127,7 @@ element("#sign-out").addEventListener("click", async () => {
   element(".site-header").hidden = true;
   element("#dashboard").hidden = true;
   returns = [];
-  accessToken = ""; sessionStorage.removeItem("returnjar.accessToken");
+  csrfToken = "";
   element("#account-menu").open = false;
   element("#account-menu").hidden = true;
   element("#account-button").hidden = false;
