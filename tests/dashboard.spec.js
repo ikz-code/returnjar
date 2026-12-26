@@ -204,7 +204,7 @@ test("shows inline errors for invalid email and short registration password", as
   await page.locator("#auth-password").fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("#auth-error")).toHaveText(
-    "Enter a valid email address.",
+    "Enter a valid email address, such as name@example.com.",
   );
   await page.locator("#auth-email").fill("valid@example.com");
   await page.getByRole("button", { name: "Create account" }).click();
