@@ -565,3 +565,23 @@ test("FAQ popup opens from the footer and keeps the page uncluttered", async ({ 
   await page.getByRole("button", { name: "Close frequently asked questions" }).click();
   await expect(dialog).toBeHidden();
 });
+
+
+test("finds unlabeled product names in retailer-independent receipt text locally", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.locator("#order-details-file").setInputFiles({
+    name: "store-receipt.txt", mimeType: "text/plain",
+    buffer: Buffer.from([
+      "PURCHASE CONFIRMATION",
+      "Wireless Noise Cancelling Headphones",
+      "$89.99",
+      "Quantity: 1",
+      "Order total: $94.99",
+      "Thank you for shopping",
+    ].join("\\n")),
+  });
+  await expect(page.locator("#return-form [name=item]")).toHaveValue("Wireless Noise Cancelling Headphones");
+  await expect(page.locator("#return-form [name=value]")).toHaveValue("89.99");
+  await expect(page.locator("#order-read-status")).toContainText("Order details found");
+});
