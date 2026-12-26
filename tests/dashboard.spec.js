@@ -64,11 +64,10 @@ async function mockApi(page, options = {}) {
         });
       }
       accounts.set(email, payload.password);
-      authenticatedEmail = email;
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ authenticated: true, email }),
+        body: JSON.stringify({ email }),
       });
     }
 
