@@ -342,3 +342,16 @@ textarea { resize:vertical; }
 
 /* Quiet, consistent footer navigation for company and policy information. */
 .app-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:42px;padding:20px 0 4px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}.app-footer nav{display:flex;gap:10px 18px;flex-wrap:wrap}.app-footer a{color:var(--green);font-weight:650;text-decoration:none}.app-footer a:hover{text-decoration:underline;text-underline-offset:3px}@media(max-width:700px){.app-footer{align-items:flex-start;flex-direction:column}.app-footer nav{gap:10px 16px}}
+
+
+.return-card[tabindex="0"] { cursor:pointer; }
+.return-card[tabindex="0"]:focus-visible { outline:2px solid var(--forest); outline-offset:3px; }
+#custom-retailer-field { grid-column:1/-1; }
+.return-details-dialog { width:min(560px,calc(100% - 20px)); }
+.return-detail-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:18px 0; }
+.return-detail-list > div { min-width:0; padding:11px 12px; border:1px solid var(--line); border-radius:8px; background:var(--paper); }
+.return-detail-list dt { color:var(--quiet); font-size:12px; font-weight:650; }
+.return-detail-list dd { margin:4px 0 0; overflow-wrap:anywhere; font-size:14px; font-weight:650; }
+.return-details-dialog [data-edit-return] { min-width:100px; }
+.return-details-dialog .dialog-heading { margin-bottom:8px; }
+@media(max-width:560px) { .return-detail-list { grid-template-columns:1fr; } }
