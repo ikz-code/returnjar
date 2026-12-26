@@ -616,7 +616,7 @@ test("extracts every product from a Target-style multi-item order screenshot", a
           "Estimated Tax $14.85",
           "Total $179.84",
           "Target RedCard",
-        ].join("\\n") },
+        ].join(String.fromCharCode(10)) },
       }),
     };
   });
