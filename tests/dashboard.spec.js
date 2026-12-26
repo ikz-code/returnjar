@@ -585,3 +585,105 @@ test("finds unlabeled product names in retailer-independent receipt text locally
   await expect(page.locator("#return-form [name=value]")).toHaveValue("89.99");
   await expect(page.locator("#order-read-status")).toContainText("Order details found");
 });
+
+
+test("extracts every product from a Target-style multi-item order screenshot", async ({ page }) => {
+  const calls = await signIn(page);
+  await page.evaluate(() => {
+    window.Tesseract = {
+      recognize: async () => ({
+        data: { text: [
+          "TARGET",
+          "Thank you for your order!",
+          "Order #9876543210",
+          "Placed today",
+          "Estimated delivery: Wed, Nov 18",
+          "Keurig K-Elite Single-Serve Coffee Maker -",
+          "Brushed Slate",
+          "Qty: 1",
+          "$149.99",
+          "Target Home Velvet Throw Pillow - Forest",
+          "Green",
+          "Qty: 2",
+          "$30.00 ($15.00 each)",
+          "Alex Johnson",
+          "789 Pine Street",
+          "Chicago, IL 60614",
+          "Order Summary",
+          "Subtotal (3 items) $179.99",
+          "Delivery Free",
+          "Discounts (Target Circle) -$15.00",
+          "Estimated Tax $14.85",
+          "Total $179.84",
+          "Target RedCard",
+        ].join("\\n") },
+      }),
+    };
+  });
+  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.locator("#order-details-file").setInputFiles({
+    name: "target-order.png", mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=", "base64"),
+  });
+  const rows = page.locator("#extracted-items-list [data-extracted-item]");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Keurig K-Elite Single-Serve Coffee Maker");
+  await expect(rows.nth(0)).toContainText("Brushed Slate");
+  await expect(rows.nth(0).locator("input").nth(1)).toHaveValue("149.99");
+  await expect(rows.nth(0).locator("input").nth(2)).toHaveValue("1");
+  await expect(rows.nth(1)).toContainText("Target Home Velvet Throw Pillow");
+  await expect(rows.nth(1)).toContainText("Forest Green");
+  await expect(rows.nth(1).locator("input").nth(1)).toHaveValue("30.00");
+  await expect(rows.nth(1).locator("input").nth(2)).toHaveValue("2");
+  await expect(page.locator("#order-read-status")).toContainText("2 items found");
+  await page.getByRole("button", { name: "Save return" }).click();
+  await expect(page.locator("#returns")).toContainText("Keurig K-Elite Single-Serve Coffee Maker");
+  await expect(page.locator("#returns")).toContainText("Target Home Velvet Throw Pillow");
+  expect(calls.create).toBe(2);
+});
+
+test("handles varied receipt layouts without mistaking totals, addresses, or payment text for products", async ({ page }) => {
+  const cases = [
+    {
+      name: "inline-price-and-quantity",
+      text: ["Walmart", "Order #W12345678", "USB-C Charging Hub $24.99 Qty: 1", "Wireless Mouse $18.50 Qty: 2", "Subtotal $61.99", "Tax $4.20", "Total $66.19"],
+      expected: [["USB-C Charging Hub", "24.99", "1"], ["Wireless Mouse", "18.50", "2"]],
+    },
+    {
+      name: "unlabeled-lines-separated-from-price",
+      text: ["PURCHASE CONFIRMATION", "Sony WH-1000XM5 Wireless Headphones", "$299.99", "Qty: 1", "Shipping $0.00", "Order total $299.99"],
+      expected: [["Sony WH-1000XM5 Wireless Headphones", "299.99", "1"]],
+    },
+    {
+      name: "explicit-product-labels",
+      text: ["Order confirmation", "Product: Ceramic Table Lamp", "Price: $42.00", "Quantity: 1", "Item 2: Linen Cushion Cover", "$16.00", "Qty: 2", "Subtotal $74.00"],
+      expected: [["Ceramic Table Lamp", "42.00", "1"], ["Linen Cushion Cover", "16.00", "2"]],
+    },
+    {
+      name: "summary-and-address-no-item",
+      text: ["ORDER CONFIRMATION", "Order number: 987654321", "Alex Johnson", "789 Pine Street", "Chicago, IL 60614", "Subtotal $50.00", "Delivery Free", "Estimated Tax $4.00", "Total $54.00", "Visa ending 1234"],
+      expected: [],
+    },
+  ];
+  for (const scenario of cases) {
+    await signIn(page);
+    await page.getByRole("button", { name: "+ Add return" }).click();
+    await page.locator("#order-details-file").setInputFiles({
+      name: scenario.name + ".txt", mimeType: "text/plain",
+      buffer: Buffer.from(scenario.text.join(String.fromCharCode(10))),
+    });
+    const rows = page.locator("#extracted-items-list [data-extracted-item]");
+    if (scenario.expected.length) {
+      await expect(rows).toHaveCount(scenario.expected.length);
+      for (let index = 0; index < scenario.expected.length; index += 1) {
+        await expect(rows.nth(index)).toContainText(scenario.expected[index][0]);
+        await expect(rows.nth(index).locator("input").nth(1)).toHaveValue(scenario.expected[index][1]);
+        await expect(rows.nth(index).locator("input").nth(2)).toHaveValue(scenario.expected[index][2]);
+      }
+    } else {
+      await expect(rows).toHaveCount(0);
+      await expect(page.locator("#return-form [name=item]")).toHaveValue("");
+    }
+    await page.goto("/app/");
+  }
+});
