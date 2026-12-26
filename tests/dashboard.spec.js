@@ -423,7 +423,7 @@ test("reads an order screenshot through OCR and separates item prices from the o
   });
   await page.getByRole("button", { name: "+ Add return" }).click();
   await page.locator("#order-details-file").setInputFiles({
-    name: "amazon-order.png", mimeType: "image/png", buffer: Buffer.from("test-image-bytes"),
+    name: "amazon-order.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=", "base64"),
   });
   const rows = page.locator("#extracted-items-list [data-extracted-item]");
   await expect(rows).toHaveCount(2);
