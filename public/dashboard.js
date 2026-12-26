@@ -333,7 +333,39 @@ function createReturnCard(item) {
     milestone("Refund received", item.refundDate ? formatDate(item.refundDate) : "Not yet", item.status === "COMPLETED"),
   );
   card.append(main, timeline);
+  card.dataset.returnId = item.id;
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", "View return details for " + (item.item || "item"));
+  card.addEventListener("click", (event) => {
+    if (event.target.closest("button")) return;
+    openReturnDetails(item);
+  });
+  card.addEventListener("keydown", (event) => {
+    if (event.target !== card || !["Enter", " "].includes(event.key)) return;
+    event.preventDefault();
+    openReturnDetails(item);
+  });
   return card;
+}
+
+function openReturnDetails(item) {
+  const values = {
+    retailer: item.retailer,
+    item: item.item,
+    order: item.orderReference || "Not provided",
+    purchased: item.purchasedAt ? formatDate(item.purchasedAt) : "Not provided",
+    deadline: item.deadline ? formatDate(item.deadline) : "Not provided",
+    reason: item.reason || "Not provided",
+    value: item.value != null ? formatValue(item.value, item.currency) : "Not provided",
+    status: statusLabels[item.status] || item.status,
+  };
+  Object.entries(values).forEach(([key, value]) => {
+    const node = element("#detail-" + key);
+    if (node) node.textContent = value;
+  });
+  element("#return-details-dialog").dataset.returnId = item.id;
+  element("#return-details-dialog").showModal();
 }
 
 function populateRetailers() {
@@ -564,6 +596,54 @@ async function addReturn(data, itemOverride = null) {
   });
   await loadReturns();
   setMessage("Return saved to your account.");
+}
+
+async function updateReturn(data) {
+  const item = returns.find((entry) => String(entry.id) === String(editingReturnId));
+  if (!item) throw new Error("This return is no longer available. Refresh and try again.");
+  const rawValue = String(data.get("value") || "").trim();
+  const payload = {
+    retailer: resolveRetailer(data),
+    itemName: String(data.get("item") || "").trim(),
+    orderReference: String(data.get("orderReference") || "").trim() || null,
+    purchasedAt: data.get("purchasedAt") || null,
+    returnDeadline: data.get("deadline") || null,
+    reason: String(data.get("reason") || "").trim() || null,
+    refundAmount: rawValue ? Number(rawValue) : null,
+    currency: item.currency || "USD",
+    expectedVersion: item.version,
+  };
+  await apiRequest("/api/returns/" + encodeURIComponent(item.id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  editingReturnId = null;
+  await loadReturns();
+  setMessage("Return details updated.");
+}
+
+function startEditingReturn(item) {
+  editingReturnId = item.id;
+  const form = element("#return-form");
+  form.reset();
+  const retailer = form.elements.retailer;
+  if (![...retailer.options].some((option) => option.value === item.retailer)) {
+    retailer.add(new Option(item.retailer, item.retailer));
+  }
+  retailer.value = item.retailer;
+  form.elements.namedItem("item").value = item.item || "";
+  form.elements.orderReference.value = item.orderReference || "";
+  form.elements.purchasedAt.value = item.purchasedAt || "";
+  form.elements.deadline.value = item.deadline || "";
+  form.elements.reason.value = item.reason || "";
+  form.elements.value.value = item.value == null ? "" : String(item.value);
+  element("#add-title").textContent = "Edit return";
+  form.querySelector('button[type="submit"]').textContent = "Save changes";
+  setEntryTab("manual");
+  updateCustomRetailerField();
+  element("#return-details-dialog").close();
+  element("#add-dialog").showModal();
 }
 
 document.querySelectorAll("[data-open-info]").forEach((button) => {
@@ -988,6 +1068,11 @@ element("#return-form").addEventListener("submit", async (event) => {
   } finally {
     submit.disabled = false;
   }
+});
+
+element("#return-details-dialog")?.querySelector("[data-edit-return]")?.addEventListener("click", () => {
+  const item = returns.find((entry) => String(entry.id) === element("#return-details-dialog").dataset.returnId);
+  if (item) startEditingReturn(item);
 });
 
 element("#returns").addEventListener("click", async (event) => {
