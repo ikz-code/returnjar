@@ -335,7 +335,6 @@ function createReturnCard(item) {
   card.append(main, timeline);
   card.dataset.returnId = item.id;
   card.tabIndex = 0;
-  card.setAttribute("role", "button");
   card.setAttribute("aria-label", "View return details for " + (item.item || "item"));
   card.addEventListener("click", (event) => {
     if (event.target.closest("button")) return;
@@ -669,7 +668,7 @@ function updateCustomRetailerField() {
 element("#return-retailer")?.addEventListener("change", (event) => {
   updateCustomRetailerField();
   const retailer = event.target.value;
-  if (!retailer) return;
+  if (!retailer || !popularRetailers.includes(retailer)) return;
   const dialog = element("#return-policies");
   const note = element("#selected-policy-note");
   const cards = [...document.querySelectorAll(".policy-card")];
@@ -1070,6 +1069,7 @@ element("#return-form").addEventListener("submit", async (event) => {
   }
 });
 
+element("#return-details-dialog")?.querySelector("[data-close-return-details]")?.addEventListener("click", () => element("#return-details-dialog").close());
 element("#return-details-dialog")?.querySelector("[data-edit-return]")?.addEventListener("click", () => {
   const item = returns.find((entry) => String(entry.id) === element("#return-details-dialog").dataset.returnId);
   if (item) startEditingReturn(item);
