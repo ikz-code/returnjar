@@ -291,7 +291,7 @@ test("automatically previews an uploaded order and submits only after review", a
   });
   await expect(page.locator('#return-form input[name="item"]')).toHaveValue("Wireless headphones");
   await expect(page.locator('#return-form input[name="orderReference"]')).toHaveValue("123-1234567-1234567");
-  await expect(page.locator("#order-read-status")).toContainText("Review each item");
+  await expect(page.locator("#order-read-status")).toContainText("Review or edit");
   await expect(page.locator("#read-order-details")).toHaveCount(0);
   expect(calls.create).toBe(0);
   await page.locator('#return-form input[name="item"]').fill("Wireless headphones - black");
@@ -627,12 +627,10 @@ test("extracts every product from a Target-style multi-item order screenshot", a
   });
   const rows = page.locator("#extracted-items-list [data-extracted-item]");
   await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0)).toContainText("Keurig K-Elite Single-Serve Coffee Maker");
-  await expect(rows.nth(0)).toContainText("Brushed Slate");
+  await expect(rows.nth(0).locator("input").nth(0)).toHaveValue("Keurig K-Elite Single-Serve Coffee Maker Brushed Slate");
   await expect(rows.nth(0).locator("input").nth(1)).toHaveValue("149.99");
   await expect(rows.nth(0).locator("input").nth(2)).toHaveValue("1");
-  await expect(rows.nth(1)).toContainText("Target Home Velvet Throw Pillow");
-  await expect(rows.nth(1)).toContainText("Forest Green");
+  await expect(rows.nth(1).locator("input").nth(0)).toHaveValue("Target Home Velvet Throw Pillow - Forest Green");
   await expect(rows.nth(1).locator("input").nth(1)).toHaveValue("30.00");
   await expect(rows.nth(1).locator("input").nth(2)).toHaveValue("2");
   await expect(page.locator("#order-read-status")).toContainText("2 items found");
@@ -676,7 +674,7 @@ test("handles varied receipt layouts without mistaking totals, addresses, or pay
     if (scenario.expected.length) {
       await expect(rows).toHaveCount(scenario.expected.length);
       for (let index = 0; index < scenario.expected.length; index += 1) {
-        await expect(rows.nth(index)).toContainText(scenario.expected[index][0]);
+        await expect(rows.nth(index).locator("input").nth(0)).toHaveValue(scenario.expected[index][0]);
         await expect(rows.nth(index).locator("input").nth(1)).toHaveValue(scenario.expected[index][1]);
         await expect(rows.nth(index).locator("input").nth(2)).toHaveValue(scenario.expected[index][2]);
       }
