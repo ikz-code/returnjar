@@ -343,6 +343,11 @@ test("reset email link lets the user choose a new password", async ({ page }) =>
   await page.goto("/app/?resetToken=one-time-token");
   await expect(page.getByRole("dialog", { name: "Choose a new password" })).toBeVisible();
   await page.locator("#new-password").fill("a-new-strong-password");
+  await page.locator("#confirm-new-password").fill("a-different-password");
+  await page.getByRole("button", { name: "Update password" }).click();
+  await expect(page.locator("#password-reset-confirm-message")).toContainText("passwords do not match");
+  expect(calls.resetConfirm).toBe(0);
+  await page.locator("#confirm-new-password").fill("a-new-strong-password");
   await page.getByRole("button", { name: "Update password" }).click();
   await expect(page.locator("#password-reset-confirm-message")).toContainText("Your password has been reset");
   expect(calls.resetConfirm).toBe(1);
