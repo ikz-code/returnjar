@@ -11,7 +11,7 @@ async function mockApi(page, options = {}) {
     const url = new URL(request.url());
     const method = request.method();
 
-    if (url.pathname === "/api/auth/csrf" && method === "GET") {\n      calls.csrf += 1;\n      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ headerName: "X-XSRF-TOKEN", token: "test-csrf-token" }) });\n    }\n\n    if (url.pathname === "/api/auth/password-reset/confirm" && method === "POST") {
+    if (url.pathname === "/api/auth/password-reset/confirm" && method === "POST") {
       calls.resetConfirm += 1;
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ message: "Your password has been reset. You can now sign in." }) });
     }
