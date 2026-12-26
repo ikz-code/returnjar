@@ -821,7 +821,7 @@ function parseOrderDetails(text) {
   const pricePattern = /\$\s*\d{1,5}(?:,\d{3})*(?:\.\d{2})?/;
   const priceOnly = /^\$?\s*\d{1,5}(?:,\d{3})*(?:\.\d{2})?(?:\s*\([^)]*\))?$/;
   const quantityPattern = /\b(?:qty|quantity)\s*[:x]?\s*(\d+)\b/i;
-  const excluded = /^(?:order\b|confirmation\b|invoice\b|receipt\b|subtotal\b|grand total\b|total\b|tax\b|shipping\b|delivery\b|discount\b|promotion\b|payment\b|billing\b|tracking\b|return policy\b|thank you\b|sku\b|upc\b|website\b|customer service\b|help center\b|sold by\b|ship to\b|bill to\b|card ending\b|visa\b|mastercard\b|paypal\b|gift card\b|estimated\b|placed\b|date\b|support\b)/i;
+  const excluded = /^(?:purchase confirmation\b|order\b|confirmation\b|invoice\b|receipt\b|subtotal\b|grand total\b|total\b|tax\b|shipping\b|delivery\b|discounts?\b|promotions?\b|payment\b|billing\b|tracking\b|return policy\b|thank you\b|sku\b|upc\b|website\b|customer service\b|help center\b|sold by\b|ship to\b|bill to\b|card ending\b|visa\b|mastercard\b|paypal\b|gift card\b|estimated\b|placed\b|date\b|support\b)/i;
   const cleanCandidate = (value) => value
     .replace(/^\s*(?:item|product|description)\s*(?:name)?\s*#?\s*\d*\s*[:#-]\s*/i, "")
     .replace(/^\s*\d+[.)]\s*/, "")
