@@ -76,6 +76,7 @@ const retailerVisuals = {
 
 let returns = [];
 let currentUser = null;
+let editingReturnId = null;
 let csrfToken = "";
 let csrfHeader = "X-XSRF-TOKEN";
 
@@ -236,6 +237,8 @@ function mapReturn(record) {
     id: record.id,
     retailer: record.retailer,
     item: record.itemName,
+    purchasedAt: record.purchasedAt || "",
+    reason: record.reason || "",
     orderReference: record.orderReference || "",
     status: record.status,
     deadline: record.returnDeadline || "",
@@ -334,6 +337,18 @@ function createReturnCard(item) {
 }
 
 function populateRetailers() {
+  const returnSelect = element("#return-retailer");
+  if (returnSelect) {
+    const selectedPlatform = returnSelect.value;
+    const customRetailers = [...new Set(returns.map((item) => item.retailer).filter(Boolean))]
+      .filter((name) => !popularRetailers.includes(name))
+      .sort((a, b) => a.localeCompare(b));
+    returnSelect.replaceChildren(new Option("Choose a platform", ""));
+    [...popularRetailers].sort((a, b) => a.localeCompare(b)).forEach((name) => returnSelect.add(new Option(name, name)));
+    customRetailers.forEach((name) => returnSelect.add(new Option(name, name)));
+    returnSelect.add(new Option("Other", "Other"));
+    if ([...returnSelect.options].some((option) => option.value === selectedPlatform)) returnSelect.value = selectedPlatform;
+  }
   const filter = element("#retailer-filter");
   const selected = filter.value;
   filter.replaceChildren(new Option("All platforms", "all"));
@@ -461,11 +476,20 @@ async function restoreSession() {
   }
 }
 
+function resolveRetailer(data) {
+  const selected = String(data.get("retailer") || "").trim();
+  if (selected !== "Other") return selected;
+  const custom = String(data.get("customRetailer") || "").trim();
+  if (!custom) throw new Error("Enter the retailer name.");
+  if (custom.length > 160) throw new Error("Retailer names must be 160 characters or fewer.");
+  return custom;
+}
+
 async function approveImport(data) {
   if (!pendingImport) throw new Error("Select a forwarded order draft to review.");
   const rawValue = data.get("value").trim();
   const payload = {
-    retailer: data.get("retailer"),
+    retailer: resolveRetailer(data),
     itemName: data.get("item").trim(),
     orderReference: data.get("orderReference").trim() || null,
     purchasedAt: data.get("purchasedAt") || null,
@@ -523,7 +547,7 @@ function reviewImportDraft(importId, itemId) {
 async function addReturn(data, itemOverride = null) {
   const rawValue = String(itemOverride?.value ?? data.get("value") ?? "").trim();
   const payload = {
-    retailer: data.get("retailer"),
+    retailer: resolveRetailer(data),
     itemName: String(itemOverride?.item ?? data.get("item") ?? "").trim(),
     quantity: Math.max(1, Number(itemOverride?.quantity ?? 1) || 1),
     orderReference: data.get("orderReference").trim() || null,
@@ -555,7 +579,15 @@ document.querySelectorAll("dialog.info-section, dialog.policy-section").forEach(
 
 element("#retailer-filter").addEventListener("change", render);
 element("#sort-order").addEventListener("change", render);
+function updateCustomRetailerField() {
+  const field = element("#custom-retailer-field");
+  const input = element("#custom-retailer-name");
+  const isOther = element("#return-retailer").value === "Other";
+  if (field) field.hidden = !isOther;
+  if (input) input.required = isOther;
+}
 element("#return-retailer")?.addEventListener("change", (event) => {
+  updateCustomRetailerField();
   const retailer = event.target.value;
   if (!retailer) return;
   const dialog = element("#return-policies");
@@ -898,6 +930,7 @@ document.querySelectorAll("[data-entry-tab]").forEach((button) => {
 
 element("#add-return").addEventListener("click", () => {
   pendingImport = null;
+  editingReturnId = null;
   extractionRun += 1;
   element("#return-form").reset();
   element("#order-details-file").value = "";
@@ -908,14 +941,15 @@ element("#add-return").addEventListener("click", () => {
   element("#duplicate-order-notice").hidden = true;
   element("#return-form").querySelector('button[type="submit"]').textContent = "Save return";
   element("#add-title").textContent = "Add Item";
+  element("#return-form").querySelector('button[type="submit"]').textContent = "Save return";
+  updateCustomRetailerField();
   setEntryTab("manual");
   element("#add-dialog").showModal();
 });
 element("#close-dialog").addEventListener("click", () => element("#add-dialog").close());
 const returnRetailer = element("#return-retailer");
-[...popularRetailers].sort((a, b) => a.localeCompare(b)).forEach((retailer) => {
-  returnRetailer.add(new Option(retailer, retailer));
-});
+populateRetailers();
+updateCustomRetailerField();
 element("#return-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -925,6 +959,8 @@ element("#return-form").addEventListener("submit", async (event) => {
     const data = new FormData(form);
     if (pendingImport) {
       await approveImport(data);
+    } else if (editingReturnId) {
+      await updateReturn(data);
     } else {
       const extractedRows = [...element("#extracted-items-list").querySelectorAll("[data-extracted-item]")];
       if (extractedRows.length > 1) {
@@ -939,7 +975,9 @@ element("#return-form").addEventListener("submit", async (event) => {
       }
     }
     pendingImport = null;
+    editingReturnId = null;
     form.reset();
+    updateCustomRetailerField();
     orderFileInput.value = "";
     element("#order-details-text").value = "";
     element("#order-read-status").textContent = "";
