@@ -513,7 +513,8 @@ function resolveRetailer(data) {
   const custom = String(data.get("customRetailer") || "").trim();
   if (!custom) throw new Error("Enter the retailer name.");
   if (custom.length > 160) throw new Error("Retailer names must be 160 characters or fewer.");
-  return custom;
+  const existing = returns.find((item) => item.retailer.toLowerCase() === custom.toLowerCase());
+  return existing?.retailer || custom;
 }
 
 async function approveImport(data) {
