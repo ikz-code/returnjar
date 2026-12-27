@@ -49,7 +49,57 @@ const popularRetailers = [
   "Apple",
   "Samsung",
   "Dell",
-  "HP"
+  "HP",
+  "Kroger",
+  "Publix",
+  "Aldi",
+  "Trader Joe's",
+  "Whole Foods Market",
+  "Albertsons",
+  "Safeway",
+  "Meijer",
+  "H-E-B",
+  "Wegmans",
+  "Grocery Outlet",
+  "Sprouts Farmers Market",
+  "CVS",
+  "Walgreens",
+  "Rite Aid",
+  "Dollar General",
+  "Family Dollar",
+  "Five Below",
+  "Dollar Tree",
+  "GameStop",
+  "Micro Center",
+  "B&H Photo Video",
+  "Newegg",
+  "Adorama",
+  "Sony",
+  "Microsoft Store",
+  "Nintendo",
+  "Lenovo",
+  "Asus",
+  "Acer",
+  "Zappos",
+  "ASOS",
+  "Zara",
+  "H&M",
+  "Uniqlo",
+  "American Eagle",
+  "Abercrombie & Fitch",
+  "Hollister",
+  "Carter's",
+  "Gap Factory",
+  "The Children's Place",
+  "Overstock",
+  "Ashley Furniture",
+  "Pottery Barn",
+  "West Elm",
+  "Crate & Barrel",
+  "Williams Sonoma",
+  "Bed Bath & Beyond",
+  "Lands' End",
+  "LL Bean"
 ];
 const retailerVisuals = {
   Amazon: {
@@ -759,33 +809,102 @@ function setEntryTab(value) {
 }
 
 function parseOrderDetails(text) {
-  const source = text.replace(/\r/g, "").replace(/=\r?\n/g, "");
+  const source = String(text || "").replace(/\r/g, "").replace(/=\r?\n/g, "");
   const field = (pattern) => source.match(pattern)?.[1]?.trim() || "";
-  const retailer = popularRetailers.find((name) => source.toLowerCase().includes(name.toLowerCase())) || "";
+  const lines = source.split("\n").map((line) => line.replace(/[|¦]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const retailer = popularRetailers.slice().sort((a, b) => b.length - a.length)
+    .find((name) => source.toLowerCase().includes(name.toLowerCase())) || "";
   const orderReference = field(/(?:order\s*(?:number|no\.?|#|id|reference)?|confirmation\s*(?:number|#))\s*[:#-]?\s*([A-Z0-9-]{5,})/i);
   const deadlineText = field(/(?:return\s*(?:by|deadline|before)|ship\s*by|send\s*by)\s*[:#-]?\s*([^\n]+)/i);
   const purchaseText = field(/(?:order date|purchase date|ordered on|date ordered)\s*[:#-]?\s*([^\n]+)/i);
   const refundText = field(/refund(?: amount)?\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i);
-  const lines = source.split("\n").map((line) => line.trim()).filter(Boolean);
+  const pricePattern = /\$\s*\d{1,5}(?:,\d{3})*(?:\.\d{2})?/;
+  const priceOnly = /^\$?\s*\d{1,5}(?:,\d{3})*(?:\.\d{2})?(?:\s*\([^)]*\))?$/;
+  const quantityPattern = /\b(?:qty|quantity)\s*[:x]?\s*(\d+)\b/i;
+  const excluded = /^(?:purchase confirmation\b|order\b|confirmation\b|invoice\b|receipt\b|subtotal\b|grand total\b|total\b|tax\b|shipping\b|delivery\b|discounts?\b|promotions?\b|payment\b|billing\b|tracking\b|return policy\b|thank you\b|sku\b|upc\b|website\b|customer service\b|help center\b|sold by\b|ship to\b|bill to\b|card ending\b|visa\b|mastercard\b|paypal\b|gift card\b|estimated\b|placed\b|date\b|support\b)/i;
+  const cleanCandidate = (value) => value
+    .replace(/^\s*(?:item|product|description)\s*(?:name)?\s*#?\s*\d*\s*[:#-]\s*/i, "")
+    .replace(/^\s*\d+[.)]\s*/, "")
+    .replace(/\s+\b(?:qty|quantity)\s*[:x]?\s*\d+\b.*$/i, "")
+    .replace(/\s*(?:[-–—|]\s*)?\$\s*\d{1,5}(?:,\d{3})*(?:\.\d{2})?/gi, "")
+    .replace(/\s{2,}/g, " ").replace(/^[\W_]+|[\W_]+$/g, "").trim();
+  const explicitPattern = /^(?:item|product|description)(?:\s*(?:name)?\s*#?\s*\d*)?\s*[:#-]\s*(.+)$/i;
+  const retailerLine = (line) => retailer && line.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+    === retailer.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const items = [];
   for (let index = 0; index < lines.length; index += 1) {
-    const match = lines[index].match(/^(?:item|product)(?:\s*(?:name)?\s*#?\s*\d+)?\s*[:#-]\s*(.+)$/i);
-    if (!match) continue;
-    let item = match[1].trim();
-    const inlinePrice = item.match(/\$\s*([0-9]+(?:\.[0-9]{1,2})?)/)?.[1] || "";
-    const inlineQuantity = item.match(/\b(?:qty|quantity)\s*[:x]?\s*(\d+)\b/i)?.[1] || "";
-    item = item.replace(/\s*[-–—|]?\s*\$\s*[0-9]+(?:\.[0-9]{1,2})?\s*$/, "")
-      .replace(/\s*\b(?:qty|quantity)\s*[:x]?\s*\d+\b/i, "").trim();
-    const nearby = lines.slice(index + 1, index + 4).join(" ");
-    const nearbyPrice = nearby.match(/(?:item\s*)?(?:price|unit price)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i)?.[1] || "";
-    const nearbyQuantity = nearby.match(/\b(?:qty|quantity)\s*[:x]?\s*(\d+)\b/i)?.[1] || "";
-    const value = inlinePrice || nearbyPrice;
-    const quantity = Number(inlineQuantity || nearbyQuantity || 1);
-    if (item) items.push({ item, value, quantity: Number.isInteger(quantity) && quantity > 0 ? quantity : 1 });
+    const line = lines[index];
+    if (excluded.test(line) || retailerLine(line)) continue;
+    const explicit = line.match(explicitPattern);
+    const inlinePrice = line.match(pricePattern)?.[0] || "";
+    const inlineQuantity = line.match(quantityPattern)?.[1] || "";
+    const candidateText = cleanCandidate(explicit ? explicit[1] : line);
+    const words = candidateText.match(/[A-Za-z][A-Za-z0-9'&+./-]*/g) || [];
+    if (candidateText.length < 4 || candidateText.length > 140 || words.length < 2) continue;
+    if (/^(?:https?:|www\.|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i.test(candidateText)) continue;
+    if (/\b(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}-\d{2}-\d{2})\b/.test(candidateText)) continue;
+
+    let itemName = candidateText;
+    let price = inlinePrice;
+    let quantity = inlineQuantity;
+    let end = index;
+    if (!inlinePrice) {
+      let foundPrice = false;
+      for (let cursor = index + 1; cursor < Math.min(lines.length, index + 4); cursor += 1) {
+        const detail = lines[cursor];
+        if (excluded.test(detail) || retailerLine(detail)) break;
+        const detailPrice = detail.match(pricePattern)?.[0] || "";
+        const detailQuantity = detail.match(quantityPattern)?.[1] || "";
+        if (priceOnly.test(detail.replace(/,/g, "")) || detailPrice && /^(?:price|unit price)\b/i.test(detail)) {
+          price = detailPrice || detail.match(/^\$?\s*[\d,.]+/)?.[0] || "";
+          end = cursor;
+          foundPrice = true;
+          break;
+        }
+        if (detailQuantity) {
+          quantity = detailQuantity;
+          end = cursor;
+          continue;
+        }
+        if (detailPrice) {
+          price = detailPrice;
+          end = cursor;
+          foundPrice = true;
+          break;
+        }
+        if (/^(?:size|color|colour)\s*[:#-]/i.test(detail)) {
+          itemName += " " + detail.replace(/^(?:size|color|colour)\s*[:#-]\s*/i, "");
+          end = cursor;
+          continue;
+        }
+        const detailWords = detail.match(/[A-Za-z][A-Za-z0-9'&+./-]*/g) || [];
+        if (!explicit && detailWords.length >= 1 && detail.length <= 55 && !/\d{3,}/.test(detail)) {
+          itemName += " " + detail;
+          end = cursor;
+          continue;
+        }
+        break;
+      }
+      if (!foundPrice && !explicit) continue;
+    }
+    if (price && !quantity) {
+      for (let cursor = end + 1; cursor < Math.min(lines.length, end + 3); cursor += 1) {
+        const following = lines[cursor];
+        const followingQuantity = following.match(quantityPattern)?.[1] || "";
+        if (followingQuantity) { quantity = followingQuantity; end = cursor; break; }
+        if (explicitPattern.test(following) || pricePattern.test(following)) break;
+      }
+    }
+    itemName = cleanCandidate(itemName);
+    const key = itemName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (key && !items.some((entry) => entry.item.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === key)) {
+      items.push({ item: itemName, value: (price || "").replace(/[$,]/g, ""), quantity: Math.max(1, Number(quantity || 1)) });
+    }
+    index = Math.max(index, end);
   }
   if (!items.length) {
-    const item = field(/(?:item(?: name)?|product(?: name)?|description)\s*[:#-]\s*([^\n]+)/i);
-    if (item) items.push({ item, value: refundText, quantity: 1 });
+    const labelled = field(/(?:item(?: name)?|product(?: name)?|description)\s*[:#-]\s*([^\n]+)/i);
+    if (labelled) items.push({ item: cleanCandidate(labelled), value: refundText, quantity: 1 });
   }
   const dateInput = (value) => {
     if (!value) return "";
@@ -799,9 +918,7 @@ function parseOrderDetails(text) {
     value: items[0]?.value || refundText,
     orderTotal: field(/(?:order total|grand total|total)\s*[:#-]?\s*\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/i),
   };
-}
-
-function decodeEmailText(source) {
+}function decodeEmailText(source) {
   let body = source.replace(/\r/g, "");
   const boundary = body.match(/boundary="?([^"\n;]+)"?/i)?.[1];
   body = body.split(/\n\n/).slice(1).join("\n\n") || body;
@@ -899,10 +1016,38 @@ async function waitForTesseract(runId) {
   }
   return Boolean(window.Tesseract?.recognize);
 }
+async function prepareImageForOcr(image) {
+  if (!window.createImageBitmap) return image;
+  let bitmap;
+  try { bitmap = await window.createImageBitmap(image); } catch { return image; }
+  try {
+    const scale = Math.min(2.5, 3000 / Math.max(bitmap.width, bitmap.height), Math.max(1, 1800 / Math.min(bitmap.width, bitmap.height)));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return image;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    for (let index = 0; index < pixels.data.length; index += 4) {
+      const luminance = 0.299 * pixels.data[index] + 0.587 * pixels.data[index + 1] + 0.114 * pixels.data[index + 2];
+      const enhanced = Math.max(0, Math.min(255, (luminance - 128) * 1.35 + 128));
+      pixels.data[index] = enhanced;
+      pixels.data[index + 1] = enhanced;
+      pixels.data[index + 2] = enhanced;
+    }
+    context.putImageData(pixels, 0, 0);
+    return canvas;
+  } finally {
+    bitmap.close?.();
+  }
+}
 async function recognizeOrderImage(image, runId) {
   if (!await waitForTesseract(runId)) throw new Error("Image reader could not load. Try an EML, TXT, or PDF file, or enter details manually.");
   if (runId !== extractionRun) return "";
-  const result = await window.Tesseract.recognize(image, "eng", {
+  const preparedImage = await prepareImageForOcr(image);
+  if (runId !== extractionRun) return "";
+  const result = await window.Tesseract.recognize(preparedImage, "eng", {
     logger: (progress) => {
       if (runId === extractionRun && progress.status === "recognizing text") {
         element("#order-read-status").textContent = "Reading image… " + Math.round((progress.progress || 0) * 100) + "%";
