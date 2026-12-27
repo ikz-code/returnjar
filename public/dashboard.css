@@ -556,3 +556,14 @@ main { padding-top:38px; padding-bottom:56px; }
   .status-tabs .summary-card { padding:9px 7px; }
   .status-tabs .summary-card span { font-size:10px; }
 }
+
+
+/* Return Finder: one clear action directly after the private forwarding option. */
+#forward-entry-panel .forwarding-details { margin-bottom: 14px; }
+#forward-entry-panel .gmail-search-card { gap: 12px; padding: 16px; }
+#forward-entry-panel .gmail-search-intro strong { font-size: 16px; }
+#forward-entry-panel .gmail-search-controls { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); }
+#forward-entry-panel .gmail-search-button { width:100%; min-height:48px; }
+#forward-entry-panel .gmail-search-results:empty { display:none; }
+#forward-entry-panel .inbox-preview { margin-top:14px; }
+@media(max-width:600px) { #forward-entry-panel .gmail-search-controls { grid-template-columns:1fr; } #forward-entry-panel .gmail-search-card { padding:13px; } }
