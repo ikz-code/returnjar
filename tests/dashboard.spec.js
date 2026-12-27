@@ -243,7 +243,7 @@ test("creates an account, signs in, and shows the account menu", async ({ page }
   await expect(page.locator("#account-menu")).toBeVisible();
   await expect(page.locator("#account-email")).toHaveText("new@example.com");
   await expect(page.locator("#app-message")).toContainText("Account created.");
-  await expect(page.getByRole("button", { name: "+ Add return" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Add order" })).toBeVisible();
 });
 
 test("shows a clear error for an incorrect password", async ({ page }) => {
@@ -266,7 +266,7 @@ test("keeps sign out inside the account menu and returns to sign in", async ({ p
 
 test("adds a return through manual entry and updates the dashboard", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.getByRole("button", { name: "+ Add order" }).click();
   await page.locator("#return-retailer").selectOption("Target");
   await expect(page.locator("#return-policies")).toBeVisible();
   await expect(page.locator("#selected-policy-note")).toContainText("Target");
@@ -283,7 +283,7 @@ test("adds a return through manual entry and updates the dashboard", async ({ pa
 
 test("automatically previews an uploaded order and submits only after review", async ({ page }) => {
   const calls = await signIn(page);
-  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.getByRole("button", { name: "+ Add order" }).click();
   await page.locator("#order-details-file").setInputFiles({
     name: "amazon-order.txt",
     mimeType: "text/plain",
@@ -307,7 +307,7 @@ test("shows update action for the same platform, order ID, and item", async ({ p
     returnDeadline: "2027-01-10", refundAmount: 89.99, currency: "USD", version: 1,
   }];
   await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns });
-  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.getByRole("button", { name: "+ Add order" }).click();
   await page.locator("#order-details-file").setInputFiles({
     name: "amazon-order.txt",
     mimeType: "text/plain",
@@ -320,7 +320,7 @@ test("shows update action for the same platform, order ID, and item", async ({ p
 
 test("saves a named Other retailer and offers it in future platform choices", async ({ page }) => {
   const calls = await signIn(page);
-  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.getByRole("button", { name: "+ Add order" }).click();
   await page.locator("#return-retailer").selectOption("Other");
   await expect(page.locator("#custom-retailer-field")).toBeVisible();
   await page.locator("#custom-retailer-name").fill("Local Bike Shop");
@@ -384,15 +384,59 @@ test("shows forwarded return count and allows optional platform filtering", asyn
       { id: "b", retailer: "Target", itemName: "Desk lamp", orderReference: "TGT-2", reviewState: "PENDING" }
     ] }])
   }));
-  await page.getByRole("button", { name: "+ Add return" }).click();
-  await page.getByRole("tab", { name: "Forward an Order Email" }).click();
-  await expect(page.locator("#import-count")).toHaveText("2 returns found in your forwarded emails.");
+  await page.getByRole("button", { name: "+ Add order" }).click();
+  await page.getByRole("tab", { name: "Email import" }).click();
+  await page.locator(".email-drafts-details > summary").click();
+  await expect(page.locator("#import-count")).toHaveText("2 forwarded email drafts found.");
   await page.locator("#import-platform-filter").selectOption("Amazon");
-  await expect(page.locator("#import-count")).toHaveText("1 return found in your forwarded emails.");
+  await expect(page.locator("#import-count")).toHaveText("1 forwarded email draft found.");
   await expect(page.locator("#email-import-list")).toContainText("Headphones");
   await expect(page.locator("#email-import-list")).not.toContainText("Desk lamp");
 });
 
+
+test("searches Gmail by retailer and imports only selected preview messages", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.RETURNJAR_GOOGLE_CLIENT_ID = "test-client.apps.googleusercontent.com";
+    window.google = { accounts: { oauth2: { initTokenClient: ({ callback }) => ({
+      requestAccessToken: () => callback({ access_token: "test-readonly-token" })
+    }) } } };
+  });
+  await page.route("https://accounts.google.com/gsi/client", route => route.abort());
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add order" }).click();
+  await page.getByRole("tab", { name: "Email import" }).click();
+  await expect(page.locator("#open-return-finder")).toBeVisible();
+  await expect(page.locator("#connect-gmail")).toBeHidden();
+  await page.locator("#open-return-finder").click();
+  await expect(page.locator("#connect-gmail")).toBeVisible();
+  await page.locator("#connect-gmail").click();
+  await expect(page.locator("#gmail-search-status")).toContainText("Gmail connected");
+  await page.locator("#gmail-platform").selectOption("Target");
+  await page.locator("#gmail-days").selectOption("60");
+  let searchRequest;
+  await page.route("https://api.returnjar.com/api/imports/gmail/search**", async route => {
+    searchRequest = route.request();
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([
+      { id: "gmail-message-1", sender: "orders@target.com", subject: "Your Target order", snippet: "Classic denim jacket", receivedAt: "2026-12-20T10:00:00Z" },
+      { id: "gmail-message-2", sender: "returns@target.com", subject: "Return received", snippet: "Refund update", receivedAt: "2026-12-21T10:00:00Z" }
+    ]) });
+  });
+  await page.locator("#search-gmail").click();
+  await expect(page.locator("#gmail-search-status")).toContainText("2 possible return-related emails found");
+  expect(new URL(searchRequest.url()).searchParams.get("retailer")).toBe("Target");
+  expect(new URL(searchRequest.url()).searchParams.get("days")).toBe("60");
+  expect(searchRequest.headers()["x-gmail-access-token"]).toBe("test-readonly-token");
+  await page.locator("#gmail-search-results .gmail-result-checkbox").first().check();
+  let importedIds;
+  await page.route("https://api.returnjar.com/api/imports/gmail/import", async route => {
+    importedIds = route.request().postDataJSON().messageIds;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: "draft-1" }]) });
+  });
+  await page.locator("#import-gmail-selected").click();
+  await expect(page.locator("#gmail-search-status")).toContainText("1 email(s) imported as drafts");
+  expect(importedIds).toEqual(["gmail-message-1"]);
+});
 
 test("reset email link lets the user choose a new password", async ({ page }) => {
   const calls = await mockApi(page);
@@ -425,7 +469,7 @@ test("restores the password-reset button and shows an error when the reset reque
 
 test("updates the return-policy guidance when the selected platform changes", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.getByRole("button", { name: "+ Add order" }).click();
   const platform = page.locator("#return-retailer");
   await platform.selectOption("Target");
   await expect(page.locator("#return-policies")).toBeVisible();
@@ -438,7 +482,7 @@ test("updates the return-policy guidance when the selected platform changes", as
 
 test("extracts multiple products from one uploaded order and saves each after review", async ({ page }) => {
   const calls = await signIn(page);
-  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.getByRole("button", { name: "+ Add order" }).click();
   await page.locator("#order-details-file").setInputFiles({
     name: "amazon-order.txt", mimeType: "text/plain",
     buffer: Buffer.from(["Amazon", "Order number: 114-9876543-2109876", "Item 1: Kindle Paperwhite (16 GB) - 6.8 Display, Waterproof, Black - $149.99", "Item 2: Echo Dot (5th Gen, 2022 release) - Charcoal - $49.99", "Order total: $198.34"].join("\n")),
@@ -455,7 +499,7 @@ test("extracts multiple products from one uploaded order and saves each after re
 
 test("accepts common order file extensions and shows selected retailer policy only", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.getByRole("button", { name: "+ Add order" }).click();
   await expect(page.locator("#order-details-file")).toHaveAttribute("accept", /\.pdf/);
   await expect(page.locator("#order-details-file")).toHaveAttribute("accept", /\.heic/);
   await page.locator("#return-retailer").selectOption("Walmart");
@@ -482,7 +526,7 @@ test("reads an order screenshot through OCR and separates item prices from the o
       }),
     };
   });
-  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.getByRole("button", { name: "+ Add order" }).click();
   await page.locator("#order-details-file").setInputFiles({
     name: "amazon-order.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=", "base64"),
   });
@@ -569,7 +613,7 @@ test("FAQ popup opens from the footer and keeps the page uncluttered", async ({ 
 
 test("finds unlabeled product names in retailer-independent receipt text locally", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.getByRole("button", { name: "+ Add order" }).click();
   await page.locator("#order-details-file").setInputFiles({
     name: "store-receipt.txt", mimeType: "text/plain",
     buffer: Buffer.from([
@@ -620,7 +664,7 @@ test("extracts every product from a Target-style multi-item order screenshot", a
       }),
     };
   });
-  await page.getByRole("button", { name: "+ Add return" }).click();
+  await page.getByRole("button", { name: "+ Add order" }).click();
   await page.locator("#order-details-file").setInputFiles({
     name: "target-order.png", mimeType: "image/png",
     buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=", "base64"),
@@ -665,7 +709,7 @@ test("handles varied receipt layouts without mistaking totals, addresses, or pay
   ];
   for (const scenario of cases) {
     await signIn(page);
-    await page.getByRole("button", { name: "+ Add return" }).click();
+    await page.getByRole("button", { name: "+ Add order" }).click();
     await page.locator("#order-details-file").setInputFiles({
       name: scenario.name + ".txt", mimeType: "text/plain",
       buffer: Buffer.from(scenario.text.join(String.fromCharCode(10))),

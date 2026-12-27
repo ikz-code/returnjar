@@ -463,3 +463,115 @@ textarea { resize:vertical; }
     }
   }
 }
+
+/* Clean, mobile-first inbox search and add-order experience. */
+#add-dialog { width:min(760px,calc(100% - 24px)); max-height:min(90dvh,900px); overflow-y:auto; overscroll-behavior:contain; }
+#add-dialog .add-dialog-content { min-width:0; }
+#add-dialog .dialog-heading { position:sticky; top:-1px; z-index:2; padding:2px 0 12px; background:var(--surface); }
+#add-dialog .entry-tabs { position:sticky; top:56px; z-index:2; }
+#add-dialog .entry-panel { min-width:0; }
+.gmail-search-card { display:grid; gap:14px; padding:18px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+.gmail-search-intro { display:flex; align-items:flex-start; gap:12px; }
+.gmail-search-intro strong { display:block; font-size:17px; letter-spacing:-.02em; }
+.gmail-search-intro .helper-copy { margin:3px 0 0; }
+.gmail-search-icon { display:grid; flex:none; width:42px; height:42px; place-items:center; border-radius:12px; background:var(--mint); color:var(--forest); font-size:20px; }
+.gmail-connect-button { justify-self:start; min-height:42px; }
+.gmail-search-controls { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:12px; }
+.gmail-search-controls label { display:grid; gap:6px; min-width:0; }
+.gmail-search-controls select { width:100%; min-width:0; }
+.gmail-search-button,.gmail-import-button { width:100%; min-height:46px; }
+.gmail-search-results { display:grid; gap:8px; min-width:0; }
+.gmail-result-row { display:flex; align-items:flex-start; gap:12px; min-width:0; padding:12px; border:1px solid var(--line); border-radius:10px; background:#fff; cursor:pointer; }
+.gmail-result-row:has(input:checked) { border-color:#8eaa96; background:#f4f8f4; }
+.gmail-result-checkbox { flex:none; width:18px; min-height:18px; height:18px; margin:3px 0 0; accent-color:var(--green); }
+.gmail-result-details { display:grid; min-width:0; gap:3px; }
+.gmail-result-details strong { overflow-wrap:anywhere; font-size:14px; }
+.gmail-result-sender,.gmail-result-meta { color:var(--muted); font-size:12px; }
+.gmail-result-snippet { overflow-wrap:anywhere; color:var(--quiet); font-size:13px; }
+.gmail-import-button[hidden] { display:none; }
+.forwarding-details { padding:13px 15px; border:1px solid var(--line); border-radius:12px; background:var(--paper); }
+.forwarding-details summary { cursor:pointer; color:var(--forest); font-weight:700; }
+.forwarding-details[open] summary { margin-bottom:12px; }
+.forwarding-details .forward-address-card { margin:0; }
+.forwarding-details .forwarding-address-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.inbox-preview { margin:14px 0 0; padding:14px; }
+.inbox-preview-heading { align-items:center; }
+.inbox-preview-actions { min-width:0; }
+#gmail-search-status.error-copy { color:#a33d30; }
+@media(max-width:600px) {
+  #add-dialog { width:calc(100% - 12px); max-height:calc(100dvh - 12px); padding:14px; border-radius:14px; }
+  #add-dialog .dialog-heading { top:-1px; }
+  #add-dialog .entry-tabs { top:55px; }
+  .gmail-search-card { padding:14px; }
+  .gmail-search-controls { grid-template-columns:1fr; gap:10px; }
+  .gmail-connect-button { width:100%; }
+  .gmail-search-button,.gmail-import-button { min-height:48px; }
+  .inbox-preview-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; width:100%; }
+  .inbox-preview-actions label { display:grid; min-width:0; gap:5px; }
+  .inbox-preview-actions select { width:100%; min-width:0; }
+  .forwarding-details .forwarding-address-actions { flex-direction:column; }
+  .forwarding-details .forwarding-address-actions button { width:100%; min-height:44px; }
+  .gmail-result-row { padding:10px; }
+}
+
+
+/* Quiet dashboard hierarchy: clear actions, calm summaries, consistent mobile spacing. */
+main { padding-top:38px; padding-bottom:56px; }
+.topbar { align-items:center; gap:20px; }
+.topbar > div:first-child { min-width:0; }
+.topbar h1 { letter-spacing:-.045em; }
+.intro-copy { max-width:560px; line-height:1.6; }
+.due-soon { display:inline-flex; align-items:center; min-height:30px; margin:12px 0 0; padding:5px 10px; border:1px solid var(--line); border-radius:8px; background:#f8faf8; color:var(--muted); font-size:12px; font-weight:650; }
+.topbar-actions .secondary-button { min-height:46px; }
+.status-tabs { gap:10px; margin:28px 0 32px; border:0; }
+.status-tabs .summary-card { min-width:0; min-height:78px; padding:14px 16px; border:1px solid var(--line); border-radius:11px; background:#fff; text-align:left; transition:border-color .15s ease,background .15s ease; }
+.status-tabs .summary-card + .summary-card { border-left:1px solid var(--line); }
+.status-tabs .summary-card.active { border-color:#b8cbbd; background:var(--green-soft); box-shadow:inset 0 -2px 0 var(--green); }
+.status-tabs .summary-card:focus-visible { outline-offset:3px; }
+.list-label { display:flex; align-items:center; min-height:24px; }
+.sample-label { font-size:11px; font-weight:700; letter-spacing:.07em; }
+.toolbar { margin:10px 0 14px; gap:12px; }
+.toolbar label { gap:6px; }
+.toolbar select { min-height:42px; }
+.return-list { border-top-color:#dde5df; }
+.return-card { padding:18px 10px; transition:background .15s ease; }
+.return-card[tabindex="0"]:hover { background:#fafcf9; }
+.return-title { letter-spacing:-.015em; }
+.next-action .button-small { min-height:40px; }
+@media(max-width:700px) {
+  main { width:calc(100% - 28px); padding-top:24px; padding-bottom:44px; }
+  .topbar { align-items:stretch; gap:14px; }
+  .topbar-actions { width:100%; }
+  .topbar-actions button { width:100%; min-height:46px; }
+  .status-tabs { gap:7px; margin:22px 0 26px; }
+  .status-tabs .summary-card { min-height:70px; padding:10px 9px; }
+  .status-tabs .summary-card span { font-size:11px; }
+  .status-tabs .summary-card strong { font-size:24px; }
+  .toolbar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .toolbar label { min-width:0; }
+  .toolbar select { width:100%; min-width:0; }
+  .return-card { padding:16px 4px; }
+}
+@media(max-width:380px) {
+  .status-tabs .summary-card { padding:9px 7px; }
+  .status-tabs .summary-card span { font-size:10px; }
+}
+
+
+/* Return Finder: one clear action directly after the private forwarding option. */
+#forward-entry-panel .forwarding-details { margin-bottom: 14px; }
+#forward-entry-panel .gmail-search-card { gap: 12px; padding: 16px; }
+#forward-entry-panel .gmail-search-intro strong { font-size: 16px; }
+#forward-entry-panel .gmail-search-controls { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); }
+#forward-entry-panel .gmail-search-button { width:100%; min-height:48px; }
+#forward-entry-panel .gmail-search-results:empty { display:none; }
+#forward-entry-panel .inbox-preview { margin-top:14px; }
+@media(max-width:600px) { #forward-entry-panel .gmail-search-controls { grid-template-columns:1fr; } #forward-entry-panel .gmail-search-card { padding:13px; } }
+
+
+/* Keep the Email import entry calm until the shopper opens Return Finder. */
+#forward-entry-panel #open-return-finder { width:100%; min-height:48px; }
+#forward-entry-panel #gmail-finder-setup[hidden] { display:none; }
+#forward-entry-panel .email-drafts-details { margin-top:12px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--paper); }
+#forward-entry-panel .email-drafts-details > summary { cursor:pointer; color:var(--forest); font-size:13px; font-weight:650; }
+#forward-entry-panel .email-drafts-details[open] > summary { margin-bottom:12px; }
