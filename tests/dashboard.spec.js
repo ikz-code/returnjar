@@ -405,6 +405,10 @@ test("searches Gmail by retailer and imports only selected preview messages", as
   await signIn(page);
   await page.getByRole("button", { name: "+ Add order" }).click();
   await page.getByRole("tab", { name: "Email import" }).click();
+  await expect(page.locator("#open-return-finder")).toBeVisible();
+  await expect(page.locator("#connect-gmail")).toBeHidden();
+  await page.locator("#open-return-finder").click();
+  await expect(page.locator("#connect-gmail")).toBeVisible();
   await page.locator("#connect-gmail").click();
   await expect(page.locator("#gmail-search-status")).toContainText("Gmail connected");
   await page.locator("#gmail-platform").selectOption("Target");
