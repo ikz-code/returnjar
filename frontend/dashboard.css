@@ -355,3 +355,10 @@ textarea { resize:vertical; }
 .return-details-dialog [data-edit-return] { min-width:100px; }
 .return-details-dialog .dialog-heading { margin-bottom:8px; }
 @media(max-width:560px) { .return-detail-list { grid-template-columns:1fr; } }
+
+
+/* Keep unique forwarding tokens out of view until the account owner asks to reveal them. */
+.forwarding-address-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.forwarding-address-actions .text-button { border:0; background:transparent; color:var(--green); padding:10px 4px; font-weight:650; }
+.forward-address-card strong { overflow-wrap:anywhere; }
+@media(max-width:440px){.forwarding-address-actions{align-items:stretch;flex-direction:column}.forwarding-address-actions button{width:100%}}
