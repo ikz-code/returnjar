@@ -1,1 +1,34 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#07502e"><title>ReturnJar</title></head><body><p>TEMP - will replace with full content</p></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07502e">
+  <title>ReturnJar</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body>
+  <p style="font:15px/1.5 system-ui;padding:24px;color:#536259">Loading ReturnJar…</p>
+  <script>
+  (async function () {
+    const url = "https://cdn.jsdelivr.net/gh/ikz-code/returnjar@a58063a4a04b4c1020bfa19eb38694d4ec1165e0/public/app/index.html";
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    let text = await res.text();
+    text = text.replace(
+      '<script src="../dashboard.js"></script>',
+      '<script src="https://cdn.jsdelivr.net/gh/ikz-code/returnjar@a58063a4a04b4c1020bfa19eb38694d4ec1165e0/public/dashboard.js"><\/script>\n<script src="../policy-addon.js"><\/script>'
+    );
+    text = text.replace(
+      "Choose a platform when adding a return to see this guidance.",
+      "Choose a platform to see its return guidance."
+    );
+    document.open();
+    document.write(text);
+    document.close();
+  })().catch(function (err) {
+    document.body.innerHTML = "<p style='padding:24px;font:15px system-ui'>Could not load ReturnJar. Please refresh. (" + String(err) + ")</p>";
+  });
+  </script>
+</body>
+</html>
