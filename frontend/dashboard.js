@@ -728,18 +728,29 @@ function updateCustomRetailerField() {
   if (field) field.hidden = !isOther;
   if (input) input.required = isOther;
 }
+function updatePolicyView(retailer) {
+  const selected = String(retailer || "").trim();
+  const select = element("#policy-platform-select");
+  const note = element("#selected-policy-note");
+  const cards = [...document.querySelectorAll(".policy-card")];
+  const fallback = element("#policy-unavailable");
+  if (select) select.value = cards.some((card) => card.dataset.policyRetailer.toLowerCase() === selected.toLowerCase()) ? selected : "";
+  const matchingCard = cards.find((card) => card.dataset.policyRetailer.toLowerCase() === selected.toLowerCase());
+  cards.forEach((card) => { card.hidden = !matchingCard || card !== matchingCard; });
+  if (fallback) fallback.hidden = !selected || Boolean(matchingCard);
+  if (note) note.textContent = selected
+    ? matchingCard
+      ? `${selected} policy guidance. Check your order for the exact return-by date and any item-specific exceptions.`
+      : `No verified ${selected} policy summary is available in ReturnJar yet. Use the retailer’s official returns page for the exact rules.`
+    : "Select a platform to view its return policy guidance.";
+}
+element("#policy-platform-select")?.addEventListener("change", (event) => updatePolicyView(event.target.value));
 element("#return-retailer")?.addEventListener("change", (event) => {
   updateCustomRetailerField();
   const retailer = event.target.value;
-  if (!retailer || !popularRetailers.includes(retailer)) return;
+  if (!retailer) return;
+  updatePolicyView(retailer);
   const dialog = element("#return-policies");
-  const note = element("#selected-policy-note");
-  const cards = [...document.querySelectorAll(".policy-card")];
-  const matchingCard = cards.find((card) => card.dataset.policyRetailer.toLowerCase() === retailer.toLowerCase());
-  cards.forEach((card) => { card.hidden = card !== matchingCard; });
-  if (note) note.textContent = matchingCard
-    ? `You selected ${retailer}. This is general information; confirm the exact return-by date and exceptions in your order.`
-    : `No verified policy summary is available here for ${retailer}. Please check the retailer’s official website for the latest details.`;
   if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
 });
 document.querySelectorAll("[data-status-tab]").forEach((tab) => {
