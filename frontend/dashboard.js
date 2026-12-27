@@ -522,8 +522,8 @@ function setSignedIn(account) {
   const forwardingStatus = element("#forwarding-status");
   const revealForwardingAddress = element("#reveal-forwarding-address");
   if (forwardingAddress) forwardingAddress.textContent = inboxAddress
-    ? "Your private forwarding address is ready."
-    : "Your private forwarding address is not set up yet.";
+    ? "The shared ReturnJar forwarding address is ready."
+    : "The shared ReturnJar forwarding address is not configured yet.";
   if (copyForwardingAddress) copyForwardingAddress.disabled = !inboxAddress;
   if (revealForwardingAddress) {
     revealForwardingAddress.disabled = !inboxAddress;
@@ -532,7 +532,7 @@ function setSignedIn(account) {
   }
   if (forwardingAddress) forwardingAddress.dataset.revealed = "false";
   if (forwardingStatus) forwardingStatus.textContent = inboxAddress
-    ? "Your unique address stays private. Copy it when you are ready to forward an order confirmation. It stays the same for your account."
+    ? "Use the same ReturnJar address for every account: forwardorders@returnjar.com. ReturnJar matches the forwarding sender to your sign-in email."
     : "You can still add an item manually or upload an order file while your forwarding address is being set up.";
   element("#account-email").textContent = account.email || "Account email unavailable";
   element("#account-button").hidden = true;
@@ -1644,7 +1644,7 @@ element("#reveal-forwarding-address")?.addEventListener("click", () => {
   const button = element("#reveal-forwarding-address");
   if (!address || !addressNode || !button) return;
   const revealed = addressNode.dataset.revealed === "true";
-  addressNode.textContent = revealed ? "Your private forwarding address is ready." : address;
+  addressNode.textContent = revealed ? "The shared ReturnJar forwarding address is ready." : address;
   addressNode.dataset.revealed = String(!revealed);
   button.textContent = revealed ? "Reveal address" : "Hide address";
   button.setAttribute("aria-expanded", String(!revealed));
