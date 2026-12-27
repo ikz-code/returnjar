@@ -599,3 +599,32 @@ main { padding-top:38px; padding-bottom:56px; }
  .email-import-row .button-small{margin-left:auto}
  .email-import-pagination{justify-content:space-between;gap:8px}
 }
+
+/* Return Finder: quiet, focused, native-feeling interaction. */
+.gmail-search-card{gap:18px;padding:clamp(18px,3vw,24px);border:1px solid #e5e9e6;border-radius:20px;background:linear-gradient(180deg,#fff 0%,#fbfcfb 100%);box-shadow:0 8px 28px rgba(22,48,34,.045)}
+.gmail-search-intro{align-items:center;gap:14px}
+.gmail-search-intro strong{font-size:18px;letter-spacing:-.035em;line-height:1.25}
+.gmail-search-intro .helper-copy{max-width:42ch;line-height:1.5}
+.gmail-search-icon{width:44px;height:44px;border-radius:14px;background:#edf4ef;color:var(--forest)}
+.gmail-search-card .gmail-search-button{border-radius:12px;min-height:48px;font-weight:650;letter-spacing:-.01em}
+.gmail-search-card .gmail-connect-button{min-height:46px;padding-inline:18px;border-radius:12px}
+.gmail-search-controls{gap:14px}
+.gmail-search-controls label{gap:7px;color:var(--muted);font-size:12px;font-weight:650;letter-spacing:.01em}
+.gmail-search-controls select{min-height:46px;padding-inline:12px;border:1px solid #dfe5e0;border-radius:11px;background:#fff;color:var(--ink)}
+.gmail-search-card :is(button,select,input):focus-visible{outline:3px solid rgba(83,135,101,.24);outline-offset:2px}
+.gmail-search-card:not(.gmail-authorized) .gmail-search-controls,
+.gmail-search-card:not(.gmail-authorized) #search-gmail,
+.gmail-search-card:not(.gmail-authorized) #gmail-search-results,
+.gmail-search-card:not(.gmail-authorized) #import-gmail-selected{display:none}
+.gmail-search-card.gmail-authorized .gmail-connect-button{opacity:.78}
+.gmail-search-card .gmail-result-row{padding:14px;border-radius:13px;border-color:#e7ebe8;transition:border-color .15s ease,background .15s ease}
+.gmail-search-card .gmail-result-row:has(input:checked){border-color:#9db7a3;background:#f4f8f4}
+.gmail-search-card .gmail-result-details{gap:5px}
+.gmail-search-card .gmail-result-details strong{font-size:14px;line-height:1.35}
+.gmail-search-card #gmail-search-status{margin:0;line-height:1.5}
+@media(max-width:560px){
+ .gmail-search-card{padding:17px;border-radius:17px;gap:16px}
+ .gmail-search-intro{align-items:flex-start}
+ .gmail-search-controls{grid-template-columns:minmax(0,1fr);gap:12px}
+ .gmail-search-card .gmail-search-button{min-height:50px}
+}
