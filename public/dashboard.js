@@ -790,9 +790,13 @@ function connectGmail() {
       }
       gmailAccessToken = response.access_token;
       element(".gmail-search-card")?.classList.add("gmail-authorized");
-      setGmailStatus("Gmail connected. Choose a platform to search your inbox. Access is read-only.");
+      const controls = element("#gmail-search-controls");
+      const searchButton = element("#search-gmail");
+      if (controls) controls.hidden = false;
+      if (searchButton) { searchButton.hidden = false; searchButton.disabled = false; }
+      setGmailStatus("Gmail connected. Choose a platform and search period, then preview matching emails. Access is read-only.");
       const button = element("#connect-gmail");
-      if (button) { button.textContent = "Google connected · Read only"; button.disabled = true; }
+      if (button) { button.textContent = "Gmail connected · Read only"; button.disabled = true; }
     },
     error_callback: () => setGmailStatus("Google sign-in could not open. Check popup permissions and try again.", true),
   });
@@ -831,18 +835,26 @@ async function searchGmailMessages() {
   const days = element("#gmail-days")?.value || "30";
   if (!gmailAccessToken) { setGmailStatus("Connect Gmail first. ReturnJar only requests read-only inbox access.", true); return; }
   if (!retailer) { setGmailStatus("Choose a retailer to search.", true); element("#gmail-platform")?.focus(); return; }
-  const button = element("#search-gmail"); button.disabled = true; button.textContent = "Searching…";
+  const button = element("#search-gmail");
+  if (!button || button.hidden || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Searching…";
   gmailSearchResults = []; renderGmailSearchResults();
   setGmailStatus("Looking for return, refund and order records from " + retailer + " in the last " + days + " days… ");
   try {
     const query = new URLSearchParams({ days, retailer });
-    gmailSearchResults = await apiRequest("/api/imports/gmail/search?" + query.toString(), { headers: { "X-Gmail-Access-Token": gmailAccessToken } });
+    const response = await apiRequest("/api/imports/gmail/search?" + query.toString(), { headers: { "X-Gmail-Access-Token": gmailAccessToken } });
+    if (!Array.isArray(response)) throw new Error("Return Finder returned an unexpected response. Please try again.");
+    gmailSearchResults = response;
     renderGmailSearchResults();
     setGmailStatus(gmailSearchResults.length ? gmailSearchResults.length + " possible return-related emails found. Select records to review before importing." : "No likely return, refund or order records found for " + retailer + " in the selected period.");
   } catch (error) {
     setGmailStatus(error.message || "Gmail search failed. Reconnect and try again.", true);
     if (/sign in|token|gmail/i.test(error.message || "")) gmailAccessToken = "";
-  } finally { button.disabled = false; button.textContent = "Preview Return Finder"; }
+  } finally {
+    button.disabled = !gmailAccessToken;
+    button.textContent = "Search this platform";
+  }
 }
 async function importSelectedGmailMessages() {
   const selectedIds = [...(element("#gmail-search-results")?.querySelectorAll(".gmail-result-checkbox:checked") || [])].map(input => input.value);
