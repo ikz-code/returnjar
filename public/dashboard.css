@@ -369,3 +369,97 @@ textarea { resize:vertical; }
 .policy-platform-select{display:block;width:100%;max-width:320px;margin:0 0 14px}
 #account-dialog .dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 #account-dialog .dialog-heading h1{margin:0;flex:1}
+
+/* Mobile Add Item dialog: keep the full flow reachable and align preview controls. */
+@media (max-width: 520px) {
+  #add-dialog[open] {
+    position: fixed;
+    inset: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #add-dialog .add-dialog-content {
+    min-width: 0;
+    width: 100%;
+  }
+
+  #add-dialog .dialog-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  #add-dialog .entry-tabs {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  #add-dialog .entry-tab {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #add-dialog .inbox-preview {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  #add-dialog .inbox-preview-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  #add-dialog .inbox-preview-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px;
+    width: 100%;
+  }
+
+  #add-dialog .inbox-preview-actions label {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  #add-dialog .inbox-preview-actions select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #add-dialog .inbox-preview-actions .button-small {
+    min-height: 44px;
+    align-self: end;
+    white-space: nowrap;
+  }
+
+  #add-dialog .email-import-row {
+    min-width: 0;
+    align-items: flex-start;
+  }
+}
+
+@supports (height: 100dvh) {
+  @media (max-width: 520px) {
+    #add-dialog[open] {
+      max-height: calc(100dvh - max(16px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+    }
+  }
+}
