@@ -734,7 +734,12 @@ function updatePolicyView(retailer) {
   const note = element("#selected-policy-note");
   const cards = [...document.querySelectorAll(".policy-card")];
   const fallback = element("#policy-unavailable");
-  if (select) select.value = cards.some((card) => card.dataset.policyRetailer.toLowerCase() === selected.toLowerCase()) ? selected : "";
+  if (select) {
+    if (selected && ![...select.options].some((option) => option.value.toLowerCase() === selected.toLowerCase())) {
+      select.add(new Option(selected, selected));
+    }
+    select.value = selected;
+  }
   const matchingCard = cards.find((card) => card.dataset.policyRetailer.toLowerCase() === selected.toLowerCase());
   cards.forEach((card) => { card.hidden = !matchingCard || card !== matchingCard; });
   if (fallback) fallback.hidden = !selected || Boolean(matchingCard);
@@ -1622,5 +1627,14 @@ element("#reveal-forwarding-address")?.addEventListener("click", () => {
 });
 
 populateRetailers();
+const policyPlatformSelect = element("#policy-platform-select");
+if (policyPlatformSelect) {
+  [...popularRetailers].sort((a, b) => a.localeCompare(b)).forEach((retailer) => {
+    if (![...policyPlatformSelect.options].some((option) => option.value === retailer)) {
+      policyPlatformSelect.add(new Option(retailer, retailer));
+    }
+  });
+}
+updatePolicyView(element("#return-retailer")?.value || "");
 render();
 restoreSession();
