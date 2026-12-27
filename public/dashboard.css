@@ -1,15 +1,6 @@
-:root {
-  color-scheme: light;
-  --ink: #172820;
-  --muted: #68766f;
-  --green: #20513c;
-  --green-soft: #edf3ee;
-  --line: #e6ebe7;
-  --surface: #fff;
-  --canvas: #fff;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+/* Restore full styles from last good commit, then local policy dropdown styles */
+@import url("https://cdn.jsdelivr.net/gh/ikz-code/returnjar@a58063a4a04b4c1020bfa19eb38694d4ec1165e0/public/dashboard.css");
+
 .policy-card[hidden]{display:none}
 .policy-platform-label{display:block;margin:14px 0 6px;font-size:12px;font-weight:700;color:var(--ink)}
 .policy-platform-select{display:block;width:100%;max-width:320px;margin:0 0 14px}
