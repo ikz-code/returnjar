@@ -133,6 +133,9 @@ let csrfHeader = "X-XSRF-TOKEN";
 let authMode = "login";
 let pendingImport = null;
 let emailImports = [];
+let gmailAccessToken = "";
+let gmailTokenClient = null;
+let gmailSearchResults = [];
 let activeStatus = "TO_RETURN";
 
 const statusLabels = {
@@ -747,6 +750,113 @@ document.querySelectorAll("[data-status-tab]").forEach((tab) => {
   });
 });
 
+function gmailClientId() {
+  return String(window.RETURNJAR_GOOGLE_CLIENT_ID || document.querySelector('meta[name="google-client-id"]')?.content || "").trim();
+}
+function populateGmailRetailers() {
+  const select = element("#gmail-platform");
+  if (!select) return;
+  const selected = select.value;
+  select.replaceChildren(new Option("Choose a retailer", ""));
+  popularRetailers.forEach((retailer) => select.add(new Option(retailer, retailer)));
+  select.value = popularRetailers.includes(selected) ? selected : "";
+}
+function setGmailStatus(message, isError = false) {
+  const node = element("#gmail-search-status");
+  if (!node) return;
+  node.textContent = message;
+  node.classList.toggle("error-copy", isError);
+}
+function connectGmail() {
+  const clientId = gmailClientId();
+  if (!clientId) {
+    setGmailStatus("Gmail inbox search is not configured yet. ReturnJar needs its Google OAuth client ID before you can connect.", true);
+    return;
+  }
+  if (!window.google?.accounts?.oauth2) {
+    setGmailStatus("Google sign-in is still loading. Please try again in a moment.", true);
+    return;
+  }
+  gmailTokenClient = window.google.accounts.oauth2.initTokenClient({
+    client_id: clientId,
+    scope: "https://www.googleapis.com/auth/gmail.readonly",
+    callback: (response) => {
+      if (response.error || !response.access_token) {
+        gmailAccessToken = "";
+        setGmailStatus("Gmail connection was not completed. You can try again whenever you're ready.", true);
+        return;
+      }
+      gmailAccessToken = response.access_token;
+      setGmailStatus("Gmail connected for this session. Access is read-only; your token is kept in memory and is not saved by ReturnJar.");
+      const button = element("#connect-gmail");
+      if (button) button.textContent = "Gmail connected · Read only";
+    },
+    error_callback: () => setGmailStatus("Google sign-in could not open. Check popup permissions and try again.", true),
+  });
+  gmailTokenClient.requestAccessToken({ prompt: gmailAccessToken ? "" : "consent" });
+}
+function renderGmailSearchResults() {
+  const list = element("#gmail-search-results");
+  const importButton = element("#import-gmail-selected");
+  if (!list || !importButton) return;
+  list.replaceChildren();
+  if (!gmailSearchResults.length) { importButton.hidden = true; return; }
+  gmailSearchResults.forEach((message) => {
+    const row = document.createElement("label");
+    row.className = "gmail-result-row";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox"; checkbox.value = message.id; checkbox.className = "gmail-result-checkbox";
+    const details = document.createElement("span"); details.className = "gmail-result-details";
+    details.append(createText("strong", "", message.subject || "Email without a subject"));
+    details.append(createText("span", "gmail-result-sender", message.sender || "Unknown sender"));
+    details.append(createText("span", "gmail-result-snippet", message.snippet || "No preview text available."));
+    const date = message.receivedAt ? new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(message.receivedAt)) : "";
+    details.append(createText("span", "gmail-result-meta", date));
+    row.append(checkbox, details); list.append(row);
+  });
+  importButton.hidden = false; updateGmailSelection();
+}
+function updateGmailSelection() {
+  const selected = element("#gmail-search-results")?.querySelectorAll(".gmail-result-checkbox:checked").length || 0;
+  const button = element("#import-gmail-selected");
+  if (!button) return;
+  button.disabled = selected === 0;
+  button.textContent = selected ? "Import " + selected + (selected === 1 ? " selected email" : " selected emails") : "Import selected emails";
+}
+async function searchGmailMessages() {
+  const retailer = element("#gmail-platform")?.value || "";
+  const days = element("#gmail-days")?.value || "30";
+  if (!gmailAccessToken) { setGmailStatus("Connect Gmail first. ReturnJar only requests read-only inbox access.", true); return; }
+  if (!retailer) { setGmailStatus("Choose a retailer to search.", true); element("#gmail-platform")?.focus(); return; }
+  const button = element("#search-gmail"); button.disabled = true; button.textContent = "Searching…";
+  gmailSearchResults = []; renderGmailSearchResults();
+  setGmailStatus("Searching your Gmail for " + retailer + " emails from the last " + days + " days…");
+  try {
+    const query = new URLSearchParams({ days, retailer });
+    gmailSearchResults = await apiRequest("/api/imports/gmail/search?" + query.toString(), { headers: { "X-Gmail-Access-Token": gmailAccessToken } });
+    renderGmailSearchResults();
+    setGmailStatus(gmailSearchResults.length ? gmailSearchResults.length + " matching emails found. Select messages to review before importing." : "No matching emails found for " + retailer + " in the selected period.");
+  } catch (error) {
+    setGmailStatus(error.message || "Gmail search failed. Reconnect and try again.", true);
+    if (/sign in|token|gmail/i.test(error.message || "")) gmailAccessToken = "";
+  } finally { button.disabled = false; button.textContent = "Preview matching emails"; }
+}
+async function importSelectedGmailMessages() {
+  const selectedIds = [...(element("#gmail-search-results")?.querySelectorAll(".gmail-result-checkbox:checked") || [])].map(input => input.value);
+  if (!gmailAccessToken || !selectedIds.length) return;
+  const button = element("#import-gmail-selected"); button.disabled = true; button.textContent = "Importing…";
+  try {
+    const imported = await apiRequest("/api/imports/gmail/import", {
+      method: "POST", headers: { "Content-Type": "application/json", "X-Gmail-Access-Token": gmailAccessToken },
+      body: JSON.stringify({ messageIds: selectedIds }),
+    });
+    await loadEmailImports();
+    setGmailStatus((imported?.length || 0) + " email(s) imported as drafts. Review each draft before adding it to your returns.");
+    gmailSearchResults = []; renderGmailSearchResults();
+  } catch (error) { setGmailStatus(error.message || "Selected emails could not be imported.", true); }
+  finally { button.disabled = false; button.textContent = "Import selected emails"; }
+}
+
 async function loadEmailImports() {
   const countNode = element("#import-count");
   const listNode = element("#email-import-list");
@@ -778,11 +888,11 @@ function renderEmailImports() {
     .filter((item) => selected === "all" || item.retailer === selected)
     .map((item) => ({ ...item, importId: entry.id, importStatus: entry.status, source: entry.source })));
   countNode.textContent = visible.length === 1
-    ? "1 return found in your forwarded emails."
-    : visible.length + " returns found in your forwarded emails.";
+    ? "1 forwarded email draft found."
+    : visible.length + " forwarded email drafts found.";
   listNode.replaceChildren();
   if (!visible.length) {
-    listNode.append(createText("p", "helper-copy", "No forwarded order previews yet. Forward an order confirmation to see it here."));
+    listNode.append(createText("p", "helper-copy", "No forwarded email drafts yet. Search Gmail above or forward an order confirmation to your private address."));
     return;
   }
   visible.forEach((item) => {
@@ -813,7 +923,7 @@ function setEntryTab(value) {
   });
   element("#manual-entry-panel").hidden = value !== "manual";
   element("#forward-entry-panel").hidden = value !== "forward";
-  if (value === "forward" && currentUser) loadEmailImports();
+  if (value === "forward" && currentUser) { populateGmailRetailers(); loadEmailImports(); }
   element("#return-form").hidden = value !== "manual";
 }
 
@@ -1434,11 +1544,15 @@ element("#preview-email").addEventListener("click", () => {
   pendingImport = null;
   editingReturnId = null;
   element("#return-form").reset();
-  element("#add-title").textContent = "Forward an Order Email";
+  element("#add-title").textContent = "Find orders in your email";
   setEntryTab("forward");
   element("#add-dialog").showModal();
 });
 element("#import-platform-filter")?.addEventListener("change", renderEmailImports);
+element("#connect-gmail")?.addEventListener("click", connectGmail);
+element("#search-gmail")?.addEventListener("click", searchGmailMessages);
+element("#gmail-search-results")?.addEventListener("change", updateGmailSelection);
+element("#import-gmail-selected")?.addEventListener("click", importSelectedGmailMessages);
 element("#email-import-list")?.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-review-import]");
   if (!button) return;
