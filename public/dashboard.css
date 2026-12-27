@@ -513,3 +513,46 @@ textarea { resize:vertical; }
   .forwarding-details .forwarding-address-actions button { width:100%; min-height:44px; }
   .gmail-result-row { padding:10px; }
 }
+
+
+/* Quiet dashboard hierarchy: clear actions, calm summaries, consistent mobile spacing. */
+main { padding-top:38px; padding-bottom:56px; }
+.topbar { align-items:center; gap:20px; }
+.topbar > div:first-child { min-width:0; }
+.topbar h1 { letter-spacing:-.045em; }
+.intro-copy { max-width:560px; line-height:1.6; }
+.due-soon { display:inline-flex; align-items:center; min-height:30px; margin:12px 0 0; padding:5px 10px; border:1px solid var(--line); border-radius:8px; background:#f8faf8; color:var(--muted); font-size:12px; font-weight:650; }
+.topbar-actions .secondary-button { min-height:46px; }
+.status-tabs { gap:10px; margin:28px 0 32px; border:0; }
+.status-tabs .summary-card { min-width:0; min-height:78px; padding:14px 16px; border:1px solid var(--line); border-radius:11px; background:#fff; text-align:left; transition:border-color .15s ease,background .15s ease; }
+.status-tabs .summary-card + .summary-card { border-left:1px solid var(--line); }
+.status-tabs .summary-card.active { border-color:#b8cbbd; background:var(--green-soft); box-shadow:inset 0 -2px 0 var(--green); }
+.status-tabs .summary-card:focus-visible { outline-offset:3px; }
+.list-label { display:flex; align-items:center; min-height:24px; }
+.sample-label { font-size:11px; font-weight:700; letter-spacing:.07em; }
+.toolbar { margin:10px 0 14px; gap:12px; }
+.toolbar label { gap:6px; }
+.toolbar select { min-height:42px; }
+.return-list { border-top-color:#dde5df; }
+.return-card { padding:18px 10px; transition:background .15s ease; }
+.return-card[tabindex="0"]:hover { background:#fafcf9; }
+.return-title { letter-spacing:-.015em; }
+.next-action .button-small { min-height:40px; }
+@media(max-width:700px) {
+  main { width:calc(100% - 28px); padding-top:24px; padding-bottom:44px; }
+  .topbar { align-items:stretch; gap:14px; }
+  .topbar-actions { width:100%; }
+  .topbar-actions button { width:100%; min-height:46px; }
+  .status-tabs { gap:7px; margin:22px 0 26px; }
+  .status-tabs .summary-card { min-height:70px; padding:10px 9px; }
+  .status-tabs .summary-card span { font-size:11px; }
+  .status-tabs .summary-card strong { font-size:24px; }
+  .toolbar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .toolbar label { min-width:0; }
+  .toolbar select { width:100%; min-width:0; }
+  .return-card { padding:16px 4px; }
+}
+@media(max-width:380px) {
+  .status-tabs .summary-card { padding:9px 7px; }
+  .status-tabs .summary-card span { font-size:10px; }
+}
