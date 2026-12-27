@@ -790,7 +790,7 @@ function connectGmail() {
       }
       gmailAccessToken = response.access_token;
       element(".gmail-search-card")?.classList.add("gmail-authorized");
-      setGmailStatus("Connected. Choose a platform to search your inbox. Access is read-only.");
+      setGmailStatus("Gmail connected. Choose a platform to search your inbox. Access is read-only.");
       const button = element("#connect-gmail");
       if (button) { button.textContent = "Google connected · Read only"; button.disabled = true; }
     },
