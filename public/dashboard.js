@@ -830,16 +830,16 @@ async function searchGmailMessages() {
   if (!retailer) { setGmailStatus("Choose a retailer to search.", true); element("#gmail-platform")?.focus(); return; }
   const button = element("#search-gmail"); button.disabled = true; button.textContent = "Searching…";
   gmailSearchResults = []; renderGmailSearchResults();
-  setGmailStatus("Searching your Gmail for " + retailer + " emails from the last " + days + " days…");
+  setGmailStatus("Looking for return, refund and order records from " + retailer + " in the last " + days + " days… ");
   try {
     const query = new URLSearchParams({ days, retailer });
     gmailSearchResults = await apiRequest("/api/imports/gmail/search?" + query.toString(), { headers: { "X-Gmail-Access-Token": gmailAccessToken } });
     renderGmailSearchResults();
-    setGmailStatus(gmailSearchResults.length ? gmailSearchResults.length + " matching emails found. Select messages to review before importing." : "No matching emails found for " + retailer + " in the selected period.");
+    setGmailStatus(gmailSearchResults.length ? gmailSearchResults.length + " possible return-related emails found. Select records to review before importing." : "No likely return, refund or order records found for " + retailer + " in the selected period.");
   } catch (error) {
     setGmailStatus(error.message || "Gmail search failed. Reconnect and try again.", true);
     if (/sign in|token|gmail/i.test(error.message || "")) gmailAccessToken = "";
-  } finally { button.disabled = false; button.textContent = "Preview matching emails"; }
+  } finally { button.disabled = false; button.textContent = "Preview Return Finder"; }
 }
 async function importSelectedGmailMessages() {
   const selectedIds = [...(element("#gmail-search-results")?.querySelectorAll(".gmail-result-checkbox:checked") || [])].map(input => input.value);
