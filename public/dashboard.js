@@ -515,11 +515,20 @@ function setSignedIn(account) {
   const forwardingAddress = element("#forwarding-address");
   const copyForwardingAddress = element("#copy-forwarding-address");
   const forwardingStatus = element("#forwarding-status");
-  if (forwardingAddress) forwardingAddress.textContent = inboxAddress || "Your address is not ready yet";
+  const revealForwardingAddress = element("#reveal-forwarding-address");
+  if (forwardingAddress) forwardingAddress.textContent = inboxAddress
+    ? "Your private forwarding address is ready."
+    : "Your private forwarding address is not set up yet.";
   if (copyForwardingAddress) copyForwardingAddress.disabled = !inboxAddress;
+  if (revealForwardingAddress) {
+    revealForwardingAddress.disabled = !inboxAddress;
+    revealForwardingAddress.textContent = "Reveal address";
+    revealForwardingAddress.setAttribute("aria-expanded", "false");
+  }
+  if (forwardingAddress) forwardingAddress.dataset.revealed = "false";
   if (forwardingStatus) forwardingStatus.textContent = inboxAddress
-    ? "Copy this address and forward an order confirmation to it. It stays the same for your account, and new orders appear here for review."
-    : "Your personal forwarding address is not set up yet. You can still add an item manually or upload an order file.";
+    ? "Your unique address stays private. Copy it when you are ready to forward an order confirmation. It stays the same for your account."
+    : "You can still add an item manually or upload an order file while your forwarding address is being set up.";
   element("#account-email").textContent = account.email || "Account email unavailable";
   element("#account-button").hidden = true;
   element("#account-menu").hidden = false;
@@ -1449,10 +1458,34 @@ element("#copy-forwarding-address")?.addEventListener("click", async () => {
   if (!address) return;
   try {
     await navigator.clipboard.writeText(address);
+    const status = element("#forwarding-status");
+    if (status) status.textContent = "Forwarding address copied. Paste it into the recipient field of your order email.";
     setMessage("Forwarding address copied.");
   } catch {
-    setMessage("Copy is unavailable in this browser. Select the address to copy it.", true);
+    const revealButton = element("#reveal-forwarding-address");
+    const addressNode = element("#forwarding-address");
+    if (addressNode) {
+      addressNode.textContent = address;
+      addressNode.dataset.revealed = "true";
+    }
+    if (revealButton) {
+      revealButton.textContent = "Hide address";
+      revealButton.setAttribute("aria-expanded", "true");
+    }
+    const status = element("#forwarding-status");
+    if (status) status.textContent = "Copy is unavailable in this browser. You can now select the revealed address and copy it manually.";
   }
+});
+element("#reveal-forwarding-address")?.addEventListener("click", () => {
+  const address = currentUser?.inboxAddress || "";
+  const addressNode = element("#forwarding-address");
+  const button = element("#reveal-forwarding-address");
+  if (!address || !addressNode || !button) return;
+  const revealed = addressNode.dataset.revealed === "true";
+  addressNode.textContent = revealed ? "Your private forwarding address is ready." : address;
+  addressNode.dataset.revealed = String(!revealed);
+  button.textContent = revealed ? "Reveal address" : "Hide address";
+  button.setAttribute("aria-expanded", String(!revealed));
 });
 
 populateRetailers();
