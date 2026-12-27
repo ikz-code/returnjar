@@ -789,9 +789,10 @@ function connectGmail() {
         return;
       }
       gmailAccessToken = response.access_token;
-      setGmailStatus("Gmail connected for this session. Access is read-only; your token is kept in memory and is not saved by ReturnJar.");
+      element(".gmail-search-card")?.classList.add("gmail-authorized");
+      setGmailStatus("Connected. Choose a platform to search your inbox. Access is read-only.");
       const button = element("#connect-gmail");
-      if (button) button.textContent = "Gmail connected · Read only";
+      if (button) { button.textContent = "Google connected · Read only"; button.disabled = true; }
     },
     error_callback: () => setGmailStatus("Google sign-in could not open. Check popup permissions and try again.", true),
   });
