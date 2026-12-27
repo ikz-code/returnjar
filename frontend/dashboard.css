@@ -575,3 +575,12 @@ main { padding-top:38px; padding-bottom:56px; }
 #forward-entry-panel .email-drafts-details { margin-top:12px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--paper); }
 #forward-entry-panel .email-drafts-details > summary { cursor:pointer; color:var(--forest); font-size:13px; font-weight:650; }
 #forward-entry-panel .email-drafts-details[open] > summary { margin-bottom:12px; }
+
+/* Retailer-specific policy picker inside the policy dialog. */
+
+.policy-platform-label{display:block;margin:18px 0 6px;font-size:13px;font-weight:700;color:var(--ink)}
+.policy-platform-select{display:block;width:100%;max-width:420px;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+.policy-general-note{margin-top:14px;color:var(--muted);line-height:1.6}
+.policy-unavailable{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--muted);line-height:1.6}
+.policy-card[hidden],.policy-unavailable[hidden]{display:none!important}
+@media(max-width:560px){.policy-platform-select{max-width:none}}
