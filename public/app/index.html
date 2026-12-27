@@ -20,8 +20,14 @@
   <p class="info-footnote">The demo uses sample data in your browser. It does not connect to your inbox, contact retailers, create return labels, or issue refunds.</p>
 </dialog>
 <dialog id="return-policies" class="policy-section" aria-labelledby="policy-heading" aria-modal="true"><div class="info-dialog-heading"><span class="eyebrow">Return policies</span><button type="button" class="icon-button info-dialog-close" data-close-info aria-label="Close Return policies">×</button></div>
-  <div class="info-intro"><p class="eyebrow">RETURN POLICY BASICS</p><h2 id="policy-heading">Know the rules before you send it back.</h2><p id="selected-policy-note" role="status">Choose a platform when adding a return to see this guidance.</p>
-  <p>Every store sets its own return window and conditions. The time limit can depend on the product, seller, purchase date, delivery date, membership, or reason for return. Marketplace purchases may follow the individual seller’s rules as well as the platform’s protections.</p></div>
+  <div class="info-intro"><p class="eyebrow">RETURN POLICY BASICS</p><h2 id="policy-heading">Know the rules before you send it back.</h2><p id="selected-policy-note" role="status">Select a platform to view its return policy guidance.</p>
+  <label class="policy-platform-label" for="policy-platform-select">Select platform</label>
+  <select id="policy-platform-select" class="policy-platform-select">
+    <option value="">Choose a platform</option>
+    <option>Amazon</option><option>Walmart</option><option>eBay</option><option>Target</option>
+  </select>
+  <p class="policy-general-note">Return windows and conditions vary by item, seller, purchase date, delivery date, membership, and reason for return. Marketplace purchases may also follow individual seller rules.</p></div>
+  <div id="policy-unavailable" class="policy-unavailable" role="status" hidden>No retailer-specific summary is available here yet. Check your order details and the retailer’s official returns page for the exact deadline and conditions.</div>
   <div class="policy-grid">
     <article class="policy-card" data-policy-retailer="Amazon"><h3>Amazon</h3><p>Many items have a standard return window, but eligibility and timing vary by product and seller. Check the order’s “Return or replace items” option for the exact deadline, return method, and any exceptions.</p><a href="https://www.amazon.com/gp/help/customer/display.html?nodeId=GKM69DUUYKQWKWX7" target="_blank" rel="noopener noreferrer">Amazon return help ↗</a></article>
     <article class="policy-card" data-policy-retailer="Walmart"><h3>Walmart</h3><p>Return windows and methods can differ for items sold by Walmart and Marketplace sellers. Your purchase history shows item-specific eligibility and the available return options.</p><a href="https://www.walmart.com/help/article/returns/4f_getting_started" target="_blank" rel="noopener noreferrer">Walmart return help ↗</a></article>
