@@ -418,7 +418,7 @@ test("searches Gmail by retailer and imports only selected preview messages", as
     ]) });
   });
   await page.locator("#search-gmail").click();
-  await expect(page.locator("#gmail-search-status")).toContainText("2 matching emails found");
+  await expect(page.locator("#gmail-search-status")).toContainText("2 possible return-related emails found");
   expect(new URL(searchRequest.url()).searchParams.get("retailer")).toBe("Target");
   expect(new URL(searchRequest.url()).searchParams.get("days")).toBe("60");
   expect(searchRequest.headers()["x-gmail-access-token"]).toBe("test-readonly-token");
