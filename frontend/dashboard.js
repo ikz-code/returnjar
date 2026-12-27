@@ -1549,6 +1549,14 @@ element("#preview-email").addEventListener("click", () => {
   element("#add-dialog").showModal();
 });
 element("#import-platform-filter")?.addEventListener("change", renderEmailImports);
+element("#open-return-finder")?.addEventListener("click", () => {
+  const setup = element("#gmail-finder-setup");
+  const trigger = element("#open-return-finder");
+  if (!setup || !trigger) return;
+  setup.hidden = false;
+  trigger.hidden = true;
+  element("#connect-gmail")?.focus();
+});
 element("#connect-gmail")?.addEventListener("click", connectGmail);
 element("#search-gmail")?.addEventListener("click", searchGmailMessages);
 element("#gmail-search-results")?.addEventListener("change", updateGmailSelection);
