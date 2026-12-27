@@ -567,3 +567,11 @@ main { padding-top:38px; padding-bottom:56px; }
 #forward-entry-panel .gmail-search-results:empty { display:none; }
 #forward-entry-panel .inbox-preview { margin-top:14px; }
 @media(max-width:600px) { #forward-entry-panel .gmail-search-controls { grid-template-columns:1fr; } #forward-entry-panel .gmail-search-card { padding:13px; } }
+
+
+/* Keep the Email import entry calm until the shopper opens Return Finder. */
+#forward-entry-panel #open-return-finder { width:100%; min-height:48px; }
+#forward-entry-panel #gmail-finder-setup[hidden] { display:none; }
+#forward-entry-panel .email-drafts-details { margin-top:12px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--paper); }
+#forward-entry-panel .email-drafts-details > summary { cursor:pointer; color:var(--forest); font-size:13px; font-weight:650; }
+#forward-entry-panel .email-drafts-details[open] > summary { margin-bottom:12px; }
