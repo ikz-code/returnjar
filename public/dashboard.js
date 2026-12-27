@@ -133,6 +133,8 @@ let csrfHeader = "X-XSRF-TOKEN";
 let authMode = "login";
 let pendingImport = null;
 let emailImports = [];
+let emailImportPage = 1;
+const EMAIL_IMPORT_PAGE_SIZE = 5;
 let gmailAccessToken = "";
 let gmailTokenClient = null;
 let gmailSearchResults = [];
@@ -520,8 +522,8 @@ function setSignedIn(account) {
   const forwardingStatus = element("#forwarding-status");
   const revealForwardingAddress = element("#reveal-forwarding-address");
   if (forwardingAddress) forwardingAddress.textContent = inboxAddress
-    ? "Your private forwarding address is ready."
-    : "Your private forwarding address is not set up yet.";
+    ? "The shared ReturnJar forwarding address is ready."
+    : "The shared ReturnJar forwarding address is not configured yet.";
   if (copyForwardingAddress) copyForwardingAddress.disabled = !inboxAddress;
   if (revealForwardingAddress) {
     revealForwardingAddress.disabled = !inboxAddress;
@@ -530,7 +532,7 @@ function setSignedIn(account) {
   }
   if (forwardingAddress) forwardingAddress.dataset.revealed = "false";
   if (forwardingStatus) forwardingStatus.textContent = inboxAddress
-    ? "Your unique address stays private. Copy it when you are ready to forward an order confirmation. It stays the same for your account."
+    ? "Use the same ReturnJar address for every account: forwardorders@returnjar.com. ReturnJar matches the forwarding sender to your sign-in email."
     : "You can still add an item manually or upload an order file while your forwarding address is being set up.";
   element("#account-email").textContent = account.email || "Account email unavailable";
   element("#account-button").hidden = true;
@@ -787,9 +789,14 @@ function connectGmail() {
         return;
       }
       gmailAccessToken = response.access_token;
-      setGmailStatus("Gmail connected for this session. Access is read-only; your token is kept in memory and is not saved by ReturnJar.");
+      element(".gmail-search-card")?.classList.add("gmail-authorized");
+      const controls = element("#gmail-search-controls");
+      const searchButton = element("#search-gmail");
+      if (controls) controls.hidden = false;
+      if (searchButton) { searchButton.hidden = false; searchButton.disabled = false; }
+      setGmailStatus("Gmail connected. Choose a platform and search period, then preview matching emails. Access is read-only.");
       const button = element("#connect-gmail");
-      if (button) button.textContent = "Gmail connected · Read only";
+      if (button) { button.textContent = "Gmail connected · Read only"; button.disabled = true; }
     },
     error_callback: () => setGmailStatus("Google sign-in could not open. Check popup permissions and try again.", true),
   });
@@ -828,18 +835,26 @@ async function searchGmailMessages() {
   const days = element("#gmail-days")?.value || "30";
   if (!gmailAccessToken) { setGmailStatus("Connect Gmail first. ReturnJar only requests read-only inbox access.", true); return; }
   if (!retailer) { setGmailStatus("Choose a retailer to search.", true); element("#gmail-platform")?.focus(); return; }
-  const button = element("#search-gmail"); button.disabled = true; button.textContent = "Searching…";
+  const button = element("#search-gmail");
+  if (!button || button.hidden || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Searching…";
   gmailSearchResults = []; renderGmailSearchResults();
   setGmailStatus("Looking for return, refund and order records from " + retailer + " in the last " + days + " days… ");
   try {
     const query = new URLSearchParams({ days, retailer });
-    gmailSearchResults = await apiRequest("/api/imports/gmail/search?" + query.toString(), { headers: { "X-Gmail-Access-Token": gmailAccessToken } });
+    const response = await apiRequest("/api/imports/gmail/search?" + query.toString(), { headers: { "X-Gmail-Access-Token": gmailAccessToken } });
+    if (!Array.isArray(response)) throw new Error("Return Finder returned an unexpected response. Please try again.");
+    gmailSearchResults = response;
     renderGmailSearchResults();
     setGmailStatus(gmailSearchResults.length ? gmailSearchResults.length + " possible return-related emails found. Select records to review before importing." : "No likely return, refund or order records found for " + retailer + " in the selected period.");
   } catch (error) {
     setGmailStatus(error.message || "Gmail search failed. Reconnect and try again.", true);
     if (/sign in|token|gmail/i.test(error.message || "")) gmailAccessToken = "";
-  } finally { button.disabled = false; button.textContent = "Preview Return Finder"; }
+  } finally {
+    button.disabled = !gmailAccessToken;
+    button.textContent = "Search this platform";
+  }
 }
 async function importSelectedGmailMessages() {
   const selectedIds = [...(element("#gmail-search-results")?.querySelectorAll(".gmail-result-checkbox:checked") || [])].map(input => input.value);
@@ -882,20 +897,28 @@ function renderEmailImports() {
   const filter = element("#import-platform-filter");
   const listNode = element("#email-import-list");
   const countNode = element("#import-count");
+  const pagination = element("#email-import-pagination");
+  const pageLabel = element("#email-import-page");
+  const previous = element("#email-import-prev");
+  const next = element("#email-import-next");
   if (!filter || !listNode || !countNode) return;
   const selected = filter.value;
   const visible = emailImports.flatMap((entry) => (entry.items || [])
     .filter((item) => selected === "all" || item.retailer === selected)
     .map((item) => ({ ...item, importId: entry.id, importStatus: entry.status, source: entry.source })));
+  const totalPages = Math.max(1, Math.ceil(visible.length / EMAIL_IMPORT_PAGE_SIZE));
+  emailImportPage = Math.min(Math.max(1, emailImportPage), totalPages);
   countNode.textContent = visible.length === 1
-    ? "1 forwarded email draft found."
-    : visible.length + " forwarded email drafts found.";
+    ? "1 return found in your forwarded emails."
+    : visible.length + " returns found in your forwarded emails.";
   listNode.replaceChildren();
   if (!visible.length) {
-    listNode.append(createText("p", "helper-copy", "No forwarded email drafts yet. Search Gmail above or forward an order confirmation to your private address."));
+    listNode.append(createText("p", "helper-copy", "No forwarded order previews yet. Forward an order confirmation to see it here."));
+    if (pagination) pagination.hidden = true;
     return;
   }
-  visible.forEach((item) => {
+  const startIndex = (emailImportPage - 1) * EMAIL_IMPORT_PAGE_SIZE;
+  visible.slice(startIndex, startIndex + EMAIL_IMPORT_PAGE_SIZE).forEach((item) => {
     const row = document.createElement("article");
     row.className = "email-import-row";
     const details = document.createElement("div");
@@ -913,7 +936,24 @@ function renderEmailImports() {
     }
     listNode.append(row);
   });
+  if (pagination) pagination.hidden = visible.length <= EMAIL_IMPORT_PAGE_SIZE;
+  if (pageLabel) pageLabel.textContent = "Page " + emailImportPage + " of " + totalPages;
+  if (previous) previous.disabled = emailImportPage <= 1;
+  if (next) next.disabled = emailImportPage >= totalPages;
 }
+
+element("#email-import-prev")?.addEventListener("click", () => {
+  emailImportPage = Math.max(1, emailImportPage - 1);
+  renderEmailImports();
+});
+element("#email-import-next")?.addEventListener("click", () => {
+  emailImportPage += 1;
+  renderEmailImports();
+});
+element("#import-platform-filter")?.addEventListener("change", () => {
+  emailImportPage = 1;
+  renderEmailImports();
+});
 
 function setEntryTab(value) {
   document.querySelectorAll("[data-entry-tab]").forEach((button) => {
@@ -1604,7 +1644,7 @@ element("#reveal-forwarding-address")?.addEventListener("click", () => {
   const button = element("#reveal-forwarding-address");
   if (!address || !addressNode || !button) return;
   const revealed = addressNode.dataset.revealed === "true";
-  addressNode.textContent = revealed ? "Your private forwarding address is ready." : address;
+  addressNode.textContent = revealed ? "The shared ReturnJar forwarding address is ready." : address;
   addressNode.dataset.revealed = String(!revealed);
   button.textContent = revealed ? "Reveal address" : "Hide address";
   button.setAttribute("aria-expanded", String(!revealed));
