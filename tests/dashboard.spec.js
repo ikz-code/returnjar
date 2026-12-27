@@ -351,6 +351,32 @@ test("opens return details and edits the saved return", async ({ page }) => {
   expect(calls.update).toBe(1);
 });
 
+test("keeps Return Finder actions staged and non-overlapping on mobile", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "iPhone layout check");
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add order" }).click();
+  await page.getByRole("tab", { name: "Email import" }).click();
+  await page.locator("#open-return-finder").click();
+  await expect(page.locator("#connect-gmail")).toBeVisible();
+  await expect(page.locator("#gmail-search-controls")).toBeHidden();
+  await expect(page.locator("#search-gmail")).toBeHidden();
+  const dimensions = await page.evaluate(() => {
+    const visible = [...document.querySelectorAll("#forward-entry-panel button, #forward-entry-panel p")]
+      .filter(node => node.getClientRects().length && getComputedStyle(node).visibility !== "hidden");
+    const overlaps = [];
+    for (let i = 0; i < visible.length; i++) for (let j = i + 1; j < visible.length; j++) {
+      const a = visible[i].getBoundingClientRect(), b = visible[j].getBoundingClientRect();
+      if (a.width && a.height && b.width && b.height &&
+          a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) {
+        if (visible[i].id === "search-gmail" || visible[j].id === "search-gmail") overlaps.push([visible[i].id, visible[j].id]);
+      }
+    }
+    return { viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth, overlaps };
+  });
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
+  expect(dimensions.overlaps).toEqual([]);
+});
+
 test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Mobile viewport check");
   await mockApi(page);
@@ -410,8 +436,13 @@ test("searches Gmail by retailer and imports only selected preview messages", as
   await expect(page.locator("#connect-gmail")).toBeHidden();
   await page.locator("#open-return-finder").click();
   await expect(page.locator("#connect-gmail")).toBeVisible();
+  await expect(page.locator("#gmail-search-controls")).toBeHidden();
+  await expect(page.locator("#search-gmail")).toBeHidden();
   await page.locator("#connect-gmail").click();
   await expect(page.locator("#gmail-search-status")).toContainText("Gmail connected");
+  await expect(page.locator("#gmail-search-controls")).toBeVisible();
+  await expect(page.locator("#search-gmail")).toBeVisible();
+  await expect(page.locator("#search-gmail")).toBeEnabled();
   await page.locator("#gmail-platform").selectOption("Target");
   await page.locator("#gmail-days").selectOption("60");
   let searchRequest;
