@@ -49,7 +49,7 @@ async function mockApi(page, options = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ email: authenticatedEmail }),
+        body: JSON.stringify({ email: authenticatedEmail, inboxAddress: "forwardorders@returnjar.com" }),
       });
     }
 
@@ -264,6 +264,22 @@ test("keeps sign out inside the account menu and returns to sign in", async ({ p
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
 });
 
+
+test("uses one shared forwarding address and reveals it only on request", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add order" }).click();
+  await page.locator('[data-entry-tab="forward"]').click();
+  const forwarding = page.locator("details.forwarding-details");
+  await forwarding.locator("summary").click();
+  const address = page.locator("#forwarding-address");
+  await expect(address).toContainText("The shared ReturnJar forwarding address is ready.");
+  await expect(address).not.toContainText("forwardorders@returnjar.com");
+  await page.locator("#reveal-forwarding-address").click();
+  await expect(address).toHaveText("forwardorders@returnjar.com");
+  await expect(page.locator("#forwarding-status")).toContainText("same ReturnJar address for every account");
+  await expect(page.locator("#forwarding-status")).not.toContainText("unique address");
+});
+
 test("adds a return through manual entry and updates the dashboard", async ({ page }) => {
   await signIn(page);
   await page.getByRole("button", { name: "+ Add order" }).click();
@@ -351,6 +367,32 @@ test("opens return details and edits the saved return", async ({ page }) => {
   expect(calls.update).toBe(1);
 });
 
+test("keeps Return Finder actions staged and non-overlapping on mobile", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "iPhone layout check");
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add order" }).click();
+  await page.getByRole("tab", { name: "Email import" }).click();
+  await page.locator("#open-return-finder").click();
+  await expect(page.locator("#connect-gmail")).toBeVisible();
+  await expect(page.locator("#gmail-search-controls")).toBeHidden();
+  await expect(page.locator("#search-gmail")).toBeHidden();
+  const dimensions = await page.evaluate(() => {
+    const visible = [...document.querySelectorAll("#forward-entry-panel button, #forward-entry-panel p")]
+      .filter(node => node.getClientRects().length && getComputedStyle(node).visibility !== "hidden");
+    const overlaps = [];
+    for (let i = 0; i < visible.length; i++) for (let j = i + 1; j < visible.length; j++) {
+      const a = visible[i].getBoundingClientRect(), b = visible[j].getBoundingClientRect();
+      if (a.width && a.height && b.width && b.height &&
+          a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) {
+        if (visible[i].id === "search-gmail" || visible[j].id === "search-gmail") overlaps.push([visible[i].id, visible[j].id]);
+      }
+    }
+    return { viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth, overlaps };
+  });
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
+  expect(dimensions.overlaps).toEqual([]);
+});
+
 test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Mobile viewport check");
   await mockApi(page);
@@ -387,9 +429,9 @@ test("shows forwarded return count and allows optional platform filtering", asyn
   await page.getByRole("button", { name: "+ Add order" }).click();
   await page.getByRole("tab", { name: "Email import" }).click();
   await page.locator(".email-drafts-details > summary").click();
-  await expect(page.locator("#import-count")).toHaveText("2 forwarded email drafts found.");
+  await expect(page.locator("#import-count")).toHaveText("2 returns found in your forwarded emails.");
   await page.locator("#import-platform-filter").selectOption("Amazon");
-  await expect(page.locator("#import-count")).toHaveText("1 forwarded email draft found.");
+  await expect(page.locator("#import-count")).toHaveText("1 return found in your forwarded emails.");
   await expect(page.locator("#email-import-list")).toContainText("Headphones");
   await expect(page.locator("#email-import-list")).not.toContainText("Desk lamp");
 });
@@ -410,8 +452,13 @@ test("searches Gmail by retailer and imports only selected preview messages", as
   await expect(page.locator("#connect-gmail")).toBeHidden();
   await page.locator("#open-return-finder").click();
   await expect(page.locator("#connect-gmail")).toBeVisible();
+  await expect(page.locator("#gmail-search-controls")).toBeHidden();
+  await expect(page.locator("#search-gmail")).toBeHidden();
   await page.locator("#connect-gmail").click();
   await expect(page.locator("#gmail-search-status")).toContainText("Gmail connected");
+  await expect(page.locator("#gmail-search-controls")).toBeVisible();
+  await expect(page.locator("#search-gmail")).toBeVisible();
+  await expect(page.locator("#search-gmail")).toBeEnabled();
   await page.locator("#gmail-platform").selectOption("Target");
   await page.locator("#gmail-days").selectOption("60");
   let searchRequest;

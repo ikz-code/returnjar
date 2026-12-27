@@ -34,10 +34,10 @@
   <details class="forwarding-details">
     <summary>Forward an order email</summary>
     <div class="forward-address-card">
-      <span class="helper-copy">Your private ReturnJar forwarding address</span>
-      <strong id="forwarding-address">Sign in to set up your private forwarding address</strong>
+      <span class="helper-copy">Shared ReturnJar forwarding address</span>
+      <strong id="forwarding-address">Sign in to reveal the shared forwarding address</strong>
       <div class="forwarding-address-actions"><button class="secondary-button" id="copy-forwarding-address" type="button" disabled>Copy address</button><button class="text-button" id="reveal-forwarding-address" type="button" aria-expanded="false" disabled>Reveal address</button></div>
-      <span id="forwarding-status" class="helper-copy" role="status">Your unique address stays private. Reveal or copy it only when needed.</span>
+      <span id="forwarding-status" class="helper-copy" role="status">All customers use the same address: forwardorders@returnjar.com. ReturnJar matches the sender email to your account.</span>
     </div>
   </details>
   <section class="gmail-search-card" aria-labelledby="gmail-search-title">
@@ -45,12 +45,12 @@
     <button class="primary-button gmail-search-button" id="open-return-finder" type="button">Preview Return Finder</button>
     <div id="gmail-finder-setup" hidden>
     <button class="secondary-button gmail-connect-button" id="connect-gmail" type="button">Connect Gmail · Read only</button>
-    <div class="gmail-search-controls">
+    <div class="gmail-search-controls" id="gmail-search-controls" hidden>
       <label for="gmail-platform">Platform<select id="gmail-platform"><option value="">Choose a platform</option></select></label>
       <label for="gmail-days">Search period<select id="gmail-days"><option value="30">Last 30 days</option><option value="60">Last 60 days</option></select></label>
     </div>
-    <button class="primary-button gmail-search-button" id="search-gmail" type="button">Search this platform</button>
-    <p id="gmail-search-status" class="helper-copy" role="status">Connect Gmail, choose a platform and preview likely return-related records. Access is read-only.</p>
+    <button class="primary-button gmail-search-button" id="search-gmail" type="button" disabled hidden>Search this platform</button>
+    <p id="gmail-search-status" class="helper-copy gmail-search-status" role="status" aria-live="polite">Connect Gmail to search your inbox. ReturnJar requests read-only access only.</p>
     <div id="gmail-search-results" class="gmail-search-results" aria-live="polite"></div>
     <button class="primary-button gmail-import-button" id="import-gmail-selected" type="button" disabled hidden>Import selected emails</button>
     </div>
