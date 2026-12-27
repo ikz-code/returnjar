@@ -133,6 +133,8 @@ let csrfHeader = "X-XSRF-TOKEN";
 let authMode = "login";
 let pendingImport = null;
 let emailImports = [];
+let emailImportPage = 1;
+const EMAIL_IMPORT_PAGE_SIZE = 5;
 let gmailAccessToken = "";
 let gmailTokenClient = null;
 let gmailSearchResults = [];
@@ -787,9 +789,10 @@ function connectGmail() {
         return;
       }
       gmailAccessToken = response.access_token;
-      setGmailStatus("Gmail connected for this session. Access is read-only; your token is kept in memory and is not saved by ReturnJar.");
+      element(".gmail-search-card")?.classList.add("gmail-authorized");
+      setGmailStatus("Connected. Choose a platform to search your inbox. Access is read-only.");
       const button = element("#connect-gmail");
-      if (button) button.textContent = "Gmail connected · Read only";
+      if (button) { button.textContent = "Google connected · Read only"; button.disabled = true; }
     },
     error_callback: () => setGmailStatus("Google sign-in could not open. Check popup permissions and try again.", true),
   });
@@ -882,20 +885,28 @@ function renderEmailImports() {
   const filter = element("#import-platform-filter");
   const listNode = element("#email-import-list");
   const countNode = element("#import-count");
+  const pagination = element("#email-import-pagination");
+  const pageLabel = element("#email-import-page");
+  const previous = element("#email-import-prev");
+  const next = element("#email-import-next");
   if (!filter || !listNode || !countNode) return;
   const selected = filter.value;
   const visible = emailImports.flatMap((entry) => (entry.items || [])
     .filter((item) => selected === "all" || item.retailer === selected)
     .map((item) => ({ ...item, importId: entry.id, importStatus: entry.status, source: entry.source })));
+  const totalPages = Math.max(1, Math.ceil(visible.length / EMAIL_IMPORT_PAGE_SIZE));
+  emailImportPage = Math.min(Math.max(1, emailImportPage), totalPages);
   countNode.textContent = visible.length === 1
-    ? "1 forwarded email draft found."
-    : visible.length + " forwarded email drafts found.";
+    ? "1 return found in your forwarded emails."
+    : visible.length + " returns found in your forwarded emails.";
   listNode.replaceChildren();
   if (!visible.length) {
-    listNode.append(createText("p", "helper-copy", "No forwarded email drafts yet. Search Gmail above or forward an order confirmation to your private address."));
+    listNode.append(createText("p", "helper-copy", "No forwarded order previews yet. Forward an order confirmation to see it here."));
+    if (pagination) pagination.hidden = true;
     return;
   }
-  visible.forEach((item) => {
+  const startIndex = (emailImportPage - 1) * EMAIL_IMPORT_PAGE_SIZE;
+  visible.slice(startIndex, startIndex + EMAIL_IMPORT_PAGE_SIZE).forEach((item) => {
     const row = document.createElement("article");
     row.className = "email-import-row";
     const details = document.createElement("div");
@@ -913,7 +924,24 @@ function renderEmailImports() {
     }
     listNode.append(row);
   });
+  if (pagination) pagination.hidden = visible.length <= EMAIL_IMPORT_PAGE_SIZE;
+  if (pageLabel) pageLabel.textContent = "Page " + emailImportPage + " of " + totalPages;
+  if (previous) previous.disabled = emailImportPage <= 1;
+  if (next) next.disabled = emailImportPage >= totalPages;
 }
+
+element("#email-import-prev")?.addEventListener("click", () => {
+  emailImportPage = Math.max(1, emailImportPage - 1);
+  renderEmailImports();
+});
+element("#email-import-next")?.addEventListener("click", () => {
+  emailImportPage += 1;
+  renderEmailImports();
+});
+element("#import-platform-filter")?.addEventListener("change", () => {
+  emailImportPage = 1;
+  renderEmailImports();
+});
 
 function setEntryTab(value) {
   document.querySelectorAll("[data-entry-tab]").forEach((button) => {
