@@ -49,7 +49,7 @@ async function mockApi(page, options = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ email: authenticatedEmail }),
+        body: JSON.stringify({ email: authenticatedEmail, inboxAddress: "forwardorders@returnjar.com" }),
       });
     }
 
@@ -262,6 +262,20 @@ test("keeps sign out inside the account menu and returns to sign in", async ({ p
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.locator("#account-menu")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+});
+
+
+test("uses one shared forwarding address and reveals it only on request", async ({ page }) => {
+  await signIn(page);
+  const forwarding = page.locator("details.forwarding-details");
+  await forwarding.locator("summary").click();
+  const address = page.locator("#forwarding-address");
+  await expect(address).toContainText("The shared ReturnJar forwarding address is ready.");
+  await expect(address).not.toContainText("forwardorders@returnjar.com");
+  await page.locator("#reveal-forwarding-address").click();
+  await expect(address).toHaveText("forwardorders@returnjar.com");
+  await expect(page.locator("#forwarding-status")).toContainText("same ReturnJar address for every account");
+  await expect(page.locator("#forwarding-status")).not.toContainText("unique address");
 });
 
 test("adds a return through manual entry and updates the dashboard", async ({ page }) => {
