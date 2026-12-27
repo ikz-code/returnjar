@@ -668,3 +668,25 @@ main { padding-top:38px; padding-bottom:56px; }
   .status-tabs .summary-card { padding:9px 7px; }
   .status-tabs .summary-card span { font-size:10px; }
 }
+
+
+/* Return Finder authorization is a real gate: never show search controls before Gmail connects. */
+#gmail-search-controls[hidden],
+#search-gmail[hidden] { display:none !important; }
+#forward-entry-panel .gmail-search-status {
+  display:block;
+  position:static;
+  clear:both;
+  min-width:0;
+  margin:10px 0 0;
+  padding:0;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+#forward-entry-panel .gmail-search-card > button,
+#forward-entry-panel .gmail-search-controls,
+#forward-entry-panel .gmail-search-status { grid-column:1 / -1; }
+#forward-entry-panel .gmail-search-button:disabled { cursor:not-allowed; opacity:.65; }
+@media(max-width:600px) {
+  #forward-entry-panel .gmail-search-status { margin-top:12px; }
+}
