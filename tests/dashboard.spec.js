@@ -267,6 +267,8 @@ test("keeps sign out inside the account menu and returns to sign in", async ({ p
 
 test("uses one shared forwarding address and reveals it only on request", async ({ page }) => {
   await signIn(page);
+  await page.getByRole("button", { name: "+ Add order" }).click();
+  await page.locator('[data-entry-tab="forward"]').click();
   const forwarding = page.locator("details.forwarding-details");
   await forwarding.locator("summary").click();
   const address = page.locator("#forwarding-address");
