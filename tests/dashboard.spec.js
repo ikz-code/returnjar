@@ -386,6 +386,7 @@ test("shows forwarded return count and allows optional platform filtering", asyn
   }));
   await page.getByRole("button", { name: "+ Add order" }).click();
   await page.getByRole("tab", { name: "Email import" }).click();
+  await page.locator(".email-drafts-details > summary").click();
   await expect(page.locator("#import-count")).toHaveText("2 forwarded email drafts found.");
   await page.locator("#import-platform-filter").selectOption("Amazon");
   await expect(page.locator("#import-count")).toHaveText("1 forwarded email draft found.");
