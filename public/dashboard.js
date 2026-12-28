@@ -131,13 +131,6 @@ let csrfToken = "";
 let csrfHeader = "X-XSRF-TOKEN";
 
 let authMode = "login";
-let pendingImport = null;
-let emailImports = [];
-let emailImportPage = 1;
-const EMAIL_IMPORT_PAGE_SIZE = 5;
-let gmailAccessToken = "";
-let gmailTokenClient = null;
-let gmailSearchResults = [];
 let activeStatus = "TO_RETURN";
 
 const statusLabels = {
@@ -520,20 +513,11 @@ function setSignedIn(account) {
   const forwardingAddress = element("#forwarding-address");
   const copyForwardingAddress = element("#copy-forwarding-address");
   const forwardingStatus = element("#forwarding-status");
-  const revealForwardingAddress = element("#reveal-forwarding-address");
-  if (forwardingAddress) forwardingAddress.textContent = inboxAddress
-    ? "Your private ReturnJar forwarding address is ready."
-    : "Your private forwarding address is not configured yet.";
+  if (forwardingAddress) forwardingAddress.textContent = inboxAddress || "Your private forwarding address is being set up.";
   if (copyForwardingAddress) copyForwardingAddress.disabled = !inboxAddress;
-  if (revealForwardingAddress) {
-    revealForwardingAddress.disabled = !inboxAddress;
-    revealForwardingAddress.textContent = "Reveal address";
-    revealForwardingAddress.setAttribute("aria-expanded", "false");
-  }
-  if (forwardingAddress) forwardingAddress.dataset.revealed = "false";
   if (forwardingStatus) forwardingStatus.textContent = inboxAddress
-    ? "Forward retailer emails to this private address. ReturnJar routes them to your account; the sender email does not need to match your sign-in email."
-    : "Your private forwarding address is being set up. You can still add items manually or import emails from Gmail.";
+    ? "Forward order confirmations and return or refund updates here. Emails are added to your account automatically."
+    : "Your private forwarding address is not available yet. You can still add items manually.";
   element("#account-email").textContent = account.email || "Account email unavailable";
   element("#account-button").hidden = true;
   element("#account-menu").hidden = false;
@@ -579,65 +563,6 @@ function resolveRetailer(data) {
   if (custom.length > 160) throw new Error("Retailer names must be 160 characters or fewer.");
   const existing = returns.find((item) => item.retailer.toLowerCase() === custom.toLowerCase());
   return existing?.retailer || custom;
-}
-
-async function approveImport(data) {
-  if (!pendingImport) throw new Error("Select a forwarded order draft to review.");
-  const rawValue = data.get("value").trim();
-  const payload = {
-    retailer: resolveRetailer(data),
-    itemName: data.get("item").trim(),
-    orderReference: data.get("orderReference").trim() || null,
-    purchasedAt: data.get("purchasedAt") || null,
-    returnDeadline: data.get("deadline") || null,
-    reason: data.get("reason").trim() || null,
-    refundAmount: rawValue ? Number(rawValue) : null,
-    currency: "USD",
-    expectedVersion: pendingImport.version,
-  };
-  await apiRequest(
-    `/api/imports/${encodeURIComponent(pendingImport.importId)}/items/${encodeURIComponent(pendingImport.itemId)}/approve`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    },
-  );
-  pendingImport = null;
-  await loadReturns();
-  await loadEmailImports();
-  setMessage("Forwarded order approved and added to your returns.");
-}
-
-function reviewImportDraft(importId, itemId) {
-  const entry = emailImports.find((candidate) => String(candidate.id) === importId);
-  const draft = entry?.items?.find((candidate) => String(candidate.id) === itemId);
-  if (!draft || draft.reviewState !== "REVIEW") {
-    setMessage("This forwarded order is no longer waiting for review. Refresh your previews.", true);
-    loadEmailImports();
-    return;
-  }
-  pendingImport = { importId: entry.id, itemId: draft.id, version: draft.version };
-  const form = element("#return-form");
-  form.reset();
-  element("#order-details-file").value = "";
-  element("#order-details-text").value = "";
-  const retailerSelect = form.elements.retailer;
-  if (draft.retailer && ![...retailerSelect.options].some((option) => option.value === draft.retailer)) {
-    retailerSelect.add(new Option(draft.retailer, draft.retailer));
-  }
-  retailerSelect.value = draft.retailer || "";
-  form.elements.namedItem("item").value = draft.itemName || "";
-  form.elements.orderReference.value = draft.orderReference || "";
-  form.elements.deadline.value = draft.returnDeadline || "";
-  form.elements.value.value = draft.refundAmount == null ? "" : String(draft.refundAmount);
-  element("#order-read-status").textContent = "Review the details extracted from your forwarded email, make any corrections, then approve to add this return.";
-  element("#add-title").textContent = "Review forwarded order";
-  form.querySelector('button[type="submit"]').textContent = "Approve and add return";
-  setEntryTab("manual");
-  updateDuplicateNotice();
-  const dialog = element("#add-dialog");
-  if (!dialog.open) dialog.showModal();
 }
 
 async function addReturn(data, itemOverride = null) {
@@ -752,209 +677,6 @@ document.querySelectorAll("[data-status-tab]").forEach((tab) => {
   });
 });
 
-function gmailClientId() {
-  return String(window.RETURNJAR_GOOGLE_CLIENT_ID || document.querySelector('meta[name="google-client-id"]')?.content || "").trim();
-}
-function populateGmailRetailers() {
-  const select = element("#gmail-platform");
-  if (!select) return;
-  const selected = select.value;
-  select.replaceChildren(new Option("Choose a retailer", ""));
-  popularRetailers.forEach((retailer) => select.add(new Option(retailer, retailer)));
-  select.value = popularRetailers.includes(selected) ? selected : "";
-}
-function setGmailStatus(message, isError = false) {
-  const node = element("#gmail-search-status");
-  if (!node) return;
-  node.textContent = message;
-  node.classList.toggle("error-copy", isError);
-}
-function connectGmail() {
-  const clientId = gmailClientId();
-  if (!clientId) {
-    setGmailStatus("Gmail inbox search is not configured yet. ReturnJar needs its Google OAuth client ID before you can connect.", true);
-    return;
-  }
-  if (!window.google?.accounts?.oauth2) {
-    setGmailStatus("Google sign-in is still loading. Please try again in a moment.", true);
-    return;
-  }
-  gmailTokenClient = window.google.accounts.oauth2.initTokenClient({
-    client_id: clientId,
-    scope: "https://www.googleapis.com/auth/gmail.readonly",
-    callback: (response) => {
-      if (response.error || !response.access_token) {
-        gmailAccessToken = "";
-        setGmailStatus("Gmail connection was not completed. You can try again whenever you're ready.", true);
-        return;
-      }
-      gmailAccessToken = response.access_token;
-      element(".gmail-search-card")?.classList.add("gmail-authorized");
-      const controls = element("#gmail-search-controls");
-      const searchButton = element("#search-gmail");
-      if (controls) controls.hidden = false;
-      if (searchButton) { searchButton.hidden = false; searchButton.disabled = false; }
-      setGmailStatus("Gmail connected. Choose a platform and search period, then preview matching emails. Access is read-only.");
-      const button = element("#connect-gmail");
-      if (button) { button.textContent = "Gmail connected · Read only"; button.disabled = true; }
-    },
-    error_callback: () => setGmailStatus("Google sign-in could not open. Check popup permissions and try again.", true),
-  });
-  gmailTokenClient.requestAccessToken({ prompt: gmailAccessToken ? "" : "consent" });
-}
-function renderGmailSearchResults() {
-  const list = element("#gmail-search-results");
-  const importButton = element("#import-gmail-selected");
-  if (!list || !importButton) return;
-  list.replaceChildren();
-  if (!gmailSearchResults.length) { importButton.hidden = true; return; }
-  gmailSearchResults.forEach((message) => {
-    const row = document.createElement("label");
-    row.className = "gmail-result-row";
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox"; checkbox.value = message.id; checkbox.className = "gmail-result-checkbox";
-    const details = document.createElement("span"); details.className = "gmail-result-details";
-    details.append(createText("strong", "", message.subject || "Email without a subject"));
-    details.append(createText("span", "gmail-result-sender", message.sender || "Unknown sender"));
-    details.append(createText("span", "gmail-result-snippet", message.snippet || "No preview text available."));
-    const date = message.receivedAt ? new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(message.receivedAt)) : "";
-    details.append(createText("span", "gmail-result-meta", date));
-    row.append(checkbox, details); list.append(row);
-  });
-  importButton.hidden = false; updateGmailSelection();
-}
-function updateGmailSelection() {
-  const selected = element("#gmail-search-results")?.querySelectorAll(".gmail-result-checkbox:checked").length || 0;
-  const button = element("#import-gmail-selected");
-  if (!button) return;
-  button.disabled = selected === 0;
-  button.textContent = selected ? "Import " + selected + (selected === 1 ? " selected email" : " selected emails") : "Import selected emails";
-}
-async function searchGmailMessages() {
-  const retailer = element("#gmail-platform")?.value || "";
-  const days = element("#gmail-days")?.value || "30";
-  if (!gmailAccessToken) { setGmailStatus("Connect Gmail first. ReturnJar only requests read-only inbox access.", true); return; }
-  if (!retailer) { setGmailStatus("Choose a retailer to search.", true); element("#gmail-platform")?.focus(); return; }
-  const button = element("#search-gmail");
-  if (!button || button.hidden || button.disabled) return;
-  button.disabled = true;
-  button.textContent = "Searching…";
-  gmailSearchResults = []; renderGmailSearchResults();
-  setGmailStatus("Looking for return, refund and order records from " + retailer + " in the last " + days + " days… ");
-  try {
-    const query = new URLSearchParams({ days, retailer });
-    const response = await apiRequest("/api/imports/gmail/search?" + query.toString(), { headers: { "X-Gmail-Access-Token": gmailAccessToken } });
-    if (!Array.isArray(response)) throw new Error("Return Finder returned an unexpected response. Please try again.");
-    gmailSearchResults = response;
-    renderGmailSearchResults();
-    setGmailStatus(gmailSearchResults.length ? gmailSearchResults.length + " possible return-related emails found. Select records to review before importing." : "No likely return, refund or order records found for " + retailer + " in the selected period.");
-  } catch (error) {
-    setGmailStatus(error.message || "Gmail search failed. Reconnect and try again.", true);
-    if (/sign in|token|gmail/i.test(error.message || "")) gmailAccessToken = "";
-  } finally {
-    button.disabled = !gmailAccessToken;
-    button.textContent = "Search this platform";
-  }
-}
-async function importSelectedGmailMessages() {
-  const selectedIds = [...(element("#gmail-search-results")?.querySelectorAll(".gmail-result-checkbox:checked") || [])].map(input => input.value);
-  if (!gmailAccessToken || !selectedIds.length) return;
-  const button = element("#import-gmail-selected"); button.disabled = true; button.textContent = "Importing…";
-  try {
-    const imported = await apiRequest("/api/imports/gmail/import", {
-      method: "POST", headers: { "Content-Type": "application/json", "X-Gmail-Access-Token": gmailAccessToken },
-      body: JSON.stringify({ messageIds: selectedIds }),
-    });
-    await loadEmailImports();
-    setGmailStatus((imported?.length || 0) + " email(s) imported as drafts. Review each draft before adding it to your returns.");
-    gmailSearchResults = []; renderGmailSearchResults();
-  } catch (error) { setGmailStatus(error.message || "Selected emails could not be imported.", true); }
-  finally { button.disabled = false; button.textContent = "Import selected emails"; }
-}
-
-async function loadEmailImports() {
-  const countNode = element("#import-count");
-  const listNode = element("#email-import-list");
-  if (!countNode || !listNode) return;
-  countNode.textContent = "Loading your forwarded orders…";
-  try {
-    emailImports = await apiRequest("/api/imports");
-    const platforms = [...new Set(emailImports.flatMap((entry) =>
-      (entry.items || []).map((item) => item.retailer).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
-    const filter = element("#import-platform-filter");
-    const selected = filter.value;
-    filter.replaceChildren(new Option("All platforms", "all"));
-    platforms.forEach((platform) => filter.add(new Option(platform, platform)));
-    filter.value = platforms.includes(selected) ? selected : "all";
-    renderEmailImports();
-  } catch (error) {
-    countNode.textContent = error.message || "Could not load forwarded orders.";
-    listNode.replaceChildren();
-  }
-}
-
-function renderEmailImports() {
-  const filter = element("#import-platform-filter");
-  const listNode = element("#email-import-list");
-  const countNode = element("#import-count");
-  const pagination = element("#email-import-pagination");
-  const pageLabel = element("#email-import-page");
-  const previous = element("#email-import-prev");
-  const next = element("#email-import-next");
-  if (!filter || !listNode || !countNode) return;
-  const selected = filter.value;
-  const visible = emailImports.flatMap((entry) => (entry.items || [])
-    .filter((item) => selected === "all" || item.retailer === selected)
-    .map((item) => ({ ...item, importId: entry.id, importStatus: entry.status, source: entry.source })));
-  const totalPages = Math.max(1, Math.ceil(visible.length / EMAIL_IMPORT_PAGE_SIZE));
-  emailImportPage = Math.min(Math.max(1, emailImportPage), totalPages);
-  countNode.textContent = visible.length === 1
-    ? "1 return found in your forwarded emails."
-    : visible.length + " returns found in your forwarded emails.";
-  listNode.replaceChildren();
-  if (!visible.length) {
-    listNode.append(createText("p", "helper-copy", "No forwarded order previews yet. Forward an order confirmation to see it here."));
-    if (pagination) pagination.hidden = true;
-    return;
-  }
-  const startIndex = (emailImportPage - 1) * EMAIL_IMPORT_PAGE_SIZE;
-  visible.slice(startIndex, startIndex + EMAIL_IMPORT_PAGE_SIZE).forEach((item) => {
-    const row = document.createElement("article");
-    row.className = "email-import-row";
-    const details = document.createElement("div");
-    details.className = "email-import-details";
-    details.append(createText("strong", "", item.itemName || "Order item"));
-    details.append(createText("span", "helper-copy", [item.retailer || "Unknown platform", item.orderReference || "", item.reviewState || item.importStatus || "Awaiting review"].filter(Boolean).join(" · ")));
-    row.append(details);
-    if (item.refundAmount != null) row.append(createText("strong", "email-import-value", formatValue(Number(item.refundAmount), item.currency || "USD")));
-    if (item.reviewState === "REVIEW") {
-      const reviewButton = createText("button", "button-small", "Review");
-      reviewButton.type = "button";
-      reviewButton.dataset.reviewImport = item.importId;
-      reviewButton.dataset.reviewItem = item.id;
-      row.append(reviewButton);
-    }
-    listNode.append(row);
-  });
-  if (pagination) pagination.hidden = visible.length <= EMAIL_IMPORT_PAGE_SIZE;
-  if (pageLabel) pageLabel.textContent = "Page " + emailImportPage + " of " + totalPages;
-  if (previous) previous.disabled = emailImportPage <= 1;
-  if (next) next.disabled = emailImportPage >= totalPages;
-}
-
-element("#email-import-prev")?.addEventListener("click", () => {
-  emailImportPage = Math.max(1, emailImportPage - 1);
-  renderEmailImports();
-});
-element("#email-import-next")?.addEventListener("click", () => {
-  emailImportPage += 1;
-  renderEmailImports();
-});
-element("#import-platform-filter")?.addEventListener("change", () => {
-  emailImportPage = 1;
-  renderEmailImports();
-});
-
 function setEntryTab(value) {
   document.querySelectorAll("[data-entry-tab]").forEach((button) => {
     const selected = button.dataset.entryTab === value;
@@ -963,7 +685,6 @@ function setEntryTab(value) {
   });
   element("#manual-entry-panel").hidden = value !== "manual";
   element("#forward-entry-panel").hidden = value !== "forward";
-  if (value === "forward" && currentUser) { populateGmailRetailers(); loadEmailImports(); }
   element("#return-form").hidden = value !== "manual";
 }
 
@@ -1319,7 +1040,6 @@ document.querySelectorAll("[data-entry-tab]").forEach((button) => {
 });
 
 element("#add-return").addEventListener("click", () => {
-  pendingImport = null;
   editingReturnId = null;
   extractionRun += 1;
   element("#return-form").reset();
@@ -1338,7 +1058,6 @@ element("#add-return").addEventListener("click", () => {
 });
 element("#close-dialog").addEventListener("click", () => {
   editingReturnId = null;
-  pendingImport = null;
   element("#add-dialog").close();
 });
 const returnRetailer = element("#return-retailer");
@@ -1351,9 +1070,7 @@ element("#return-form").addEventListener("submit", async (event) => {
   submit.disabled = true;
   try {
     const data = new FormData(form);
-    if (pendingImport) {
-      await approveImport(data);
-    } else if (editingReturnId) {
+    if (editingReturnId) {
       await updateReturn(data);
     } else {
       const extractedRows = [...element("#extracted-items-list").querySelectorAll("[data-extracted-item]")];
@@ -1368,8 +1085,7 @@ element("#return-form").addEventListener("submit", async (event) => {
         await addReturn(data);
       }
     }
-    pendingImport = null;
-    editingReturnId = null;
+      editingReturnId = null;
     form.reset();
     updateCustomRetailerField();
     orderFileInput.value = "";
@@ -1579,42 +1295,6 @@ element("#sign-out").addEventListener("click", async () => {
   openAuthDialog();
 });
 
-element("#preview-email").addEventListener("click", () => {
-  if (!currentUser) { openAuthDialog(); return; }
-  pendingImport = null;
-  editingReturnId = null;
-  element("#return-form").reset();
-  element("#add-title").textContent = "Find orders in your email";
-  setEntryTab("forward");
-  element("#add-dialog").showModal();
-});
-element("#import-platform-filter")?.addEventListener("change", renderEmailImports);
-element("#open-return-finder")?.addEventListener("click", () => {
-  const setup = element("#gmail-finder-setup");
-  const trigger = element("#open-return-finder");
-  if (!setup || !trigger) return;
-  setup.hidden = false;
-  trigger.hidden = true;
-  element("#connect-gmail")?.focus();
-});
-element("#connect-gmail")?.addEventListener("click", connectGmail);
-element("#search-gmail")?.addEventListener("click", searchGmailMessages);
-element("#gmail-search-results")?.addEventListener("change", updateGmailSelection);
-element("#import-gmail-selected")?.addEventListener("click", importSelectedGmailMessages);
-element("#email-import-list")?.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-review-import]");
-  if (!button) return;
-  reviewImportDraft(button.dataset.reviewImport, button.dataset.reviewItem);
-});
-element("#refresh-email-imports")?.addEventListener("click", async () => {
-  const button = element("#refresh-email-imports");
-  button.disabled = true;
-  try {
-    await loadEmailImports();
-  } finally {
-    button.disabled = false;
-  }
-});
 element("#copy-forwarding-address")?.addEventListener("click", async () => {
   const address = currentUser?.inboxAddress || "";
   if (!address) return;
@@ -1624,32 +1304,15 @@ element("#copy-forwarding-address")?.addEventListener("click", async () => {
     if (status) status.textContent = "Forwarding address copied. Paste it into the recipient field of your order email.";
     setMessage("Forwarding address copied.");
   } catch {
-    const revealButton = element("#reveal-forwarding-address");
     const addressNode = element("#forwarding-address");
     if (addressNode) {
       addressNode.textContent = address;
       addressNode.dataset.revealed = "true";
     }
-    if (revealButton) {
-      revealButton.textContent = "Hide address";
-      revealButton.setAttribute("aria-expanded", "true");
-    }
     const status = element("#forwarding-status");
     if (status) status.textContent = "Copy is unavailable in this browser. You can now select the revealed address and copy it manually.";
   }
 });
-element("#reveal-forwarding-address")?.addEventListener("click", () => {
-  const address = currentUser?.inboxAddress || "";
-  const addressNode = element("#forwarding-address");
-  const button = element("#reveal-forwarding-address");
-  if (!address || !addressNode || !button) return;
-  const revealed = addressNode.dataset.revealed === "true";
-  addressNode.textContent = revealed ? "Your private ReturnJar forwarding address is ready." : address;
-  addressNode.dataset.revealed = String(!revealed);
-  button.textContent = revealed ? "Reveal address" : "Hide address";
-  button.setAttribute("aria-expanded", String(!revealed));
-});
-
 populateRetailers();
 render();
 restoreSession();
