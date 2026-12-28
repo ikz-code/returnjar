@@ -715,3 +715,12 @@ main { padding-top:38px; padding-bottom:56px; }
 .policy-guidance-card a{font-size:13px;font-weight:700;color:var(--forest)}
 .policy-guidance-note{margin:8px 0 0;color:var(--quiet);font-size:12px;line-height:1.45}
 .policy-guidance-details{margin:14px 0}
+
+
+.email-activity-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0 12px}
+.email-activity-list{display:grid;gap:10px;margin-bottom:28px}
+.email-activity-card{border:1px solid var(--border,#e5e7eb);border-radius:14px;padding:16px;background:var(--surface,#fff)}
+.email-activity-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.email-activity-status{font-size:.78rem;font-weight:650;border-radius:999px;padding:5px 9px;background:#eef4ef;color:#24583a;white-space:nowrap}
+.email-activity-detail{margin:8px 0 0;color:var(--text,#24332a)}
+@media(max-width:600px){.email-activity-card{padding:13px}.email-activity-card-heading{align-items:flex-start;flex-direction:column;gap:7px}}
