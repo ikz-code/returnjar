@@ -176,6 +176,22 @@ test("shows the guest preview without a guest label and links to sign-in and reg
   await expect(page.getByRole("link", { name: "Create your account" })).toHaveAttribute("href", "/app/?mode=register");
 });
 
+test("frames the quick demo as a polished sample workspace on desktop and mobile", async ({ page }) => {
+  await page.goto("/");
+  const workspace = page.locator(".demo-workspace");
+  await expect(workspace).toBeVisible();
+  await expect(workspace.locator(".demo-workspace-title")).toHaveText("A clearer view of every return");
+  await expect(workspace.locator(".demo-preview-pill")).toContainText("Sample data");
+  await expect(workspace.locator("#total")).toHaveText("6");
+  await expect(workspace.locator("#orders .order")).toHaveCount(5);
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(async () => page.evaluate(() =>
+      document.documentElement.scrollWidth <= document.documentElement.clientWidth
+    )).toBe(true);
+  }
+});
+
 test("presents the sample dashboard with a clear urgent return and accurate summary", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Order summary" })).toBeVisible();
