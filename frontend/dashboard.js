@@ -127,6 +127,7 @@ const retailerVisuals = {
 let returns = [];
 let currentUser = null;
 let editingReturnId = null;
+let pendingImportDraft = null;
 let csrfToken = "";
 let csrfHeader = "X-XSRF-TOKEN";
 
@@ -583,6 +584,79 @@ async function loadReturns() {
   returns = records.map(mapReturn);
   populateRetailers();
   render();
+  await loadEmailActivity();
+}
+
+async function loadEmailActivity() {
+  const panel = element("#email-activity");
+  if (!panel || !currentUser) return;
+  try {
+    const imports = await apiRequest("/api/imports");
+    panel.replaceChildren();
+    const messages = (imports || []).filter((entry) => entry.source === "FORWARDED")
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    if (!messages.length) {
+      panel.append(createText("p", "empty-state", "No forwarded emails yet. Forward a retailer order, return, or refund email to your private ReturnJar address."));
+      return;
+    }
+    messages.forEach((entry) => {
+      const row = document.createElement("article");
+      row.className = "email-activity-card";
+      const heading = document.createElement("div");
+      heading.className = "email-activity-card-heading";
+      const title = createText("strong", "", entry.items?.[0]?.itemName || entry.items?.[0]?.retailer || "Forwarded email");
+      const status = String(entry.status || "RECEIVED").toUpperCase();
+      const label = status === "APPROVED" ? "Imported" : status === "PARTIAL" ? "Needs details" : status === "REJECTED" ? "Couldn't process" : "Received";
+      const badge = createText("span", "email-activity-status", label);
+      heading.append(title, badge);
+      row.append(heading);
+      row.append(createText("p", "helper-copy", new Date(entry.createdAt).toLocaleString()));
+      (entry.items || []).forEach((item) => {
+        const details = [item.retailer, item.itemName, item.orderReference].filter(Boolean).join(" · ");
+        if (details) row.append(createText("p", "email-activity-detail", details));
+        if (item.reviewState === "REVIEW") {
+          const action = createText("button", "secondary-button", "Add missing details");
+          action.type = "button";
+          action.addEventListener("click", () => {
+            pendingImportDraft = { importId: entry.id, itemId: item.id, expectedVersion: item.version };
+            const form = element("#return-form");
+            form.reset();
+            const retailer = form.elements.retailer;
+            if (item.retailer && ![...retailer.options].some((option) => option.value === item.retailer)) {
+              retailer.add(new Option(item.retailer, item.retailer));
+            }
+            retailer.value = item.retailer === "Unknown retailer" ? "" : (item.retailer || "");
+            form.elements.namedItem("item").value = item.itemName || "";
+            form.elements.orderReference.value = item.orderReference || "";
+            form.elements.deadline.value = item.returnDeadline || "";
+            form.elements.value.value = item.refundAmount == null ? "" : String(item.refundAmount);
+            element("#add-title").textContent = "Complete forwarded email";
+            form.querySelector('button[type="submit"]').textContent = "Save and add return";
+            setEntryTab("manual");
+            updateCustomRetailerField();
+            element("#add-dialog").showModal();
+          });
+          row.append(action);
+        } else if (item.reviewState === "APPROVED" && item.returnId) {
+          const action = createText("button", "text-link", "View return");
+          action.type = "button";
+          action.addEventListener("click", () => {
+            const found = returns.find((item) => String(item.id) === String(item.returnId));
+            if (found) {
+              activeStatus = found.status;
+              document.querySelectorAll("[data-status-tab]").forEach((tab) => tab.classList.toggle("active", tab.dataset.statusTab === activeStatus));
+              render();
+              element("#returns").scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          });
+          row.append(action);
+        }
+      });
+      panel.append(row);
+    });
+  } catch (error) {
+    panel.replaceChildren(createText("p", "empty-state", error.message || "Email activity is temporarily unavailable."));
+  }
 }
 
 async function restoreSession() {
@@ -1126,7 +1200,27 @@ element("#return-form").addEventListener("submit", async (event) => {
   submit.disabled = true;
   try {
     const data = new FormData(form);
-    if (editingReturnId) {
+    if (pendingImportDraft) {
+      const rawValue = String(data.get("value") || "").trim();
+      await apiRequest("/api/imports/" + encodeURIComponent(pendingImportDraft.importId) + "/items/" + encodeURIComponent(pendingImportDraft.itemId) + "/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          retailer: resolveRetailer(data),
+          itemName: String(data.get("item") || "").trim() || null,
+          orderReference: String(data.get("orderReference") || "").trim() || null,
+          purchasedAt: data.get("purchasedAt") || null,
+          returnDeadline: data.get("deadline") || null,
+          reason: String(data.get("reason") || "").trim() || null,
+          refundAmount: rawValue ? Number(rawValue) : null,
+          currency: "USD",
+          expectedVersion: pendingImportDraft.expectedVersion,
+        }),
+      });
+      pendingImportDraft = null;
+      await loadReturns();
+      setMessage("Forwarded email completed and added to your returns.");
+    } else if (editingReturnId) {
       await updateReturn(data);
     } else {
       const extractedRows = [...element("#extracted-items-list").querySelectorAll("[data-extracted-item]")];
@@ -1142,6 +1236,7 @@ element("#return-form").addEventListener("submit", async (event) => {
       }
     }
       editingReturnId = null;
+    pendingImportDraft = null;
     form.reset();
     updateCustomRetailerField();
     orderFileInput.value = "";
@@ -1328,6 +1423,14 @@ element("#password-toggle").addEventListener("click", () => {
   element("#password-toggle").textContent = show ? "Hide" : "Show";
   element("#password-toggle").setAttribute("aria-label", show ? "Hide password" : "Show password");
   element("#password-toggle").setAttribute("aria-pressed", String(show));
+});
+
+element("#email-activity-tab")?.addEventListener("click", async () => {
+  const panel = element("#email-activity");
+  const open = panel.hidden;
+  panel.hidden = !open;
+  element("#email-activity-tab").setAttribute("aria-expanded", String(open));
+  if (open) await loadEmailActivity();
 });
 
 element("#sign-out").addEventListener("click", async () => {
