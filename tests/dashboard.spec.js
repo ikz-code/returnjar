@@ -176,6 +176,29 @@ test("shows the guest preview without a guest label and links to sign-in and reg
   await expect(page.getByRole("link", { name: "Create your account" })).toHaveAttribute("href", "/app/?mode=register");
 });
 
+test("gives Recent orders a balanced search control and keeps product/store/order matching responsive", async ({ page }) => {
+  await page.goto("/");
+  const toolbar = page.locator(".demo-workspace .toolbar");
+  const search = page.locator("#search");
+  await expect(page.getByText("Find an item by product, store or order number.")).toBeVisible();
+  await expect(toolbar.locator(".search-control")).toBeVisible();
+  await expect(search).toHaveAttribute("placeholder", "Search products, stores or order #");
+  await expect(toolbar.locator("#platform-filter")).toBeVisible();
+  await search.fill("Nike");
+  await expect(page.locator("#orders .order")).toHaveCount(1);
+  await expect(page.locator("#orders")).toContainText("Air Max running shoes");
+  await search.fill("NK-48291");
+  await expect(page.locator("#orders .order")).toHaveCount(1);
+  await search.fill("no matching order");
+  await expect(page.locator("#orders")).toContainText("No matching orders. Try another search or add an order.");
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(async () => page.evaluate(() =>
+      document.documentElement.scrollWidth <= document.documentElement.clientWidth
+    )).toBe(true);
+  }
+});
+
 test("frames the quick demo as a polished sample workspace on desktop and mobile", async ({ page }) => {
   await page.goto("/");
   const workspace = page.locator(".demo-workspace");
