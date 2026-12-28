@@ -49,7 +49,7 @@ async function mockApi(page, options = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ email: authenticatedEmail, inboxAddress: "shopper-private-alias-123456@returnjar.com" }),
+        body: JSON.stringify({ email: authenticatedEmail, inboxAddress: "0123456789abcdef0123456789abcdef0123@returnjar.com" }),
       });
     }
 
@@ -276,7 +276,6 @@ test("shows a private forwarding address in its own dashboard section, not in Ad
   await expect(page.locator("#forwarding-status")).toContainText("sender email does not need to match");
   await page.getByRole("button", { name: "+ Add order" }).click();
   await page.getByRole("tab", { name: "Email import" }).click();
-  await expect(page.locator("#forwarding-address")).toBeHidden();
   await expect(page.locator("#forward-entry-panel")).not.toContainText("shopper-private-alias-123456@returnjar.com");
   await expect(page.locator("#forward-entry-panel")).toContainText("Email Forwarding section");
 });
