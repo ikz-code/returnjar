@@ -270,7 +270,8 @@ test("shows the private forwarding address directly in Add Item email import", a
   await page.getByRole("button", { name: "+ Add order" }).click();
   await page.getByRole("tab", { name: "Email import" }).click();
   const panel = page.locator("#forward-entry-panel");
-  await expect(panel.locator("#forwarding-address")).toHaveText("0123456789abcdef0123456789abcdef0123@returnjar.com");
+  await expect(panel.locator("#forwarding-address")).toHaveText("Ready to copy when you need it.");
+  await expect(panel).not.toContainText("0123456789abcdef0123456789abcdef0123@returnjar.com");
   await expect(panel.locator("#copy-forwarding-address")).toBeEnabled();
   await expect(panel).toContainText("adds or updates the matching item");
   await expect(panel).not.toContainText("Preview Return Finder");
@@ -287,7 +288,6 @@ test("adds a return through manual entry and updates the dashboard", async ({ pa
   await expect(page.locator("#form-policy-guidance")).toContainText("Target");
   await expect(page.locator("#return-policies")).not.toBeVisible();
   await expect(page.locator("#selected-policy-note")).toContainText("Target");
-  await page.keyboard.press("Escape");
   await page.locator('#return-form input[name="item"]').fill("Desk lamp");
   await page.locator('#return-form input[name="value"]').fill("25.50");
   await page.locator('#return-form input[name="deadline"]').fill("2027-01-12");
