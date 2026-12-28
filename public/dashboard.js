@@ -396,7 +396,60 @@ function createReturnCard(item) {
   return card;
 }
 
+function renderPolicyGuidance(retailer, target) {
+  const container = typeof target === "string" ? element(target) : target;
+  if (!container) return;
+  container.replaceChildren();
+  const name = (retailer || "").trim();
+  if (!name || name === "Other") {
+    container.hidden = true;
+    return;
+  }
+  container.hidden = false;
+  const heading = createText("strong", "policy-guidance-heading", name + " return policy");
+  const source = [...document.querySelectorAll("#return-policies .policy-card")]
+    .find((card) => (card.dataset.policyRetailer || "").toLowerCase() === name.toLowerCase());
+  const summary = document.createElement("div");
+  summary.className = "policy-guidance-content";
+  if (source) {
+    const copy = source.cloneNode(true);
+    copy.hidden = false;
+    copy.classList.remove("policy-card");
+    copy.classList.add("policy-guidance-card");
+    summary.append(copy);
+  } else {
+    summary.append(createText("p", "", "A verified policy summary is not available for this retailer yet. Check the retailer’s official return policy for eligibility, timing, and exceptions."));
+  }
+  const disclaimer = createText("p", "policy-guidance-note", "General guidance only. Use the return deadline shown for your specific order when available.");
+  container.append(heading, summary, disclaimer);
+}
+
+function ensurePolicyGuidanceContainers() {
+  const retailerLabel = element("#return-retailer")?.closest("label");
+  if (retailerLabel && !element("#form-policy-guidance")) {
+    const panel = document.createElement("section");
+    panel.id = "form-policy-guidance";
+    panel.className = "policy-guidance";
+    panel.hidden = true;
+    panel.setAttribute("aria-live", "polite");
+    retailerLabel.insertAdjacentElement("afterend", panel);
+  }
+  const details = element("#return-details-dialog");
+  if (details && !element("#detail-policy-guidance")) {
+    const panel = document.createElement("section");
+    panel.id = "detail-policy-guidance";
+    panel.className = "policy-guidance policy-guidance-details";
+    panel.hidden = true;
+    panel.setAttribute("aria-live", "polite");
+    const edit = details.querySelector("[data-edit-return]");
+    if (edit) edit.insertAdjacentElement("beforebegin", panel);
+    else details.append(panel);
+  }
+}
+
 function openReturnDetails(item) {
+  ensurePolicyGuidanceContainers();
+  renderPolicyGuidance(item.retailer, "#detail-policy-guidance");
   const values = {
     retailer: item.retailer,
     item: item.item,
@@ -658,16 +711,17 @@ function updateCustomRetailerField() {
 element("#return-retailer")?.addEventListener("change", (event) => {
   updateCustomRetailerField();
   const retailer = event.target.value;
-  if (!retailer || !popularRetailers.includes(retailer)) return;
-  const dialog = element("#return-policies");
+  ensurePolicyGuidanceContainers();
+  renderPolicyGuidance(retailer, "#form-policy-guidance");
   const note = element("#selected-policy-note");
-  const cards = [...document.querySelectorAll(".policy-card")];
-  const matchingCard = cards.find((card) => card.dataset.policyRetailer.toLowerCase() === retailer.toLowerCase());
-  cards.forEach((card) => { card.hidden = card !== matchingCard; });
+  const cards = [...document.querySelectorAll("#return-policies .policy-card")];
+  const matchingCard = cards.find((card) => (card.dataset.policyRetailer || "").toLowerCase() === retailer.toLowerCase());
+  cards.forEach((card) => { card.hidden = Boolean(retailer) && card !== matchingCard; });
   if (note) note.textContent = matchingCard
     ? `You selected ${retailer}. This is general information; confirm the exact return-by date and exceptions in your order.`
-    : `No verified policy summary is available here for ${retailer}. Please check the retailer’s official website for the latest details.`;
-  if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
+    : retailer
+      ? `No verified policy summary is available here for ${retailer}. Please check the retailer’s official website for the latest details.`
+      : "Choose a platform to see its return guidance.";
 });
 document.querySelectorAll("[data-status-tab]").forEach((tab) => {
   tab.addEventListener("click", () => {
@@ -1063,6 +1117,8 @@ element("#close-dialog").addEventListener("click", () => {
 const returnRetailer = element("#return-retailer");
 populateRetailers();
 updateCustomRetailerField();
+ensurePolicyGuidanceContainers();
+renderPolicyGuidance(element("#return-retailer")?.value, "#form-policy-guidance");
 element("#return-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
