@@ -270,13 +270,13 @@ test("shows a private forwarding address in its own dashboard section, not in Ad
   const address = page.locator("#forwarding-address");
   await expect(page.getByRole("heading", { name: "Email Forwarding" })).toBeVisible();
   await expect(address).toContainText("Your private ReturnJar forwarding address is ready.");
-  await expect(address).not.toContainText("shopper-private-alias-123456@returnjar.com");
+  await expect(address).not.toContainText("0123456789abcdef0123456789abcdef0123@returnjar.com");
   await page.locator("#reveal-forwarding-address").click();
-  await expect(address).toHaveText("shopper-private-alias-123456@returnjar.com");
+  await expect(address).toHaveText("0123456789abcdef0123456789abcdef0123@returnjar.com");
   await expect(page.locator("#forwarding-status")).toContainText("sender email does not need to match");
   await page.getByRole("button", { name: "+ Add order" }).click();
   await page.getByRole("tab", { name: "Email import" }).click();
-  await expect(page.locator("#forward-entry-panel")).not.toContainText("shopper-private-alias-123456@returnjar.com");
+  await expect(page.locator("#forward-entry-panel")).not.toContainText("0123456789abcdef0123456789abcdef0123@returnjar.com");
   await expect(page.locator("#forward-entry-panel")).toContainText("Email Forwarding section");
 });
 
