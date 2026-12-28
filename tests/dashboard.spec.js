@@ -176,6 +176,22 @@ test("shows the guest preview without a guest label and links to sign-in and reg
   await expect(page.getByRole("link", { name: "Create your account" })).toHaveAttribute("href", "/app/?mode=register");
 });
 
+test("frames the quick demo as a polished sample workspace on desktop and mobile", async ({ page }) => {
+  await page.goto("/");
+  const workspace = page.locator(".demo-workspace");
+  await expect(workspace).toBeVisible();
+  await expect(workspace.locator(".demo-workspace-title")).toHaveText("A clearer view of every return");
+  await expect(workspace.locator(".demo-preview-pill")).toContainText("Sample data");
+  await expect(workspace.locator("#total")).toHaveText("6");
+  await expect(workspace.locator("#orders .order")).toHaveCount(5);
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(async () => page.evaluate(() =>
+      document.documentElement.scrollWidth <= document.documentElement.clientWidth
+    )).toBe(true);
+  }
+});
+
 test("presents the sample dashboard with a clear urgent return and accurate summary", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Order summary" })).toBeVisible();
@@ -541,6 +557,36 @@ test("shows the first hero walkthrough step immediately on load", async ({ page 
   const firstStep = page.locator(".walkthrough-card").first();
   await expect(firstStep).toContainText("1. Add a purchase");
   await expect.poll(() => firstStep.evaluate((element) => getComputedStyle(element).opacity)).not.toBe("0");
+});
+
+test("uses a balanced desktop landing layout without horizontal overflow", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Desktop landing layout check");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  const layout = await page.evaluate(() => {
+    const shell = document.querySelector(".shell").getBoundingClientRect();
+    const hero = document.querySelector(".landing-intro");
+    const walkthrough = document.querySelector(".walkthrough").getBoundingClientRect();
+    const cards = [...document.querySelectorAll(".add-methods > .stat")].map((card) => card.getBoundingClientRect());
+    const panel = document.querySelector('.shell > section.stat[aria-labelledby="demo-how-title"]').getBoundingClientRect();
+    return {
+      viewport: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      shellWidth: shell.width,
+      heroColumns: getComputedStyle(hero).gridTemplateColumns.split(" ").length,
+      walkthroughWidth: walkthrough.width,
+      cardWidths: cards.map((card) => card.width),
+      panelWidth: panel.width,
+      iconCount: document.querySelectorAll(".walkthrough-icon svg, .step-icon svg").length,
+    };
+  });
+  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewport);
+  expect(layout.shellWidth).toBeGreaterThan(1100);
+  expect(layout.heroColumns).toBe(2);
+  expect(layout.walkthroughWidth).toBeGreaterThanOrEqual(420);
+  expect(Math.abs(layout.cardWidths[0] - layout.cardWidths[1])).toBeLessThanOrEqual(1);
+  expect(layout.panelWidth).toBeGreaterThan(1100);
+  expect(layout.iconCount).toBe(5);
 });
 
 test("keeps the two add-method cards balanced and styles the selected tour tab", async ({ page, isMobile }) => {
