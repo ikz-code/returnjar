@@ -1360,12 +1360,8 @@ element("#copy-forwarding-address")?.addEventListener("click", async () => {
     if (status) status.textContent = "Forwarding address copied. Paste it into the recipient field of your order email.";
     setMessage("Forwarding address copied.");
   } catch {
-    const addressNode = element("#forwarding-address");
-    if (addressNode) {
-      addressNode.textContent = address;
-    }
     const status = element("#forwarding-status");
-    if (status) status.textContent = "Copy is unavailable in this browser. Select the address above and copy it manually.";
+    if (status) status.textContent = "Copy is unavailable in this browser. Please try another browser or device.";
   }
 });
 populateRetailers();
