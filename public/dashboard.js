@@ -127,6 +127,7 @@ const retailerVisuals = {
 let returns = [];
 let currentUser = null;
 let editingReturnId = null;
+let pendingImportDraft = null;
 let csrfToken = "";
 let csrfHeader = "X-XSRF-TOKEN";
 
@@ -617,8 +618,23 @@ async function loadEmailActivity() {
           const action = createText("button", "secondary-button", "Add missing details");
           action.type = "button";
           action.addEventListener("click", () => {
-            setMessage("This email is saved as an incomplete import. Open Add Item to complete its missing details.", true);
-            element("#add-return").click();
+            pendingImportDraft = { importId: entry.id, itemId: item.id, expectedVersion: item.version };
+            const form = element("#return-form");
+            form.reset();
+            const retailer = form.elements.retailer;
+            if (item.retailer && ![...retailer.options].some((option) => option.value === item.retailer)) {
+              retailer.add(new Option(item.retailer, item.retailer));
+            }
+            retailer.value = item.retailer === "Unknown retailer" ? "" : (item.retailer || "");
+            form.elements.namedItem("item").value = item.itemName || "";
+            form.elements.orderReference.value = item.orderReference || "";
+            form.elements.deadline.value = item.returnDeadline || "";
+            form.elements.value.value = item.refundAmount == null ? "" : String(item.refundAmount);
+            element("#add-title").textContent = "Complete forwarded email";
+            form.querySelector('button[type="submit"]').textContent = "Save and add return";
+            setEntryTab("manual");
+            updateCustomRetailerField();
+            element("#add-dialog").showModal();
           });
           row.append(action);
         } else if (item.reviewState === "APPROVED" && item.returnId) {
@@ -1184,7 +1200,27 @@ element("#return-form").addEventListener("submit", async (event) => {
   submit.disabled = true;
   try {
     const data = new FormData(form);
-    if (editingReturnId) {
+    if (pendingImportDraft) {
+      const rawValue = String(data.get("value") || "").trim();
+      await apiRequest("/api/imports/" + encodeURIComponent(pendingImportDraft.importId) + "/items/" + encodeURIComponent(pendingImportDraft.itemId) + "/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          retailer: resolveRetailer(data),
+          itemName: String(data.get("item") || "").trim() || null,
+          orderReference: String(data.get("orderReference") || "").trim() || null,
+          purchasedAt: data.get("purchasedAt") || null,
+          returnDeadline: data.get("deadline") || null,
+          reason: String(data.get("reason") || "").trim() || null,
+          refundAmount: rawValue ? Number(rawValue) : null,
+          currency: "USD",
+          expectedVersion: pendingImportDraft.expectedVersion,
+        }),
+      });
+      pendingImportDraft = null;
+      await loadReturns();
+      setMessage("Forwarded email completed and added to your returns.");
+    } else if (editingReturnId) {
       await updateReturn(data);
     } else {
       const extractedRows = [...element("#extracted-items-list").querySelectorAll("[data-extracted-item]")];
@@ -1200,6 +1236,7 @@ element("#return-form").addEventListener("submit", async (event) => {
       }
     }
       editingReturnId = null;
+    pendingImportDraft = null;
     form.reset();
     updateCustomRetailerField();
     orderFileInput.value = "";
