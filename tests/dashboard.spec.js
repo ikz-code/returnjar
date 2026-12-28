@@ -272,7 +272,7 @@ test("shows the private forwarding address directly in Add Item email import", a
   const panel = page.locator("#forward-entry-panel");
   await expect(panel.locator("#forwarding-address")).toHaveText("0123456789abcdef0123456789abcdef0123@returnjar.com");
   await expect(panel.locator("#copy-forwarding-address")).toBeEnabled();
-  await expect(panel).toContainText("add or update the matching item");
+  await expect(panel).toContainText("adds or updates the matching item");
   await expect(panel).not.toContainText("Preview Return Finder");
   await expect(panel).not.toContainText("Review");
   await expect(page.locator("#preview-email")).toHaveCount(0);
