@@ -172,6 +172,10 @@ form { display:grid; gap:13px; }
 .order-file-drop { gap:5px; }
 .order-file-drop span { color:var(--muted); font-size:12px; font-weight:400; }
 .forward-address-card { display:grid; gap:10px; padding:16px; border:1px solid var(--line); border-radius:10px; background:#fafbfa; overflow-wrap:anywhere; }
+.email-forwarding-section { display:grid; gap:12px; margin-top:28px; padding-top:20px; border-top:1px solid var(--line); }
+.email-forwarding-section .forward-address-card { max-width:560px; }
+@media(max-width:600px){.email-forwarding-section{margin-top:22px;padding-top:16px}.email-forwarding-section .forwarding-address-actions{display:grid;grid-template-columns:1fr;gap:8px}.email-forwarding-section .forwarding-address-actions button{width:100%;min-height:44px}}
+
 .forward-address-card strong { font-size:15px; }
 .forward-address-card button { justify-self:start; }
 .forward-steps { margin:0; padding-left:22px; color:var(--muted); font-size:13px; line-height:1.8; }
