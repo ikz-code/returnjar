@@ -566,7 +566,7 @@ function setSignedIn(account) {
   const forwardingAddress = element("#forwarding-address");
   const copyForwardingAddress = element("#copy-forwarding-address");
   const forwardingStatus = element("#forwarding-status");
-  if (forwardingAddress) forwardingAddress.textContent = inboxAddress || "Your private forwarding address is being set up.";
+  if (forwardingAddress) forwardingAddress.textContent = inboxAddress ? "Ready to copy when you need it." : "Your private forwarding address is being set up.";
   if (copyForwardingAddress) copyForwardingAddress.disabled = !inboxAddress;
   if (forwardingStatus) forwardingStatus.textContent = inboxAddress
     ? "Forward order confirmations and return or refund updates here. Emails are added to your account automatically."
