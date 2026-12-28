@@ -190,7 +190,7 @@ test("gives Recent orders a balanced search control and keeps product/store/orde
   await search.fill("NK-48291");
   await expect(page.locator("#orders .order")).toHaveCount(1);
   await search.fill("no matching order");
-  await expect(page.locator("#orders")).toContainText("No orders match your filters.");
+  await expect(page.locator("#orders")).toContainText("No matching orders. Try another search or add an order.");
   for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(async () => page.evaluate(() =>
