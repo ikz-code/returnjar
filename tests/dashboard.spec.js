@@ -543,6 +543,36 @@ test("shows the first hero walkthrough step immediately on load", async ({ page 
   await expect.poll(() => firstStep.evaluate((element) => getComputedStyle(element).opacity)).not.toBe("0");
 });
 
+test("uses a balanced desktop landing layout without horizontal overflow", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Desktop landing layout check");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  const layout = await page.evaluate(() => {
+    const shell = document.querySelector(".shell").getBoundingClientRect();
+    const hero = document.querySelector(".landing-intro");
+    const walkthrough = document.querySelector(".walkthrough").getBoundingClientRect();
+    const cards = [...document.querySelectorAll(".add-methods > .stat")].map((card) => card.getBoundingClientRect());
+    const panel = document.querySelector('.shell > section.stat[aria-labelledby="demo-how-title"]').getBoundingClientRect();
+    return {
+      viewport: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      shellWidth: shell.width,
+      heroColumns: getComputedStyle(hero).gridTemplateColumns.split(" ").length,
+      walkthroughWidth: walkthrough.width,
+      cardWidths: cards.map((card) => card.width),
+      panelWidth: panel.width,
+      iconCount: document.querySelectorAll(".walkthrough-icon svg, .step-icon svg").length,
+    };
+  });
+  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewport);
+  expect(layout.shellWidth).toBeGreaterThan(1100);
+  expect(layout.heroColumns).toBe(2);
+  expect(layout.walkthroughWidth).toBeGreaterThanOrEqual(420);
+  expect(Math.abs(layout.cardWidths[0] - layout.cardWidths[1])).toBeLessThanOrEqual(1);
+  expect(layout.panelWidth).toBeGreaterThan(1100);
+  expect(layout.iconCount).toBe(5);
+});
+
 test("keeps the two add-method cards balanced and styles the selected tour tab", async ({ page, isMobile }) => {
   await page.goto("/");
   const columns = await page.locator(".add-methods").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
