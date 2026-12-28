@@ -1307,10 +1307,9 @@ element("#copy-forwarding-address")?.addEventListener("click", async () => {
     const addressNode = element("#forwarding-address");
     if (addressNode) {
       addressNode.textContent = address;
-      addressNode.dataset.revealed = "true";
     }
     const status = element("#forwarding-status");
-    if (status) status.textContent = "Copy is unavailable in this browser. You can now select the revealed address and copy it manually.";
+    if (status) status.textContent = "Copy is unavailable in this browser. Select the address above and copy it manually.";
   }
 });
 populateRetailers();
