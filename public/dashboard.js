@@ -1425,7 +1425,15 @@ element("#password-toggle").addEventListener("click", () => {
   element("#password-toggle").setAttribute("aria-pressed", String(show));
 });
 
-element("#email-activity-tab")?.addEventListener("click", async () => {\n  const panel = element("#email-activity");\n  const open = panel.hidden;\n  panel.hidden = !open;\n  element("#email-activity-tab").setAttribute("aria-expanded", String(open));\n  if (open) await loadEmailActivity();\n});\n\nelement("#sign-out").addEventListener("click", async () => {
+element("#email-activity-tab")?.addEventListener("click", async () => {
+  const panel = element("#email-activity");
+  const open = panel.hidden;
+  panel.hidden = !open;
+  element("#email-activity-tab").setAttribute("aria-expanded", String(open));
+  if (open) await loadEmailActivity();
+});
+
+element("#sign-out").addEventListener("click", async () => {
   try {
     await apiRequest("/api/auth/logout", { method: "POST" });
   } catch (error) {
