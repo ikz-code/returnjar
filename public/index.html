@@ -108,6 +108,121 @@
     .site-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:20px 0 4px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}.site-footer nav{display:flex;gap:14px;flex-wrap:wrap}.site-footer a{color:var(--green);font-weight:650;text-decoration:none}.site-footer a:hover{text-decoration:underline}
     #guided-demo .modal-actions[role="tablist"]{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px;border-radius:12px;background:#edf1eb}#guided-demo .modal-actions[role="tablist"] button{min-height:44px;border:1px solid transparent;border-radius:9px;background:transparent;color:#536158;font-weight:700;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}#guided-demo .modal-actions[role="tablist"] button[aria-selected="true"]{border-color:#cbd9cd;background:#fff;color:var(--green);box-shadow:0 2px 8px #18251e12}#guided-demo .modal-actions[role="tablist"] button[aria-selected="false"]:hover{border-color:#cbd9cd;background:#f8faf7;color:var(--ink)}#guided-demo .modal-actions[role="tablist"] button:focus-visible{outline:3px solid #9ab8a2;outline-offset:2px}
     @media(max-width:650px){.add-methods{grid-template-columns:1fr}.site-footer{align-items:flex-start;flex-direction:column}.site-footer nav{gap:10px 14px}}
+  
+    /* Desktop landing composition: tighter hierarchy, real breathing room, and aligned cards. */
+    @media (min-width: 900px) {
+      .shell { width: min(calc(100% - 72px), 1240px); padding: 34px 0 64px; }
+      header { margin-bottom: 34px; }
+      .landing-intro {
+        grid-template-columns: minmax(0, 1.04fr) minmax(420px, .96fr);
+        gap: clamp(44px, 5vw, 76px);
+        margin: 22px 0 44px;
+      }
+      .landing-copy h1 {
+        max-width: 720px;
+        font-size: clamp(48px, 4.35vw, 64px);
+        line-height: 1.015;
+        letter-spacing: -2.45px;
+        margin-bottom: 18px;
+      }
+      .landing-copy p { max-width: 590px; font-size: 17px; line-height: 1.65; }
+      .landing-actions { gap: 12px; margin-top: 24px; }
+      .landing-actions a { min-height: 50px; padding: 12px 19px; border-radius: 12px; }
+      .walkthrough {
+        min-height: 326px;
+        padding: 24px;
+        border-radius: 24px;
+        box-shadow: 0 20px 54px #18251e12;
+      }
+      .walkthrough-top { margin-bottom: 18px; font-size: 13px; }
+      .walkthrough-stage { min-height: 222px; }
+      .walkthrough-card {
+        grid-template-columns: 48px minmax(0, 1fr) auto;
+        gap: 15px;
+        padding: 21px;
+        border-radius: 18px;
+      }
+      .walkthrough-icon { width: 48px; height: 48px; border-radius: 14px; }
+      .walkthrough-icon svg { width: 22px; height: 22px; }
+      .walkthrough-card strong { font-size: 15px; }
+      .walkthrough-card small { font-size: 13px; line-height: 1.5; }
+      .walkthrough-tag { padding: 7px 10px; font-size: 12px; }
+      .walkthrough-caption { left: 24px; right: 24px; bottom: 17px; font-size: 12px; }
+
+      .shell > section.stat[aria-labelledby="demo-how-title"] {
+        padding: 30px 32px 26px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: #fff;
+        box-shadow: 0 8px 28px #18251e08;
+      }
+      .shell > section.stat[aria-labelledby="demo-how-title"] > h2 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        line-height: 1.2;
+        letter-spacing: -.8px;
+      }
+      .shell > section.stat[aria-labelledby="demo-how-title"] > p {
+        max-width: 700px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.55;
+      }
+      .add-methods {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-width: none;
+        gap: 16px;
+        margin: 24px 0 0;
+      }
+      .add-methods > .stat {
+        min-height: 174px;
+        padding: 23px 24px;
+        border-radius: 17px;
+        background: #fbfcfa;
+        transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+      }
+      .add-methods > .stat:hover {
+        border-color: #cbd9cd;
+        box-shadow: 0 8px 24px #18251e0c;
+        transform: translateY(-2px);
+      }
+      .step-icon {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        place-items: center;
+        margin-bottom: 15px;
+        border-radius: 13px;
+        background: var(--green-soft);
+        color: var(--green);
+      }
+      .step-icon svg { width: 20px; height: 20px; }
+      .add-methods > .stat h3 { margin: 0 0 7px; font-size: 18px; line-height: 1.25; letter-spacing: -.3px; }
+      .add-methods > .stat p { max-width: 460px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+      .add-method-action { justify-content: flex-end; margin: 20px 0 0; }
+      .add-method-action .button { min-width: 220px; min-height: 48px; }
+      .dashboard-intro { margin: 38px 0 18px; }
+      .dashboard-intro h2 { font-size: 34px; }
+      .dashboard-stats { gap: 14px; }
+      .dashboard-stats .stat { padding: 19px 20px; }
+      .toolbar { gap: 10px; }
+    }
+    @media (min-width: 651px) and (max-width: 899px) {
+      .shell { width: min(calc(100% - 40px), 760px); }
+      .landing-intro { grid-template-columns: 1fr; gap: 22px; margin-bottom: 30px; }
+      .landing-copy h1 { max-width: 680px; font-size: clamp(42px, 6vw, 52px); }
+      .walkthrough { min-height: 280px; }
+      .walkthrough-stage { min-height: 188px; }
+      .shell > section.stat[aria-labelledby="demo-how-title"] { padding: 24px; }
+      .add-methods { max-width: none; }
+      .add-methods > .stat { padding: 18px; }
+      .toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .toolbar input { grid-column: 1 / -1; }
+      .toolbar #add { grid-column: 1 / -1; }
+      .toolbar select { max-width: none !important; }
+    }
+
   </style>
 </head>
 <body>
@@ -125,9 +240,9 @@
       <section class="walkthrough" aria-label="Animated preview of how ReturnJar works">
         <div class="walkthrough-top"><span>A quick look at how it works</span><span class="walkthrough-live">3 simple steps</span></div>
         <div class="walkthrough-stage" aria-live="off">
-          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">📩</span><span><strong>1. Add a purchase</strong><small>Winter jacket · $129<br>Forward your receipt or add the details yourself.</small></span><span class="walkthrough-tag">Added</span></article>
-          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">📅</span><span><strong>2. Know what is due</strong><small>Return by Dec 28<br>Your upcoming deadlines stay easy to spot.</small></span><span class="walkthrough-tag">3 days left</span></article>
-          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true">💸</span><span><strong>3. Follow your refund</strong><small>$129 refund<br>See what has been returned and paid back.</small></span><span class="walkthrough-tag">Received</span></article>
+          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><span><strong>1. Add a purchase</strong><small>Winter jacket · $129<br>Forward your receipt or add the details yourself.</small></span><span class="walkthrough-tag">Added</span></article>
+          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3"/></svg></span><span><strong>2. Know what is due</strong><small>Return by Dec 28<br>Your upcoming deadlines stay easy to spot.</small></span><span class="walkthrough-tag">3 days left</span></article>
+          <article class="walkthrough-card"><span class="walkthrough-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 9h18M16 15h2M7 4h12"/></svg></span><span><strong>3. Follow your refund</strong><small>$129 refund<br>See what has been returned and paid back.</small></span><span class="walkthrough-tag">Received</span></article>
         </div>
         <div class="walkthrough-caption"><span>Order → Return → Refund</span><span>ReturnJar preview</span></div>
       </section>
@@ -137,8 +252,8 @@
       <h2 id="demo-how-title">Add a return in the way that works for you</h2>
       <p>Take a quick, hands-on tour of both ways to add an order. The examples are safe demo data.</p>
       <div class="stats add-methods">
-        <article class="stat"><span class="step-icon" aria-hidden="true">✍️</span><h3>Enter an order manually</h3><p>Add the store, item, price and purchase date. Then review the return-policy reminder.</p></article>
-        <article class="stat"><span class="step-icon" aria-hidden="true">📧</span><h3>Import from an order email</h3><p>Forward an order confirmation or choose an email file to prepare it for review.</p></article>
+        <article class="stat"><span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16.5-.8 4.3 4.3-.8L19.7 7.8a2.1 2.1 0 0 0-3-3L4 16.5Z"/><path d="m14.8 6.7 3 3"/></svg></span><h3>Enter an order manually</h3><p>Add the store, item, price and purchase date. Then review the return-policy reminder.</p></article>
+        <article class="stat"><span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><h3>Import from an order email</h3><p>Forward an order confirmation or choose an email file to prepare it for review.</p></article>
       </div>
       <div class="add-method-action"><button class="button" type="button" id="start-add-tour">Choose how to add a return</button></div>
     </section>
