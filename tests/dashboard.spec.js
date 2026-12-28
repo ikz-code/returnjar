@@ -265,28 +265,29 @@ test("keeps sign out inside the account menu and returns to sign in", async ({ p
 });
 
 
-test("shows a private forwarding address in its own dashboard section, not in Add Item", async ({ page }) => {
+test("shows the private forwarding address directly in Add Item email import", async ({ page }) => {
   await signIn(page);
-  const address = page.locator("#forwarding-address");
-  await expect(page.getByRole("heading", { name: "Email Forwarding" })).toBeVisible();
-  await expect(address).toContainText("Your private ReturnJar forwarding address is ready.");
-  await expect(address).not.toContainText("0123456789abcdef0123456789abcdef0123@returnjar.com");
-  await page.locator("#reveal-forwarding-address").click();
-  await expect(address).toHaveText("0123456789abcdef0123456789abcdef0123@returnjar.com");
-  await expect(page.locator("#forwarding-status")).toContainText("sender email does not need to match");
   await page.getByRole("button", { name: "+ Add order" }).click();
   await page.getByRole("tab", { name: "Email import" }).click();
-  await expect(page.locator("#forward-entry-panel")).not.toContainText("0123456789abcdef0123456789abcdef0123@returnjar.com");
-  await expect(page.locator("#forward-entry-panel")).toContainText("Email Forwarding section");
+  const panel = page.locator("#forward-entry-panel");
+  await expect(panel.locator("#forwarding-address")).toHaveText("Ready to copy when you need it.");
+  await expect(panel).not.toContainText("0123456789abcdef0123456789abcdef0123@returnjar.com");
+  await expect(panel.locator("#copy-forwarding-address")).toBeEnabled();
+  await expect(panel).toContainText("adds or updates the matching item");
+  await expect(panel).not.toContainText("Preview Return Finder");
+  await expect(panel).not.toContainText("Review");
+  await expect(page.locator("#preview-email")).toHaveCount(0);
+  await expect(page.locator(".email-drafts-details")).toHaveCount(0);
 });
 
 test("adds a return through manual entry and updates the dashboard", async ({ page }) => {
   await signIn(page);
   await page.getByRole("button", { name: "+ Add order" }).click();
   await page.locator("#return-retailer").selectOption("Target");
-  await expect(page.locator("#return-policies")).toBeVisible();
+  await expect(page.locator("#form-policy-guidance")).toBeVisible();
+  await expect(page.locator("#form-policy-guidance")).toContainText("Target");
+  await expect(page.locator("#return-policies")).not.toBeVisible();
   await expect(page.locator("#selected-policy-note")).toContainText("Target");
-  await page.keyboard.press("Escape");
   await page.locator('#return-form input[name="item"]').fill("Desk lamp");
   await page.locator('#return-form input[name="value"]').fill("25.50");
   await page.locator('#return-form input[name="deadline"]').fill("2027-01-12");
@@ -367,30 +368,22 @@ test("opens return details and edits the saved return", async ({ page }) => {
   expect(calls.update).toBe(1);
 });
 
-test("keeps Return Finder actions staged and non-overlapping on mobile", async ({ page, isMobile }) => {
+test("keeps the simplified email forwarding card aligned on mobile", async ({ page, isMobile }) => {
   test.skip(!isMobile, "iPhone layout check");
   await signIn(page);
   await page.getByRole("button", { name: "+ Add order" }).click();
   await page.getByRole("tab", { name: "Email import" }).click();
-  await page.locator("#open-return-finder").click();
-  await expect(page.locator("#connect-gmail")).toBeVisible();
-  await expect(page.locator("#gmail-search-controls")).toBeHidden();
-  await expect(page.locator("#search-gmail")).toBeHidden();
+  await expect(page.locator("#forwarding-address")).toBeVisible();
   const dimensions = await page.evaluate(() => {
-    const visible = [...document.querySelectorAll("#forward-entry-panel button, #forward-entry-panel p")]
-      .filter(node => node.getClientRects().length && getComputedStyle(node).visibility !== "hidden");
-    const overlaps = [];
-    for (let i = 0; i < visible.length; i++) for (let j = i + 1; j < visible.length; j++) {
-      const a = visible[i].getBoundingClientRect(), b = visible[j].getBoundingClientRect();
-      if (a.width && a.height && b.width && b.height &&
-          a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) {
-        if (visible[i].id === "search-gmail" || visible[j].id === "search-gmail") overlaps.push([visible[i].id, visible[j].id]);
-      }
-    }
-    return { viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth, overlaps };
+    const viewport = document.documentElement.clientWidth;
+    const content = document.documentElement.scrollWidth;
+    const address = document.querySelector("#forwarding-address").getBoundingClientRect();
+    const button = document.querySelector("#copy-forwarding-address").getBoundingClientRect();
+    return { viewport, content, addressRight: address.right, buttonRight: button.right };
   });
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
-  expect(dimensions.overlaps).toEqual([]);
+  expect(dimensions.addressRight).toBeLessThanOrEqual(dimensions.viewport);
+  expect(dimensions.buttonRight).toBeLessThanOrEqual(dimensions.viewport);
 });
 
 test("keeps the mobile dashboard within the viewport", async ({ page, isMobile }) => {
@@ -417,72 +410,23 @@ test("forgot password opens an email reset form and submits the request", async 
   expect(calls.reset).toBe(1);
 });
 
-test("shows forwarded return count and allows optional platform filtering", async ({ page }) => {
+test("does not show a forwarded email draft review queue", async ({ page }) => {
   await signIn(page);
-  await page.route("https://api.returnjar.com/api/imports", async (route) => route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify([{ id: "import-1", status: "READY", source: "FORWARDED_EMAIL", items: [
-      { id: "a", retailer: "Amazon", itemName: "Headphones", orderReference: "AMZ-1", reviewState: "PENDING" },
-      { id: "b", retailer: "Target", itemName: "Desk lamp", orderReference: "TGT-2", reviewState: "PENDING" }
-    ] }])
-  }));
   await page.getByRole("button", { name: "+ Add order" }).click();
   await page.getByRole("tab", { name: "Email import" }).click();
-  await page.locator(".email-drafts-details > summary").click();
-  await expect(page.locator("#import-count")).toHaveText("2 returns found in your forwarded emails.");
-  await page.locator("#import-platform-filter").selectOption("Amazon");
-  await expect(page.locator("#import-count")).toHaveText("1 return found in your forwarded emails.");
-  await expect(page.locator("#email-import-list")).toContainText("Headphones");
-  await expect(page.locator("#email-import-list")).not.toContainText("Desk lamp");
+  await expect(page.locator(".email-drafts-details")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Review" })).toHaveCount(0);
 });
 
 
-test("searches Gmail by retailer and imports only selected preview messages", async ({ page }) => {
-  await page.addInitScript(() => {
-    window.RETURNJAR_GOOGLE_CLIENT_ID = "test-client.apps.googleusercontent.com";
-    window.google = { accounts: { oauth2: { initTokenClient: ({ callback }) => ({
-      requestAccessToken: () => callback({ access_token: "test-readonly-token" })
-    }) } } };
-  });
-  await page.route("https://accounts.google.com/gsi/client", route => route.abort());
+test("does not offer Gmail inbox search or a preview workflow", async ({ page }) => {
   await signIn(page);
   await page.getByRole("button", { name: "+ Add order" }).click();
   await page.getByRole("tab", { name: "Email import" }).click();
-  await expect(page.locator("#open-return-finder")).toBeVisible();
-  await expect(page.locator("#connect-gmail")).toBeHidden();
-  await page.locator("#open-return-finder").click();
-  await expect(page.locator("#connect-gmail")).toBeVisible();
-  await expect(page.locator("#gmail-search-controls")).toBeHidden();
-  await expect(page.locator("#search-gmail")).toBeHidden();
-  await page.locator("#connect-gmail").click();
-  await expect(page.locator("#gmail-search-status")).toContainText("Gmail connected");
-  await expect(page.locator("#gmail-search-controls")).toBeVisible();
-  await expect(page.locator("#search-gmail")).toBeVisible();
-  await expect(page.locator("#search-gmail")).toBeEnabled();
-  await page.locator("#gmail-platform").selectOption("Target");
-  await page.locator("#gmail-days").selectOption("60");
-  let searchRequest;
-  await page.route("https://api.returnjar.com/api/imports/gmail/search**", async route => {
-    searchRequest = route.request();
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([
-      { id: "gmail-message-1", sender: "orders@target.com", subject: "Your Target order", snippet: "Classic denim jacket", receivedAt: "2026-12-20T10:00:00Z" },
-      { id: "gmail-message-2", sender: "returns@target.com", subject: "Return received", snippet: "Refund update", receivedAt: "2026-12-21T10:00:00Z" }
-    ]) });
-  });
-  await page.locator("#search-gmail").click();
-  await expect(page.locator("#gmail-search-status")).toContainText("2 possible return-related emails found");
-  expect(new URL(searchRequest.url()).searchParams.get("retailer")).toBe("Target");
-  expect(new URL(searchRequest.url()).searchParams.get("days")).toBe("60");
-  expect(searchRequest.headers()["x-gmail-access-token"]).toBe("test-readonly-token");
-  await page.locator("#gmail-search-results .gmail-result-checkbox").first().check();
-  let importedIds;
-  await page.route("https://api.returnjar.com/api/imports/gmail/import", async route => {
-    importedIds = route.request().postDataJSON().messageIds;
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: "draft-1" }]) });
-  });
-  await page.locator("#import-gmail-selected").click();
-  await expect(page.locator("#gmail-search-status")).toContainText("1 email(s) imported as drafts");
-  expect(importedIds).toEqual(["gmail-message-1"]);
+  await expect(page.locator("#connect-gmail")).toHaveCount(0);
+  await expect(page.locator("#open-return-finder")).toHaveCount(0);
+  await expect(page.locator("#gmail-search-controls")).toHaveCount(0);
+  await expect(page.locator("#email-import-list")).toHaveCount(0);
 });
 
 test("reset email link lets the user choose a new password", async ({ page }) => {
@@ -519,7 +463,9 @@ test("updates the return-policy guidance when the selected platform changes", as
   await page.getByRole("button", { name: "+ Add order" }).click();
   const platform = page.locator("#return-retailer");
   await platform.selectOption("Target");
-  await expect(page.locator("#return-policies")).toBeVisible();
+  await expect(page.locator("#form-policy-guidance")).toBeVisible();
+  await expect(page.locator("#form-policy-guidance")).toContainText("Target");
+  await expect(page.locator("#return-policies")).not.toBeVisible();
   await expect(page.locator("#selected-policy-note")).toContainText("Target");
   await platform.selectOption("Amazon");
   await expect(page.locator("#selected-policy-note")).toContainText("Amazon");
@@ -550,10 +496,10 @@ test("accepts common order file extensions and shows selected retailer policy on
   await expect(page.locator("#order-details-file")).toHaveAttribute("accept", /\.pdf/);
   await expect(page.locator("#order-details-file")).toHaveAttribute("accept", /\.heic/);
   await page.locator("#return-retailer").selectOption("Walmart");
-  await expect(page.locator("#return-policies")).toBeVisible();
-  await expect(page.locator(".policy-card[data-policy-retailer='Walmart']")).toBeVisible();
-  await expect(page.locator(".policy-card[data-policy-retailer='Amazon']")).toBeHidden();
-  await expect(page.locator("#return-policies")).toContainText("General information only. Policies may change.");
+  await expect(page.locator("#form-policy-guidance")).toBeVisible();
+  await expect(page.locator("#form-policy-guidance .policy-guidance-card")).toContainText("Marketplace sellers");
+  await expect(page.locator("#form-policy-guidance .policy-guidance-card a")).toHaveAttribute("href", /walmart.com/);
+  await expect(page.locator("#return-policies")).not.toBeVisible();
 });
 
 test("reads an order screenshot through OCR and separates item prices from the order total", async ({ page }) => {
@@ -803,4 +749,21 @@ test("runs retailer-independent extraction matrix across all 100 supported retai
   expect(results.retailerCount).toBe(100);
   expect(results.totalCases).toBe(400);
   expect(results.failures).toEqual([]);
+});
+
+
+test("shows retailer-specific policy inline and in saved return details without interrupting item entry", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add order" }).click();
+  await page.locator("#return-retailer").selectOption("Walmart");
+  await expect(page.locator("#form-policy-guidance")).toBeVisible();
+  await expect(page.locator("#form-policy-guidance")).toContainText("Marketplace sellers");
+  await expect(page.locator("#return-policies")).not.toBeVisible();
+  await page.locator('#return-form input[name="item"]').fill("Coffee maker");
+  await page.locator('#return-form input[name="deadline"]').fill("2027-01-15");
+  await page.getByRole("button", { name: "Save return" }).click();
+  await page.locator("#returns").getByText("Coffee maker").click();
+  await expect(page.locator("#detail-policy-guidance")).toBeVisible();
+  await expect(page.locator("#detail-policy-guidance")).toContainText("Marketplace sellers");
+  await expect(page.locator("#detail-deadline")).toContainText("Jan 15, 2027");
 });

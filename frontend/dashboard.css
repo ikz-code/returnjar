@@ -694,3 +694,24 @@ main { padding-top:38px; padding-bottom:56px; }
 @media(max-width:600px) {
   #forward-entry-panel .gmail-search-status { margin-top:12px; }
 }
+
+/* RJ-044: concise, always-visible private forwarding address inside Add Item. */
+#forward-entry-panel .forward-address-card{gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow-wrap:anywhere}
+#forward-entry-panel .forward-address-card strong{font-size:16px;line-height:1.5;overflow-wrap:anywhere;user-select:all}
+#forward-entry-panel .forwarding-address-actions{display:flex;gap:8px}
+#forward-entry-panel .forwarding-address-actions button{min-height:46px;width:100%}
+#forward-entry-panel>.helper-copy{line-height:1.6}
+@media(max-width:600px){#forward-entry-panel .forward-address-card{padding:14px}#forward-entry-panel .forwarding-address-actions{display:grid}}
+
+
+/* Compact retailer-specific policy guidance in the add form and saved return details. */
+.policy-guidance{grid-column:1/-1;min-width:0;margin:-2px 0 8px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.policy-guidance[hidden]{display:none}
+.policy-guidance-heading{display:block;margin-bottom:7px;font-size:14px}
+.policy-guidance-content{min-width:0}
+.policy-guidance-card{display:block;padding:0;border:0;background:transparent}
+.policy-guidance-card h3{margin:0 0 5px;font-size:14px}
+.policy-guidance-card p{margin:0 0 8px;color:var(--quiet);font-size:13px;line-height:1.5}
+.policy-guidance-card a{font-size:13px;font-weight:700;color:var(--forest)}
+.policy-guidance-note{margin:8px 0 0;color:var(--quiet);font-size:12px;line-height:1.45}
+.policy-guidance-details{margin:14px 0}
