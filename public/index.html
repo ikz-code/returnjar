@@ -223,6 +223,29 @@
       .toolbar select { max-width: none !important; }
     }
 
+  
+    /* Quick demo: present the sample dashboard as a believable product workspace. */
+    .demo-workspace{margin-top:30px;padding:26px 28px 22px;border:1px solid #dfe7df;border-radius:22px;background:linear-gradient(145deg,#f9fbf8 0%,#f0f5ef 100%);box-shadow:0 14px 38px #18251e0a}
+    .demo-workspace-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:17px;border-bottom:1px solid #e2e9e1}
+    .demo-workspace-top .eyebrow{margin:0 0 3px}
+    .demo-workspace-title{margin:0;font-size:19px;font-weight:780;letter-spacing:-.45px}
+    .demo-preview-pill{display:inline-flex;align-items:center;gap:7px;flex:none;padding:7px 11px;border:1px solid #dce8dc;border-radius:99px;background:#fff;color:var(--green);font-size:11px;font-weight:750}
+    .demo-preview-pill span{width:7px;height:7px;border-radius:50%;background:#4b9664}
+    .demo-workspace .dashboard-intro{margin:22px 0 14px}
+    .demo-workspace .dashboard-intro h2{font-size:30px;letter-spacing:-.9px}
+    .demo-workspace .dashboard-stats{margin-bottom:14px}
+    .demo-workspace .dashboard-stats .stat{border-color:#e3eae2;box-shadow:0 3px 12px #18251e07}
+    .demo-workspace .attention-card{background:#fffaf0}
+    .demo-workspace .section-head{margin:20px 0 10px}
+    .demo-workspace .section-head h2{font-size:20px}
+    .demo-workspace .toolbar{grid-template-columns:minmax(160px,1.4fr) repeat(3,minmax(120px,1fr)) auto}
+    .demo-workspace #orders{gap:8px}
+    .demo-workspace .order{border-radius:13px;box-shadow:0 2px 8px #18251e05}
+    .demo-workspace .note{margin-top:15px;background:#e9f0e8}
+    @media(max-width:899px){.demo-workspace{padding:21px 20px 18px}.demo-workspace .toolbar{grid-template-columns:1fr 1fr}.demo-workspace .toolbar input,.demo-workspace .toolbar #add{grid-column:1/-1}.demo-workspace .toolbar select{max-width:none!important}}
+    @media(max-width:650px){.demo-workspace{margin-top:24px;padding:16px 13px 14px;border-radius:17px}.demo-workspace-top{align-items:flex-start;padding-bottom:13px}.demo-workspace-title{font-size:16px}.demo-preview-pill{padding:6px 8px;font-size:10px}.demo-workspace .dashboard-intro{margin:18px 0 12px}.demo-workspace .dashboard-intro h2{font-size:25px}.demo-workspace .dashboard-stats{margin-bottom:12px}.demo-workspace .section-head{margin:17px 0 9px}.demo-workspace .section-head h2{font-size:18px}.demo-workspace .note{font-size:11px;line-height:1.45}}
+    @media(max-width:380px){.demo-workspace-top{gap:8px}.demo-preview-pill{white-space:nowrap}.demo-workspace{padding-left:11px;padding-right:11px}}
+
   </style>
 </head>
 <body>
@@ -258,7 +281,9 @@
       <div class="add-method-action"><button class="button" type="button" id="start-add-tour">Choose how to add a return</button></div>
     </section>
 
-    <section id="guest-preview" class="dashboard-intro">
+    <section class="demo-workspace" aria-label="Interactive sample dashboard">
+      <div class="demo-workspace-top"><div><p class="eyebrow">QUICK DEMO</p><p class="demo-workspace-title">A clearer view of every return</p></div><span class="demo-preview-pill"><span aria-hidden="true"></span> Sample data</span></div>
+      <section id="guest-preview" class="dashboard-intro">
       <div><p class="eyebrow">RETURN OVERVIEW</p><h2>Sample dashboard</h2><p class="dashboard-subtitle">Your deadlines and refunds, all in one place.</p></div>
       <span class="sample">DEMO DATA</span>
     </section>
@@ -272,6 +297,7 @@
     <div class="toolbar"><input id="search" class="field" type="search" placeholder="Search products or stores" aria-label="Search orders"><select id="platform-filter" class="field" aria-label="Filter by platform"><option value="all">All platforms</option><option>Amazon</option><option>Walmart</option><option>Target</option><option>eBay</option><option>Best Buy</option><option>Costco</option><option>Etsy</option><option>Home Depot</option><option>Lowe’s</option><option>Macy’s</option><option>Sephora</option><option>Chewy</option><option>Wayfair</option><option>Kohl’s</option><option>Nike</option><option>Apple</option><option>Other</option></select><select id="filter" class="field" aria-label="Filter orders" style="max-width:145px"><option value="all">All orders</option><option value="open">Return open</option><option value="expired">Window ended</option></select><select id="sort" class="field" aria-label="Sort orders"><option value="priority">Recommended</option><option value="newest">Newest first</option><option value="deadline">Deadline</option><option value="value">Highest value</option></select><button class="button" id="add">＋ Add order</button></div>
     <section id="orders" aria-live="polite"></section>
     <p class="note">You’re viewing sample orders. Any changes you make are saved only in this browser.</p>
+    </section>
 
 
     <footer class="site-footer" aria-label="Footer"><span>© 2026 ReturnJar</span><nav aria-label="Footer links"><a href="/about.html">About ReturnJar</a><a href="/return-policies.html">Return policies</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a><a href="mailto:orders@returnjar.com?subject=ReturnJar%20Support">Contact / Support</a><a href="#faq-dialog" id="faq-open">Frequently asked questions</a></nav></footer>
