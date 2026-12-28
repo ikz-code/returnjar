@@ -583,6 +583,64 @@ async function loadReturns() {
   returns = records.map(mapReturn);
   populateRetailers();
   render();
+  await loadEmailActivity();
+}
+
+async function loadEmailActivity() {
+  const panel = element("#email-activity");
+  if (!panel || !currentUser) return;
+  try {
+    const imports = await apiRequest("/api/imports");
+    panel.replaceChildren();
+    const messages = (imports || []).filter((entry) => entry.source === "FORWARDED")
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    if (!messages.length) {
+      panel.append(createText("p", "empty-state", "No forwarded emails yet. Forward a retailer order, return, or refund email to your private ReturnJar address."));
+      return;
+    }
+    messages.forEach((entry) => {
+      const row = document.createElement("article");
+      row.className = "email-activity-card";
+      const heading = document.createElement("div");
+      heading.className = "email-activity-card-heading";
+      const title = createText("strong", "", entry.items?.[0]?.itemName || entry.items?.[0]?.retailer || "Forwarded email");
+      const status = String(entry.status || "RECEIVED").toUpperCase();
+      const label = status === "APPROVED" ? "Imported" : status === "PARTIAL" ? "Needs details" : status === "REJECTED" ? "Couldn't process" : "Received";
+      const badge = createText("span", "email-activity-status", label);
+      heading.append(title, badge);
+      row.append(heading);
+      row.append(createText("p", "helper-copy", new Date(entry.createdAt).toLocaleString()));
+      (entry.items || []).forEach((item) => {
+        const details = [item.retailer, item.itemName, item.orderReference].filter(Boolean).join(" · ");
+        if (details) row.append(createText("p", "email-activity-detail", details));
+        if (item.reviewState === "REVIEW") {
+          const action = createText("button", "secondary-button", "Add missing details");
+          action.type = "button";
+          action.addEventListener("click", () => {
+            setMessage("This email is saved as an incomplete import. Open Add Item to complete its missing details.", true);
+            element("#add-return").click();
+          });
+          row.append(action);
+        } else if (item.reviewState === "APPROVED" && item.returnId) {
+          const action = createText("button", "text-link", "View return");
+          action.type = "button";
+          action.addEventListener("click", () => {
+            const found = returns.find((item) => String(item.id) === String(item.returnId));
+            if (found) {
+              activeStatus = found.status;
+              document.querySelectorAll("[data-status-tab]").forEach((tab) => tab.classList.toggle("active", tab.dataset.statusTab === activeStatus));
+              render();
+              element("#returns").scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          });
+          row.append(action);
+        }
+      });
+      panel.append(row);
+    });
+  } catch (error) {
+    panel.replaceChildren(createText("p", "empty-state", error.message || "Email activity is temporarily unavailable."));
+  }
 }
 
 async function restoreSession() {
@@ -1330,7 +1388,7 @@ element("#password-toggle").addEventListener("click", () => {
   element("#password-toggle").setAttribute("aria-pressed", String(show));
 });
 
-element("#sign-out").addEventListener("click", async () => {
+element("#email-activity-tab")?.addEventListener("click", async () => {\n  const panel = element("#email-activity");\n  const open = panel.hidden;\n  panel.hidden = !open;\n  element("#email-activity-tab").setAttribute("aria-expanded", String(open));\n  if (open) await loadEmailActivity();\n});\n\nelement("#sign-out").addEventListener("click", async () => {
   try {
     await apiRequest("/api/auth/logout", { method: "POST" });
   } catch (error) {
