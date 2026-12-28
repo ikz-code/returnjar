@@ -746,3 +746,20 @@ test("runs retailer-independent extraction matrix across all 100 supported retai
   expect(results.totalCases).toBe(400);
   expect(results.failures).toEqual([]);
 });
+
+
+test("shows retailer-specific policy inline and in saved return details without interrupting item entry", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add order" }).click();
+  await page.locator("#return-retailer").selectOption("Walmart");
+  await expect(page.locator("#form-policy-guidance")).toBeVisible();
+  await expect(page.locator("#form-policy-guidance")).toContainText("Marketplace sellers");
+  await expect(page.locator("#return-policies")).not.toBeVisible();
+  await page.locator('#return-form input[name="item"]').fill("Coffee maker");
+  await page.locator('#return-form input[name="deadline"]').fill("2027-01-15");
+  await page.getByRole("button", { name: "Save return" }).click();
+  await page.locator("#returns").getByText("Coffee maker").click();
+  await expect(page.locator("#detail-policy-guidance")).toBeVisible();
+  await expect(page.locator("#detail-policy-guidance")).toContainText("Marketplace sellers");
+  await expect(page.locator("#detail-deadline")).toContainText("Jan 15, 2027");
+});
