@@ -49,7 +49,7 @@ async function mockApi(page, options = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ email: authenticatedEmail, inboxAddress: "forwardorders@returnjar.com" }),
+        body: JSON.stringify({ email: authenticatedEmail, inboxAddress: "shopper-private-alias-123456@returnjar.com" }),
       });
     }
 
@@ -265,19 +265,20 @@ test("keeps sign out inside the account menu and returns to sign in", async ({ p
 });
 
 
-test("uses one shared forwarding address and reveals it only on request", async ({ page }) => {
+test("shows a private forwarding address in its own dashboard section, not in Add Item", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("button", { name: "+ Add order" }).click();
-  await page.locator('[data-entry-tab="forward"]').click();
-  const forwarding = page.locator("details.forwarding-details");
-  await forwarding.locator("summary").click();
   const address = page.locator("#forwarding-address");
-  await expect(address).toContainText("The shared ReturnJar forwarding address is ready.");
-  await expect(address).not.toContainText("forwardorders@returnjar.com");
+  await expect(page.getByRole("heading", { name: "Email Forwarding" })).toBeVisible();
+  await expect(address).toContainText("Your private ReturnJar forwarding address is ready.");
+  await expect(address).not.toContainText("shopper-private-alias-123456@returnjar.com");
   await page.locator("#reveal-forwarding-address").click();
-  await expect(address).toHaveText("forwardorders@returnjar.com");
-  await expect(page.locator("#forwarding-status")).toContainText("same ReturnJar address for every account");
-  await expect(page.locator("#forwarding-status")).not.toContainText("unique address");
+  await expect(address).toHaveText("shopper-private-alias-123456@returnjar.com");
+  await expect(page.locator("#forwarding-status")).toContainText("sender email does not need to match");
+  await page.getByRole("button", { name: "+ Add order" }).click();
+  await page.getByRole("tab", { name: "Email import" }).click();
+  await expect(page.locator("#forwarding-address")).toBeHidden();
+  await expect(page.locator("#forward-entry-panel")).not.toContainText("shopper-private-alias-123456@returnjar.com");
+  await expect(page.locator("#forward-entry-panel")).toContainText("Email Forwarding section");
 });
 
 test("adds a return through manual entry and updates the dashboard", async ({ page }) => {
