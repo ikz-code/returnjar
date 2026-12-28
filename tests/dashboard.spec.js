@@ -283,7 +283,9 @@ test("adds a return through manual entry and updates the dashboard", async ({ pa
   await signIn(page);
   await page.getByRole("button", { name: "+ Add order" }).click();
   await page.locator("#return-retailer").selectOption("Target");
-  await expect(page.locator("#return-policies")).toBeVisible();
+  await expect(page.locator("#form-policy-guidance")).toBeVisible();
+  await expect(page.locator("#form-policy-guidance")).toContainText("Target");
+  await expect(page.locator("#return-policies")).not.toBeVisible();
   await expect(page.locator("#selected-policy-note")).toContainText("Target");
   await page.keyboard.press("Escape");
   await page.locator('#return-form input[name="item"]').fill("Desk lamp");
@@ -461,7 +463,9 @@ test("updates the return-policy guidance when the selected platform changes", as
   await page.getByRole("button", { name: "+ Add order" }).click();
   const platform = page.locator("#return-retailer");
   await platform.selectOption("Target");
-  await expect(page.locator("#return-policies")).toBeVisible();
+  await expect(page.locator("#form-policy-guidance")).toBeVisible();
+  await expect(page.locator("#form-policy-guidance")).toContainText("Target");
+  await expect(page.locator("#return-policies")).not.toBeVisible();
   await expect(page.locator("#selected-policy-note")).toContainText("Target");
   await platform.selectOption("Amazon");
   await expect(page.locator("#selected-policy-note")).toContainText("Amazon");
@@ -492,10 +496,10 @@ test("accepts common order file extensions and shows selected retailer policy on
   await expect(page.locator("#order-details-file")).toHaveAttribute("accept", /\.pdf/);
   await expect(page.locator("#order-details-file")).toHaveAttribute("accept", /\.heic/);
   await page.locator("#return-retailer").selectOption("Walmart");
-  await expect(page.locator("#return-policies")).toBeVisible();
-  await expect(page.locator(".policy-card[data-policy-retailer='Walmart']")).toBeVisible();
-  await expect(page.locator(".policy-card[data-policy-retailer='Amazon']")).toBeHidden();
-  await expect(page.locator("#return-policies")).toContainText("General information only. Policies may change.");
+  await expect(page.locator("#form-policy-guidance")).toBeVisible();
+  await expect(page.locator("#form-policy-guidance .policy-guidance-card")).toContainText("Marketplace sellers");
+  await expect(page.locator("#form-policy-guidance .policy-guidance-card a")).toHaveAttribute("href", /walmart.com/);
+  await expect(page.locator("#return-policies")).not.toBeVisible();
 });
 
 test("reads an order screenshot through OCR and separates item prices from the order total", async ({ page }) => {
