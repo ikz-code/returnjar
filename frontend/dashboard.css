@@ -694,3 +694,11 @@ main { padding-top:38px; padding-bottom:56px; }
 @media(max-width:600px) {
   #forward-entry-panel .gmail-search-status { margin-top:12px; }
 }
+
+/* RJ-044: concise, always-visible private forwarding address inside Add Item. */
+#forward-entry-panel .forward-address-card{gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow-wrap:anywhere}
+#forward-entry-panel .forward-address-card strong{font-size:16px;line-height:1.5;overflow-wrap:anywhere;user-select:all}
+#forward-entry-panel .forwarding-address-actions{display:flex;gap:8px}
+#forward-entry-panel .forwarding-address-actions button{min-height:46px;width:100%}
+#forward-entry-panel>.helper-copy{line-height:1.6}
+@media(max-width:600px){#forward-entry-panel .forward-address-card{padding:14px}#forward-entry-panel .forwarding-address-actions{display:grid}}
