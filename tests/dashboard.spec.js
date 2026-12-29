@@ -884,3 +884,21 @@ test("shows a searchable 50-retailer policy picker and only the selected retaile
   await expect(dialog.locator('.policy-card[data-policy-retailer="Amazon"]')).toBeVisible();
   await expect(dialog.locator('.policy-card[data-policy-retailer="Target"]')).toBeHidden();
 });
+
+
+test("shows a connected return timeline with Sent first and Return deadline second", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "+ Add order" }).click();
+  await page.locator("#return-form [name=retailer]").selectOption("Amazon");
+  await page.locator("#return-form [name=item]").fill("Timeline test item");
+  await page.locator("#return-form [name=deadline]").fill("2027-01-28");
+  await page.getByRole("button", { name: "Save return" }).click();
+
+  const timeline = page.locator(".return-card").filter({ hasText: "Timeline test item" }).locator(".timeline");
+  await expect(timeline.locator(".milestone")).toHaveCount(3);
+  await expect(timeline.locator(".milestone").nth(0)).toContainText("Sent");
+  await expect(timeline.locator(".milestone").nth(1)).toContainText("Return deadline");
+  await expect(timeline.locator(".milestone").nth(2)).toContainText("Refund received");
+  await expect(timeline.locator(".milestone-dot")).toHaveCount(3);
+  await expect(timeline).toHaveCSS("position", "relative");
+});
