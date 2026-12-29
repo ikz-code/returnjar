@@ -311,10 +311,13 @@ function nextAction(item) {
   return { title: "Refund received", button: "Completed", action: "" };
 }
 
-function milestone(label, value, isCurrent) {
-  const item = createText("div", `milestone${isCurrent ? " current" : ""}`, "");
+function milestone(label, value, state) {
+  const item = createText("div", `milestone ${state}`, "");
   item.append(
-    createText("span", "milestone-dot", ""),
+    createText("span", "milestone-dot", state === "done" ? "✓" : ""),
+    createText("span", "milestone-copy", ""),
+  );
+  item.querySelector(".milestone-copy").append(
     createText("span", "milestone-label", label),
     createText("strong", "", value),
   );
@@ -380,10 +383,11 @@ function createReturnCard(item) {
 
   const timeline = createText("div", "timeline");
   timeline.setAttribute("aria-label", `Timeline for ${item.item || "return"}`);
+  const progress = item.status === "TO_RETURN" ? 0 : item.status === "REFUND_PENDING" ? 1 : 2;
   timeline.append(
-    milestone("Sent", item.handoffDate ? formatDate(item.handoffDate) : "Not yet", item.status !== "TO_RETURN"),
-    milestone("Return deadline", item.deadline ? formatDate(item.deadline) : "Check deadline", item.status === "TO_RETURN"),
-    milestone("Refund received", item.refundDate ? formatDate(item.refundDate) : "Not yet", item.status === "COMPLETED"),
+    milestone("Sent", item.handoffDate ? formatDate(item.handoffDate) : "Not yet", progress === 0 ? "upcoming" : "done"),
+    milestone("Return deadline", item.deadline ? formatDate(item.deadline) : "Check deadline", progress === 0 ? "current" : "done"),
+    milestone("Refund received", item.refundDate ? formatDate(item.refundDate) : "Not yet", progress === 2 ? "current" : "upcoming"),
   );
   card.append(main, timeline);
   card.dataset.returnId = item.id;
