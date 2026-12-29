@@ -746,3 +746,11 @@ main { padding-top:38px; padding-bottom:56px; }
  .policy-retailer-option{scroll-snap-align:start;white-space:nowrap}
  .policy-selected-content .policy-card{padding:16px}
 }
+
+/* Searchable native retailer dropdown: reliable touch and keyboard selection on mobile. */
+.policy-retailer-picker{display:grid;gap:9px;margin:22px 0 18px}
+.policy-retailer-picker>label{display:block;margin:0;font-size:13px;font-weight:750;color:var(--ink)}
+.policy-retailer-search,.policy-retailer-select{display:block;width:100%;min-height:48px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font:inherit}
+.policy-retailer-select{appearance:auto}
+.policy-retailer-search:focus-visible,.policy-retailer-select:focus-visible{outline:3px solid #9ab8a2;outline-offset:2px}
+.policy-retailer-empty{margin:0;color:var(--muted);font-size:13px}
