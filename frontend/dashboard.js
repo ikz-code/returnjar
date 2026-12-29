@@ -1468,24 +1468,18 @@ element("#copy-forwarding-address")?.addEventListener("click", async () => {
   }
 });
 function initializePolicyRetailerPicker() {
-  const options = element("#policy-retailer-options");
   const search = element("#policy-retailer-search");
+  const select = element("#policy-retailer-select");
   const empty = element("#policy-retailer-empty");
   const selectedContent = element("#policy-selected-content");
   const note = element("#selected-policy-note");
-  if (!options || !search || !selectedContent || !note) return;
+  if (!select || !search || !selectedContent || !note) return;
 
   const retailers = popularRetailers.slice(0, 50);
   let selectedRetailer = "";
 
   function chooseRetailer(name) {
     selectedRetailer = name;
-    options.querySelectorAll("button[data-retailer]").forEach((button) => {
-      const selected = button.dataset.retailer === name;
-      button.setAttribute("aria-pressed", String(selected));
-      button.classList.toggle("selected", selected);
-    });
-
     const cards = [...selectedContent.querySelectorAll(".policy-card[data-policy-retailer]")];
     const matchingCard = cards.find((card) =>
       (card.dataset.policyRetailer || "").toLowerCase() === name.toLowerCase()
@@ -1502,26 +1496,35 @@ function initializePolicyRetailerPicker() {
 
   function renderOptions() {
     const query = search.value.trim().toLowerCase();
-    options.replaceChildren();
     const matches = retailers.filter((name) => name.toLowerCase().includes(query));
+    const previousValue = selectedRetailer;
+    select.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = matches.length ? "Choose a retailer" : "No matching retailers";
+    select.append(placeholder);
     matches.forEach((name) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "policy-retailer-option";
-      button.dataset.retailer = name;
-      button.textContent = name;
-      button.setAttribute("aria-pressed", String(name === selectedRetailer));
-      if (name === selectedRetailer) button.classList.add("selected");
-      button.addEventListener("click", () => chooseRetailer(name));
-      options.append(button);
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      select.append(option);
     });
+    select.disabled = matches.length === 0;
+    if (matches.includes(previousValue)) select.value = previousValue;
+    else if (previousValue) {
+      selectedRetailer = "";
+      selectedContent.hidden = true;
+      note.textContent = "Select a retailer to view its return guidance.";
+    }
     if (empty) empty.hidden = matches.length > 0;
   }
 
   search.addEventListener("input", renderOptions);
+  select.addEventListener("change", () => {
+    if (select.value) chooseRetailer(select.value);
+  });
   renderOptions();
 }
-
 populateRetailers();
 initializePolicyRetailerPicker();
 render();

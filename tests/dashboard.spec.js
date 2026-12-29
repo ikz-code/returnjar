@@ -865,21 +865,22 @@ test("shows a searchable 50-retailer policy picker and only the selected retaile
   await page.getByRole("button", { name: "Return policies" }).click();
   const dialog = page.locator("#return-policies");
   await expect(dialog).toBeVisible();
-  const options = dialog.locator("#policy-retailer-options button");
-  await expect(options).toHaveCount(50);
+  const retailerSelect = dialog.locator("#policy-retailer-select");
+  await expect(retailerSelect).toBeEnabled();
+  await expect(retailerSelect.locator("option")).toHaveCount(51);
   await expect(dialog.locator("#policy-selected-content")).toBeHidden();
 
   await dialog.locator("#policy-retailer-search").fill("Target");
-  await expect(options).toHaveCount(1);
-  await dialog.locator('#policy-retailer-options button[data-retailer="Target"]').click();
+  await expect(retailerSelect.locator("option")).toHaveCount(2);
+  await retailerSelect.selectOption("Target");
   await expect(dialog.locator("#policy-selected-content")).toBeVisible();
   await expect(dialog.locator("#selected-policy-note")).toContainText("Target selected");
   await expect(dialog.locator('.policy-card[data-policy-retailer="Target"]')).toBeVisible();
   await expect(dialog.locator('.policy-card[data-policy-retailer="Amazon"]')).toBeHidden();
 
   await dialog.locator("#policy-retailer-search").fill("");
-  await expect(options).toHaveCount(50);
-  await dialog.locator('#policy-retailer-options button[data-retailer="Amazon"]').click();
+  await expect(retailerSelect.locator("option")).toHaveCount(51);
+  await retailerSelect.selectOption("Amazon");
   await expect(dialog.locator('.policy-card[data-policy-retailer="Amazon"]')).toBeVisible();
   await expect(dialog.locator('.policy-card[data-policy-retailer="Target"]')).toBeHidden();
 });
