@@ -886,6 +886,33 @@ test("shows a searchable 50-retailer policy picker and only the selected retaile
 });
 
 
+test("shows accurate timeline states and never invents missing dates across all status tabs", async ({ page }) => {
+  await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns: [
+    { id: "to-return", retailer: "Amazon", itemName: "Not sent item", status: "TO_RETURN", returnDeadline: "2027-01-10", version: 1 },
+    { id: "pending", retailer: "Target", itemName: "Refund pending item", status: "REFUND_PENDING", returnDeadline: "", updatedAt: "2026-12-29T12:00:00Z", version: 1 },
+    { id: "completed", retailer: "Best Buy", itemName: "Completed item", status: "COMPLETED", returnDeadline: "", updatedAt: "2026-12-29T12:00:00Z", version: 1 },
+  ] });
+
+  const card = (name) => page.locator(".return-card").filter({ hasText: name });
+  const timeline = (name) => card(name).locator(".timeline");
+  await expect(timeline("Not sent item").locator(".milestone.current")).toHaveCount(1);
+  await expect(timeline("Not sent item").locator(".milestone").nth(0)).toContainText("Not sent yet");
+  await expect(timeline("Not sent item").locator(".milestone").nth(1)).toHaveClass(/upcoming/);
+
+  await page.locator(".status-tabs .summary-card").nth(1).click();
+  await expect(card("Refund pending item")).toBeVisible();
+  await expect(timeline("Refund pending item").locator(".milestone.done")).toHaveCount(1);
+  await expect(timeline("Refund pending item").locator(".milestone.missing")).toHaveCount(1);
+  await expect(timeline("Refund pending item").locator(".milestone.current")).toHaveCount(1);
+  await expect(timeline("Refund pending item")).not.toContainText("Dec 29, 2026");
+
+  await page.locator(".status-tabs .summary-card").nth(2).click();
+  await expect(card("Completed item")).toBeVisible();
+  await expect(timeline("Completed item").locator(".milestone.done")).toHaveCount(2);
+  await expect(timeline("Completed item").locator(".milestone.missing")).toHaveCount(1);
+  await expect(timeline("Completed item")).not.toContainText("Dec 29, 2026");
+});
+
 test("shows a connected return timeline with Sent first and Return deadline second", async ({ page }) => {
   await signIn(page);
   await page.getByRole("button", { name: "+ Add order" }).click();
