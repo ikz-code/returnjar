@@ -1467,6 +1467,62 @@ element("#copy-forwarding-address")?.addEventListener("click", async () => {
     if (status) status.textContent = "Copy is unavailable in this browser. Please try another browser or device.";
   }
 });
+function initializePolicyRetailerPicker() {
+  const options = element("#policy-retailer-options");
+  const search = element("#policy-retailer-search");
+  const empty = element("#policy-retailer-empty");
+  const selectedContent = element("#policy-selected-content");
+  const note = element("#selected-policy-note");
+  if (!options || !search || !selectedContent || !note) return;
+
+  const retailers = popularRetailers.slice(0, 50);
+  let selectedRetailer = "";
+
+  function chooseRetailer(name) {
+    selectedRetailer = name;
+    options.querySelectorAll("button[data-retailer]").forEach((button) => {
+      const selected = button.dataset.retailer === name;
+      button.setAttribute("aria-pressed", String(selected));
+      button.classList.toggle("selected", selected);
+    });
+
+    const cards = [...selectedContent.querySelectorAll(".policy-card[data-policy-retailer]")];
+    const matchingCard = cards.find((card) =>
+      (card.dataset.policyRetailer || "").toLowerCase() === name.toLowerCase()
+    );
+    const generic = element("#policy-generic-guidance");
+    cards.forEach((card) => { card.hidden = card !== matchingCard; });
+    if (generic) {
+      generic.hidden = Boolean(matchingCard);
+      if (!matchingCard) element("#policy-generic-retailer").textContent = name + " return policy";
+    }
+    selectedContent.hidden = false;
+    note.textContent = name + " selected. Review the guidance below and confirm the exact deadline in your order.";
+  }
+
+  function renderOptions() {
+    const query = search.value.trim().toLowerCase();
+    options.replaceChildren();
+    const matches = retailers.filter((name) => name.toLowerCase().includes(query));
+    matches.forEach((name) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "policy-retailer-option";
+      button.dataset.retailer = name;
+      button.textContent = name;
+      button.setAttribute("aria-pressed", String(name === selectedRetailer));
+      if (name === selectedRetailer) button.classList.add("selected");
+      button.addEventListener("click", () => chooseRetailer(name));
+      options.append(button);
+    });
+    if (empty) empty.hidden = matches.length > 0;
+  }
+
+  search.addEventListener("input", renderOptions);
+  renderOptions();
+}
+
 populateRetailers();
+initializePolicyRetailerPicker();
 render();
 restoreSession();
