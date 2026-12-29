@@ -838,3 +838,32 @@ main { padding-top:38px; padding-bottom:56px; }
   .timeline { gap:0; }
   .milestone { min-height:56px; font-size:12px; }
 }
+
+
+/* Timeline marker correction: render exactly one milestone dot per step. */
+.timeline .milestone {
+  position: relative;
+  padding-left: 29px;
+}
+.timeline .milestone::before,
+.timeline .milestone-copy::before,
+.timeline .milestone-label::before {
+  display: none !important;
+  content: none !important;
+}
+.timeline .milestone > .milestone-dot {
+  position: absolute;
+  inset: 1px auto auto 0;
+  display: grid;
+  flex: 0 0 14px;
+  margin: 0;
+}
+.timeline .milestone.current > .milestone-dot {
+  inset: 0 auto auto -1px;
+}
+.timeline .milestone-copy {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
