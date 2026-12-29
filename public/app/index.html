@@ -24,8 +24,10 @@
   <p>Every store sets its own return window and conditions. Eligibility can depend on the item, seller, purchase or delivery date, membership, and reason for return. Marketplace purchases may also follow individual seller terms.</p></div>
   <section class="policy-retailer-picker" aria-label="Choose a retailer">
     <label for="policy-retailer-search">Find a retailer</label>
-    <input id="policy-retailer-search" class="policy-retailer-search" type="search" placeholder="Search 50 retailers" autocomplete="off">
-    <div id="policy-retailer-options" class="policy-retailer-options" role="group" aria-label="Popular retailers"></div>
+    <input id="policy-retailer-search" class="policy-retailer-search" type="search" placeholder="Search 50 retailers" autocomplete="off" aria-controls="policy-retailer-select">
+    <select id="policy-retailer-select" class="policy-retailer-select" aria-label="Choose a retailer" disabled>
+      <option value="">Choose a retailer</option>
+    </select>
     <p id="policy-retailer-empty" class="policy-retailer-empty" hidden>No retailers match your search.</p>
   </section>
   <section id="policy-selected-content" class="policy-selected-content" aria-live="polite" hidden>
