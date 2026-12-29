@@ -293,8 +293,8 @@ function mapReturn(record) {
     deadline: record.returnDeadline || "",
     value: record.refundAmount == null ? null : Number(record.refundAmount),
     currency: record.currency || "USD",
-    handoffDate: record.status === "TO_RETURN" ? "" : (record.updatedAt || "").slice(0, 10),
-    refundDate: record.status === "COMPLETED" ? (record.updatedAt || "").slice(0, 10) : "",
+    handoffDate: record.handoffDate || record.handedOffAt || (record.status === "REFUND_PENDING" ? (record.updatedAt || "").slice(0, 10) : ""),
+    refundDate: record.refundReceivedAt || (record.status === "COMPLETED" ? (record.updatedAt || "").slice(0, 10) : ""),
     version: record.version,
   };
 }
@@ -312,8 +312,12 @@ function nextAction(item) {
 }
 
 function milestone(label, value, isCurrent) {
-  const item = createText("div", `milestone${isCurrent ? " current" : ""}`, label);
-  item.append(createText("strong", "", value));
+  const item = createText("div", `milestone${isCurrent ? " current" : ""}`, "");
+  item.append(
+    createText("span", "milestone-dot", ""),
+    createText("span", "milestone-label", label),
+    createText("strong", "", value),
+  );
   return item;
 }
 
@@ -377,8 +381,8 @@ function createReturnCard(item) {
   const timeline = createText("div", "timeline");
   timeline.setAttribute("aria-label", `Timeline for ${item.item || "return"}`);
   timeline.append(
+    milestone("Sent", item.handoffDate ? formatDate(item.handoffDate) : "Not yet", item.status !== "TO_RETURN"),
     milestone("Return deadline", item.deadline ? formatDate(item.deadline) : "Check deadline", item.status === "TO_RETURN"),
-    milestone("Handed off", item.handoffDate ? formatDate(item.handoffDate) : "Not yet", item.status === "REFUND_PENDING"),
     milestone("Refund received", item.refundDate ? formatDate(item.refundDate) : "Not yet", item.status === "COMPLETED"),
   );
   card.append(main, timeline);
