@@ -871,7 +871,7 @@ test("shows a searchable 50-retailer policy picker and only the selected retaile
 
   await dialog.locator("#policy-retailer-search").fill("Target");
   await expect(options).toHaveCount(1);
-  await options.getByRole("button", { name: "Target" }).click();
+  await dialog.locator('#policy-retailer-options button[data-retailer="Target"]').click();
   await expect(dialog.locator("#policy-selected-content")).toBeVisible();
   await expect(dialog.locator("#selected-policy-note")).toContainText("Target selected");
   await expect(dialog.locator('.policy-card[data-policy-retailer="Target"]')).toBeVisible();
@@ -879,7 +879,7 @@ test("shows a searchable 50-retailer policy picker and only the selected retaile
 
   await dialog.locator("#policy-retailer-search").fill("");
   await expect(options).toHaveCount(50);
-  await options.getByRole("button", { name: "Amazon" }).click();
+  await dialog.locator('#policy-retailer-options button[data-retailer="Amazon"]').click();
   await expect(dialog.locator('.policy-card[data-policy-retailer="Amazon"]')).toBeVisible();
   await expect(dialog.locator('.policy-card[data-policy-retailer="Target"]')).toBeHidden();
 });
