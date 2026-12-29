@@ -768,3 +768,73 @@ main { padding-top:38px; padding-bottom:56px; }
 .policy-retailer-select{appearance:auto}
 .policy-retailer-search:focus-visible,.policy-retailer-select:focus-visible{outline:3px solid #9ab8a2;outline-offset:2px}
 .policy-retailer-empty{margin:0;color:var(--muted);font-size:13px}
+
+
+/* Timeline visual polish: consistent rail geometry, readable milestone copy, and no detached connector. */
+.timeline {
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  margin-top:18px;
+  padding:14px 0 0;
+  border-top:1px solid var(--line);
+}
+.timeline::before { content:none; }
+.milestone {
+  position:relative;
+  display:flex;
+  min-width:0;
+  min-height:58px;
+  align-items:flex-start;
+  padding:1px 0 16px 30px;
+  color:var(--muted);
+  font-size:13px;
+}
+.milestone:not(:last-child)::after {
+  position:absolute;
+  z-index:0;
+  top:15px;
+  bottom:0;
+  left:6px;
+  width:2px;
+  background:var(--line);
+  content:"";
+}
+.milestone.done:not(:last-child)::after { background:var(--green); }
+.milestone:last-child { min-height:30px; padding-bottom:0; }
+.milestone-dot {
+  z-index:1;
+  top:1px;
+  left:0;
+  width:14px;
+  height:14px;
+  border:2px solid #aab5ae;
+  background:var(--surface);
+  color:#fff;
+  font-size:9px;
+}
+.milestone.done .milestone-dot { border-color:var(--green); background:var(--green); }
+.milestone.current .milestone-dot {
+  top:0;
+  left:-1px;
+  width:16px;
+  height:16px;
+  border:4px solid var(--green);
+  background:var(--surface);
+  box-shadow:0 0 0 3px var(--green-soft);
+}
+.milestone-copy { gap:3px; }
+.milestone-label { color:var(--ink); font-size:13px; font-weight:700; line-height:1.35; }
+.milestone strong { color:var(--muted); font-size:12px; font-weight:500; line-height:1.4; }
+.milestone.current .milestone-label,.milestone.current strong { color:var(--green); }
+@media (max-width:520px) {
+  .timeline { margin-top:16px; }
+  .milestone { min-height:56px; padding-left:29px; padding-bottom:14px; }
+  .milestone-label { font-size:13px; }
+  .milestone strong { font-size:12px; }
+  .milestone:last-child { min-height:28px; padding-bottom:0; }
+}
+@media (max-width:380px) {
+  .timeline { gap:0; }
+  .milestone { min-height:56px; font-size:12px; }
+}
