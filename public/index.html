@@ -246,7 +246,54 @@
     @media(max-width:899px){.demo-workspace .toolbar{grid-template-columns:1fr 1fr}.demo-workspace .toolbar .search-control,.demo-workspace .toolbar #add{grid-column:1/-1}.demo-workspace .toolbar select{max-width:none!important}}
     @media(max-width:650px){.demo-workspace{margin-top:24px}.demo-workspace-top{align-items:flex-start;padding-bottom:12px}.demo-workspace-title{font-size:16px}.demo-preview-pill{font-size:11px}.demo-workspace .dashboard-intro{margin:18px 0 12px}.demo-workspace .dashboard-intro h2{font-size:25px}.demo-workspace .dashboard-stats{margin-bottom:12px}.demo-workspace .section-head{margin:17px 0 9px}.demo-workspace .section-head h2{font-size:18px}.demo-workspace .note{font-size:11px;line-height:1.45}}
     @media(max-width:380px){.demo-workspace-top{gap:8px}.demo-preview-pill{white-space:nowrap}}
-  </style>
+  
+    /* Keep the add-method illustrations compact at every breakpoint. */
+    .step-icon {
+      display: inline-grid;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      place-items: center;
+      margin: 0 0 12px;
+      border-radius: 13px;
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .step-icon svg {
+      display: block;
+      width: 20px;
+      height: 20px;
+      max-width: 20px;
+      max-height: 20px;
+    }
+    @media (max-width: 650px) {
+      .shell > section.stat[aria-labelledby="demo-how-title"] {
+        padding: 18px;
+        border-radius: 18px;
+      }
+      .shell > section.stat[aria-labelledby="demo-how-title"] > h2 {
+        font-size: 22px;
+        line-height: 1.2;
+      }
+      .add-methods { gap: 10px; margin-top: 16px; }
+      .add-methods > .stat {
+        min-height: 0;
+        padding: 16px;
+        border-radius: 14px;
+      }
+      .step-icon {
+        width: 40px;
+        height: 40px;
+        flex-basis: 40px;
+        margin-bottom: 10px;
+        border-radius: 12px;
+      }
+      .step-icon svg { width: 19px; height: 19px; max-width: 19px; max-height: 19px; }
+      .add-methods > .stat h3 { margin: 0 0 6px; font-size: 17px; line-height: 1.25; }
+      .add-methods > .stat p { font-size: 13px; line-height: 1.45; }
+      .add-method-action { margin-top: 12px; }
+    }
+\n  </style>
 </head>
 <body>
   <main class="shell">
