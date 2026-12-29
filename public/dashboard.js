@@ -293,8 +293,8 @@ function mapReturn(record) {
     deadline: record.returnDeadline || "",
     value: record.refundAmount == null ? null : Number(record.refundAmount),
     currency: record.currency || "USD",
-    handoffDate: record.handoffDate || record.handedOffAt || (record.status === "REFUND_PENDING" ? (record.updatedAt || "").slice(0, 10) : ""),
-    refundDate: record.refundReceivedAt || (record.status === "COMPLETED" ? (record.updatedAt || "").slice(0, 10) : ""),
+    handoffDate: record.handoffDate || record.handedOffAt || "",
+    refundDate: record.refundReceivedAt || "",
     version: record.version,
   };
 }
@@ -370,7 +370,7 @@ function createReturnCard(item) {
   const actionArea = createText("div", "next-action");
   actionArea.append(
     createText("strong", "", action.title),
-    createText("span", "", item.deadline ? `Return deadline · ${formatDate(item.deadline)}` : "No confirmed date yet"),
+    createText("span", "", item.deadline ? `Return deadline · ${formatDate(item.deadline)}` : "Return deadline not recorded"),
   );
   const actionButton = createText("button", "button-small", action.button);
   actionButton.type = "button";
@@ -383,11 +383,13 @@ function createReturnCard(item) {
 
   const timeline = createText("div", "timeline");
   timeline.setAttribute("aria-label", `Timeline for ${item.item || "return"}`);
-  const progress = item.status === "TO_RETURN" ? 0 : item.status === "REFUND_PENDING" ? 1 : 2;
+  const sentState = item.status === "TO_RETURN" ? "current" : "done";
+  const deadlineState = item.deadline ? (item.status === "TO_RETURN" ? "upcoming" : "done") : "missing";
+  const refundState = item.status === "COMPLETED" ? "done" : item.status === "REFUND_PENDING" ? "current" : "upcoming";
   timeline.append(
-    milestone("Sent", item.handoffDate ? formatDate(item.handoffDate) : "Not yet", progress === 0 ? "upcoming" : "done"),
-    milestone("Return deadline", item.deadline ? formatDate(item.deadline) : "Check deadline", progress === 0 ? "current" : "done"),
-    milestone("Refund received", item.refundDate ? formatDate(item.refundDate) : "Not yet", progress === 2 ? "current" : "upcoming"),
+    milestone("Sent", item.handoffDate ? formatDate(item.handoffDate) : (item.status === "TO_RETURN" ? "Not sent yet" : "Date not recorded"), sentState),
+    milestone("Return deadline", item.deadline ? formatDate(item.deadline) : "Date not recorded", deadlineState),
+    milestone("Refund received", item.refundDate ? formatDate(item.refundDate) : (item.status === "COMPLETED" ? "Date not recorded" : "Not received yet"), refundState),
   );
   card.append(main, timeline);
   card.dataset.returnId = item.id;
