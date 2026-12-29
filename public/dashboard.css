@@ -867,3 +867,13 @@ main { padding-top:38px; padding-bottom:56px; }
   margin: 0;
   padding: 0;
 }
+
+
+/* Status timeline: a missing deadline is informational, never a completed milestone. */
+.milestone.missing .milestone-dot {
+  border-style: dashed;
+  border-color: #aab5ae;
+  background: transparent;
+}
+.milestone.missing .milestone-label,
+.milestone.missing strong { color: var(--muted); }
