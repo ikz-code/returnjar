@@ -385,9 +385,9 @@ function createReturnCard(item) {
   timeline.setAttribute("aria-label", `Timeline for ${item.item || "return"}`);
   const progress = item.status === "TO_RETURN" ? 0 : item.status === "REFUND_PENDING" ? 1 : 2;
   timeline.append(
-    milestone("Return started", progress === 0 ? "Ready to send" : "Started", progress === 0 ? "current" : "done"),
-    milestone("Handed to carrier", item.handoffDate ? formatDate(item.handoffDate) : progress === 0 ? "Waiting for handoff" : "Sent", progress === 1 ? "current" : progress > 1 ? "done" : "upcoming"),
-    milestone("Refund received", item.refundDate ? formatDate(item.refundDate) : progress === 2 ? "Received" : "Waiting for refund", progress === 2 ? "current" : "upcoming"),
+    milestone("Sent", item.handoffDate ? formatDate(item.handoffDate) : "Not yet", progress === 0 ? "upcoming" : "done"),
+    milestone("Return deadline", item.deadline ? formatDate(item.deadline) : "Check deadline", progress === 0 ? "current" : "done"),
+    milestone("Refund received", item.refundDate ? formatDate(item.refundDate) : "Not yet", progress === 2 ? "current" : "upcoming"),
   );
   card.append(main, timeline);
   card.dataset.returnId = item.id;
