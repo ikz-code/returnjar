@@ -858,3 +858,28 @@ test("keeps guest landing add-method cards compact and readable on iPhone", asyn
   await expect(section.locator("#start-add-tour")).toBeVisible();
   await expect.poll(async () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
+
+
+test("shows a searchable 50-retailer policy picker and only the selected retailer policy", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "Return policies" }).click();
+  const dialog = page.locator("#return-policies");
+  await expect(dialog).toBeVisible();
+  const options = dialog.locator("#policy-retailer-options button");
+  await expect(options).toHaveCount(50);
+  await expect(dialog.locator("#policy-selected-content")).toBeHidden();
+
+  await dialog.locator("#policy-retailer-search").fill("Target");
+  await expect(options).toHaveCount(1);
+  await options.getByRole("button", { name: "Target" }).click();
+  await expect(dialog.locator("#policy-selected-content")).toBeVisible();
+  await expect(dialog.locator("#selected-policy-note")).toContainText("Target selected");
+  await expect(dialog.locator('.policy-card[data-policy-retailer="Target"]')).toBeVisible();
+  await expect(dialog.locator('.policy-card[data-policy-retailer="Amazon"]')).toBeHidden();
+
+  await dialog.locator("#policy-retailer-search").fill("");
+  await expect(options).toHaveCount(50);
+  await options.getByRole("button", { name: "Amazon" }).click();
+  await expect(dialog.locator('.policy-card[data-policy-retailer="Amazon"]')).toBeVisible();
+  await expect(dialog.locator('.policy-card[data-policy-retailer="Target"]')).toBeHidden();
+});
