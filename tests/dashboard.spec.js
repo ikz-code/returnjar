@@ -836,3 +836,25 @@ test("shows retailer-specific policy inline and in saved return details without 
   await expect(page.locator("#detail-policy-guidance")).toContainText("Marketplace sellers");
   await expect(page.locator("#detail-deadline")).toContainText("Jan 15, 2027");
 });
+
+
+test("keeps guest landing add-method cards compact and readable on iPhone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const section = page.locator('section[aria-labelledby="demo-how-title"]');
+  const icons = section.locator(".step-icon");
+  await expect(icons).toHaveCount(2);
+  for (const icon of await icons.all()) {
+    const box = await icon.boundingBox();
+    expect(box.width).toBeLessThanOrEqual(44);
+    expect(box.height).toBeLessThanOrEqual(44);
+    const svg = await icon.locator("svg").boundingBox();
+    expect(svg.width).toBeLessThanOrEqual(22);
+    expect(svg.height).toBeLessThanOrEqual(22);
+  }
+  await expect(section.getByRole("heading", { name: "Enter an order manually" })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Import from an order email" })).toBeVisible();
+  await expect(section.getByText("Forward an order confirmation or choose an email file to prepare it for review.")).toBeVisible();
+  await expect(section.locator("#start-add-tour")).toBeVisible();
+  await expect.poll(async () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
