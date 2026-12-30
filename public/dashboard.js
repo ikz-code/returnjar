@@ -134,6 +134,33 @@ let csrfHeader = "X-XSRF-TOKEN";
 let authMode = "login";
 let activeStatus = "TO_RETURN";
 
+const statusRoute = {
+  TO_RETURN: "/returns",
+  REFUND_PENDING: "/returns/pending",
+  COMPLETED: "/returns/completed",
+};
+
+function statusFromPath(pathname) {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (path === "/returns/pending") return "REFUND_PENDING";
+  if (path === "/returns/completed") return "COMPLETED";
+  return "TO_RETURN";
+}
+
+function syncStatusRoute(status, { replace = false } = {}) {
+  const nextPath = statusRoute[status] || statusRoute.TO_RETURN;
+  if (window.location.pathname === nextPath) return;
+  window.history[replace ? "replaceState" : "pushState"]({ returnStatus: status }, "", nextPath);
+}
+
+function applyStatusFromRoute() {
+  activeStatus = statusFromPath(window.location.pathname);
+  document.querySelectorAll("[data-status-tab]").forEach((tab) => {
+    tab.classList.toggle("active", tab.dataset.statusTab === activeStatus);
+  });
+  render();
+}
+
 const statusLabels = {
   TO_RETURN: "To return",
   REFUND_PENDING: "Refund pending",
@@ -569,8 +596,12 @@ function openAuthDialog() {
 
 function setSignedIn(account) {
   currentUser = account;
+  if (!window.location.pathname.startsWith("/returns")) {
+    syncStatusRoute("TO_RETURN", { replace: true });
+  }
+  activeStatus = statusFromPath(window.location.pathname);
   const brandLink = element(".site-header .brand");
-  if (brandLink) brandLink.href = "/app/";
+  if (brandLink) brandLink.href = "/";
   element(".site-header").hidden = false;
   element("#dashboard").hidden = false;
   const inboxAddress = account.inboxAddress || "";
@@ -811,6 +842,7 @@ document.querySelectorAll("[data-status-tab]").forEach((tab) => {
   tab.addEventListener("click", () => {
     activeStatus = tab.dataset.statusTab;
     document.querySelectorAll("[data-status-tab]").forEach((item) => item.classList.toggle("active", item === tab));
+    syncStatusRoute(activeStatus);
     render();
   });
 });
@@ -1443,6 +1475,10 @@ element("#email-activity-tab")?.addEventListener("click", async () => {
   if (open) await loadEmailActivity();
 });
 
+window.addEventListener("popstate", () => {
+  if (currentUser && window.location.pathname.startsWith("/returns")) applyStatusFromRoute();
+});
+
 element("#sign-out").addEventListener("click", async () => {
   try {
     await apiRequest("/api/auth/logout", { method: "POST" });
@@ -1451,6 +1487,7 @@ element("#sign-out").addEventListener("click", async () => {
     return;
   }
   currentUser = null;
+  window.history.replaceState({}, "", "/app/");
   const brandLink = element(".site-header .brand");
   if (brandLink) brandLink.href = "/";
   element(".site-header").hidden = true;
