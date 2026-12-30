@@ -1,0 +1,6 @@
+/returns /app/index.html 200
+/returns/ /app/index.html 200
+/returns/pending /app/index.html 200
+/returns/pending/ /app/index.html 200
+/returns/completed /app/index.html 200
+/returns/completed/ /app/index.html 200
