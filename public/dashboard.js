@@ -601,7 +601,7 @@ function setSignedIn(account) {
   }
   activeStatus = statusFromPath(window.location.pathname);
   const brandLink = element(".site-header .brand");
-  if (brandLink) brandLink.href = "/returns";
+  if (brandLink) brandLink.href = "/";
   element(".site-header").hidden = false;
   element("#dashboard").hidden = false;
   const inboxAddress = account.inboxAddress || "";
