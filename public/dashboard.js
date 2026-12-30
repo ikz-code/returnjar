@@ -141,7 +141,7 @@ const statusRoute = {
 };
 
 function statusFromPath(pathname) {
-  const path = pathname.replace(/\\/+$/, "") || "/";
+  const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/returns/pending") return "REFUND_PENDING";
   if (path === "/returns/completed") return "COMPLETED";
   return "TO_RETURN";
