@@ -297,7 +297,7 @@
 </head>
 <body>
   <main class="shell">
-    <header><a class="brand" href="/" aria-label="returnjar home"><img src="/returnjar-logo.svg" alt="returnjar"></a><div class="guest-actions"><a class="guest-signin" href="/app/">Sign in</a></div></header>
+    <header><a class="brand" href="/" aria-label="returnjar home"><img src="/returnjar-logo.svg" alt="returnjar"></a><div class="guest-actions" id="guest-actions"><a class="guest-signin" href="/app/">Sign in</a></div></header>
     <section class="landing-intro" aria-labelledby="landing-title">
       <div class="landing-copy">
         <h1 id="landing-title">Get your money back. Keep every return on track.</h1>
@@ -838,5 +838,31 @@
 
     renderOrders();
   </script>
+
+  <script>
+    (async function syncSignedInHome() {
+      const actions = document.getElementById("guest-actions");
+      if (!actions) return;
+      try {
+        const response = await fetch("https://api.returnjar.com/api/auth/me", {
+          method: "GET",
+          credentials: "include",
+          headers: { "Accept": "application/json" }
+        });
+        if (!response.ok) return;
+        const account = await response.json();
+        if (!account || !account.email) return;
+        actions.replaceChildren();
+        const openReturns = document.createElement("a");
+        openReturns.className = "guest-signin";
+        openReturns.href = "/returns";
+        openReturns.textContent = "Open returns";
+        actions.append(openReturns);
+      } catch {
+        // Preserve guest sign-in when session lookup is unavailable.
+      }
+    })();
+  </script>
+
 </body>
 </html>
