@@ -609,7 +609,8 @@ test("uses a balanced desktop landing layout without horizontal overflow", async
   expect(layout.walkthroughWidth).toBeGreaterThanOrEqual(420);
   expect(Math.abs(layout.cardWidths[0] - layout.cardWidths[1])).toBeLessThanOrEqual(1);
   expect(layout.panelWidth).toBeGreaterThan(1100);
-  expect(layout.iconCount).toBe(5);
+  // The current walkthrough intentionally uses emoji; only the two add-method cards use SVG icons.
+  expect(layout.iconCount).toBe(2);
 });
 
 test("keeps the two add-method cards balanced and styles the selected tour tab", async ({ page, isMobile }) => {
