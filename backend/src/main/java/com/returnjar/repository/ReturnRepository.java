@@ -29,7 +29,8 @@ public class ReturnRepository {
                 FROM returns r
                 JOIN orders o ON o.id = r.order_id
                 WHERE o.user_id = ?
-                ORDER BY r.return_deadline NULLS LAST, r.created_at DESC
+                ORDER BY CASE WHEN r.workflow_type = 'SELLER' THEN r.response_due_at END NULLS LAST,
+                         r.return_deadline NULLS LAST, r.created_at DESC
                 """, userId);
     }
 
@@ -76,11 +77,15 @@ public class ReturnRepository {
                 SELECT r.id, o.retailer, r.item_name AS "itemName",
                        o.order_number AS "orderReference", r.return_deadline AS "returnDeadline",
                        r.status, r.quantity, COALESCE(r.refund_amount, r.item_value) AS "refundAmount",
+                       r.workflow_type AS "workflowType", r.issue_type AS "issueType",
+                       r.requested_resolution AS "requestedResolution",
+                       r.response_due_at AS "responseDueAt", r.customer_name AS "customerName",
+                       r.customer_email AS "customerEmail", r.customer_message AS "customerMessage",
                        'USD' AS currency, r.updated_at AS "updatedAt"
                 FROM returns r JOIN orders o ON o.id = r.order_id
-                WHERE r.order_id = ? AND lower(r.item_name) = lower(?)
+                WHERE r.order_id = ? AND lower(r.item_name) = lower(?) AND r.workflow_type = ?
                 LIMIT 1
-                """, orderId, normalizedItem);
+                """, orderId, normalizedItem, workflowType);
         if (!existing.isEmpty()) return existing.get(0);
 
         UUID returnId = jdbc.queryForObject("""
@@ -104,6 +109,10 @@ public class ReturnRepository {
                 SELECT r.id, o.retailer, r.item_name AS "itemName",
                        o.order_number AS "orderReference", r.return_deadline AS "returnDeadline",
                        r.status, r.quantity, COALESCE(r.refund_amount, r.item_value) AS "refundAmount",
+                       r.workflow_type AS "workflowType", r.issue_type AS "issueType",
+                       r.requested_resolution AS "requestedResolution",
+                       r.response_due_at AS "responseDueAt", r.customer_name AS "customerName",
+                       r.customer_email AS "customerEmail", r.customer_message AS "customerMessage",
                        'USD' AS currency, r.updated_at AS "updatedAt"
                 FROM returns r JOIN orders o ON o.id = r.order_id WHERE r.id = ?
                 """, returnId);
