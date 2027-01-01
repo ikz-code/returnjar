@@ -21,6 +21,10 @@ public class ReturnRepository {
                        o.order_number AS "orderReference", r.return_deadline AS "returnDeadline",
                        CASE WHEN r.status = 'REFUND_RECEIVED' THEN 'COMPLETED' ELSE r.status END AS status,
                        r.quantity, COALESCE(r.refund_amount, r.item_value) AS "refundAmount",
+                       r.workflow_type AS "workflowType", r.issue_type AS "issueType",
+                       r.requested_resolution AS "requestedResolution",
+                       r.response_due_at AS "responseDueAt", r.customer_name AS "customerName",
+                       r.customer_email AS "customerEmail", r.customer_message AS "customerMessage",
                        'USD' AS currency, r.updated_at AS "updatedAt"
                 FROM returns r
                 JOIN orders o ON o.id = r.order_id
@@ -32,7 +36,9 @@ public class ReturnRepository {
     @Transactional
     public Map<String, Object> create(UUID userId, String retailer, String itemName,
             String orderNumber, LocalDate orderedAt, LocalDate deadline, String reason,
-            Integer quantity, java.math.BigDecimal refundAmount) {
+            Integer quantity, java.math.BigDecimal refundAmount, String workflowType,
+            String issueType, String requestedResolution, java.time.OffsetDateTime responseDueAt,
+            String customerName, String customerEmail, String customerMessage) {
         String normalizedRetailer = retailer.trim();
         String normalizedItem = itemName.trim();
         String lockKey = userId + "|" + normalizedRetailer.toLowerCase(java.util.Locale.ROOT)
@@ -79,15 +85,21 @@ public class ReturnRepository {
 
         UUID returnId = jdbc.queryForObject("""
                 INSERT INTO returns (order_id, item_name, return_deadline, item_value,
-                                     refund_amount, notes, quantity)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                                     refund_amount, notes, quantity, workflow_type, issue_type,
+                                     requested_resolution, response_due_at, customer_name,
+                                     customer_email, customer_message)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """, (rs, row) -> rs.getObject(1, UUID.class), orderId, normalizedItem,
-                deadline, refundAmount, refundAmount, reason, quantity == null ? 1 : quantity);
+                deadline, refundAmount, refundAmount, reason, quantity == null ? 1 : quantity,
+                workflowType, issueType, requestedResolution, responseDueAt, customerName,
+                customerEmail == null ? null : customerEmail.trim().toLowerCase(java.util.Locale.ROOT),
+                customerMessage);
         jdbc.update("""
                 INSERT INTO return_events (return_id, event_type, details)
-                VALUES (?, 'RETURN_CREATED', jsonb_build_object('source', 'MANUAL'))
-                """, returnId);
+                VALUES (?, 'RETURN_CREATED', jsonb_build_object(
+                    'source', 'MANUAL', 'workflowType', ?))
+                """, returnId, workflowType);
         return jdbc.queryForMap("""
                 SELECT r.id, o.retailer, r.item_name AS "itemName",
                        o.order_number AS "orderReference", r.return_deadline AS "returnDeadline",
