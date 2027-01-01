@@ -930,3 +930,38 @@ test("shows a connected return timeline with Sent first and Return deadline seco
   await expect(timeline.locator(".milestone-dot")).toHaveCount(3);
   await expect(timeline).toHaveCSS("position", "relative");
 });
+
+
+test("shows Smart reminders for saved deadlines and opens the existing return details", async ({ page }) => {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const deadline = [tomorrow.getFullYear(), String(tomorrow.getMonth() + 1).padStart(2, "0"), String(tomorrow.getDate()).padStart(2, "0")].join("-");
+  await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns: [
+    { id: "urgent-reminder", retailer: "Amazon", itemName: "Running shoes", status: "TO_RETURN", returnDeadline: deadline, version: 1 },
+    { id: "no-deadline", retailer: "Target", itemName: "Desk lamp", status: "TO_RETURN", returnDeadline: "", version: 1 },
+    { id: "already-sent", retailer: "Walmart", itemName: "Coffee maker", status: "REFUND_PENDING", returnDeadline: deadline, version: 1 },
+  ] });
+
+  const reminders = page.locator("#smart-reminders");
+  await expect(reminders).toBeVisible();
+  await expect(reminders).toContainText("1 need attention");
+  await expect(reminders).toContainText("Running shoes");
+  await expect(reminders).toContainText("Due tomorrow");
+  await expect(reminders).not.toContainText("Desk lamp");
+  await expect(reminders).not.toContainText("Coffee maker");
+  await reminders.getByRole("button", { name: "View return" }).click();
+  await expect(page.locator("#return-details-dialog")).toBeVisible();
+  await expect(page.locator("#return-details-title")).toContainText("Return details");
+  await expect(page.locator("#detail-item")).toHaveText("Running shoes");
+});
+
+test("shows a calm all-clear state when saved returns have no upcoming deadlines", async ({ page }) => {
+  await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns: [
+    { id: "no-deadline", retailer: "Amazon", itemName: "Desk organizer", status: "TO_RETURN", returnDeadline: "", version: 1 },
+  ] });
+  const reminders = page.locator("#smart-reminders");
+  await expect(reminders).toBeVisible();
+  await expect(reminders).toContainText("All clear");
+  await expect(reminders).toContainText("You’re all caught up.");
+  await expect(reminders).not.toContainText("Due in");
+});
