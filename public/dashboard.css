@@ -106,7 +106,8 @@ form { display:grid; gap:13px; }
 .privacy-note { margin:-4px 0 0; }
 .dialog-actions>* { flex:1; }
 .product-row { display:flex; align-items:center; min-width:0; gap:13px; margin-bottom:10px; }
-.product-info { min-width:0; flex:1; }\n.item-category-icon { display:grid; width:52px; height:52px; flex:none; place-items:center; border:1px solid var(--line); border-radius:12px; background:var(--green-soft); color:var(--green); }\n.item-category-icon svg { display:block; width:27px; height:27px; }
+.product-info { min-width:0; flex:1; }
+.item-category-icon { display:grid; width:52px; height:52px; flex:none; place-items:center; border:1px solid var(--line); border-radius:12px; background:var(--green-soft); color:var(--green); }\n.item-category-icon svg { display:block; width:27px; height:27px; }
 .retailer-line { display:flex; align-items:center; gap:9px; margin-bottom:5px; color:var(--muted); font-size:12px; font-weight:650; }
 .retailer-icon { display:grid; width:36px; height:36px; flex:none; place-items:center; overflow:hidden; border:1px solid var(--line); border-radius:10px; background:#fff; }
 .retailer-logo { display:block; width:25px; height:25px; object-fit:contain; }
