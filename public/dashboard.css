@@ -1051,3 +1051,40 @@ main { padding-top:38px; padding-bottom:56px; }
   .timeline .milestone-label { font-size: 11px; }
   .timeline .milestone strong { font-size: 10px; }
 }
+
+
+/* Order carrier tracking */
+.return-tracking {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  min-width: 0;
+  font-size: 0.82rem;
+}
+.tracking-link {
+  color: var(--accent, #176b52);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tracking-unsupported {
+  color: var(--muted, #667085);
+}
+.tracking-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--muted, #667085);
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: help;
+}
+.tracking-help:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

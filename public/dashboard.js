@@ -316,6 +316,10 @@ function mapReturn(record) {
     purchasedAt: record.purchasedAt || "",
     reason: record.reason || "",
     orderReference: record.orderReference || "",
+    trackingNumber: record.trackingNumber || "",
+    carrierName: record.carrierName || "",
+    carrierSupported: Boolean(record.carrierSupported),
+    trackingUrl: record.trackingUrl || "",
     status: record.status,
     deadline: record.returnDeadline || "",
     value: record.refundAmount == null ? null : Number(record.refundAmount),
@@ -392,6 +396,29 @@ function createReturnCard(item) {
   const details = [item.retailer, item.orderReference, item.value != null ? formatValue(item.value, item.currency) : ""]
     .filter(Boolean).join(" · ");
   content.append(meta, createText("p", "return-details", details));
+  if (item.trackingNumber) {
+    const tracking = createText("div", "return-tracking");
+    if (item.carrierSupported && item.trackingUrl) {
+      const link = createText("a", "tracking-link", "Track with UPS");
+      link.href = item.trackingUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.setAttribute("aria-label", "Track this order with UPS (opens in a new tab)");
+      tracking.append(link);
+    } else {
+      const guess = item.carrierName || "Unknown carrier";
+      const note = createText("span", "tracking-unsupported", guess + " · tracking link not supported yet");
+      const hint = createText("span", "tracking-help", "ⓘ");
+      hint.tabIndex = 0;
+      hint.setAttribute("role", "img");
+      hint.setAttribute("aria-label", "Carrier support information");
+      hint.title = guess === "Unknown carrier"
+        ? "We couldn't confidently identify this carrier from the tracking number."
+        : "We think this may be " + guess + " based on the tracking number format. Tracking links for this carrier are not supported yet.";
+      tracking.append(note, hint);
+    }
+    content.append(tracking);
+  }
 
   const action = nextAction(item);
   const actionArea = createText("div", "next-action");
@@ -740,6 +767,7 @@ async function addReturn(data, itemOverride = null) {
     itemName: String(itemOverride?.item ?? data.get("item") ?? "").trim(),
     quantity: Math.max(1, Number(itemOverride?.quantity ?? 1) || 1),
     orderReference: data.get("orderReference").trim() || null,
+    trackingNumber: String(data.get("trackingNumber") || "").trim() || null,
     purchasedAt: data.get("purchasedAt") || null,
     returnDeadline: data.get("deadline") || null,
     reason: data.get("reason").trim() || null,
@@ -763,6 +791,7 @@ async function updateReturn(data) {
     retailer: resolveRetailer(data),
     itemName: String(data.get("item") || "").trim(),
     orderReference: String(data.get("orderReference") || "").trim() || null,
+    trackingNumber: String(data.get("trackingNumber") || "").trim() || null,
     purchasedAt: data.get("purchasedAt") || null,
     returnDeadline: data.get("deadline") || null,
     reason: String(data.get("reason") || "").trim() || null,
@@ -791,6 +820,7 @@ function startEditingReturn(item) {
   retailer.value = item.retailer;
   form.elements.namedItem("item").value = item.item || "";
   form.elements.orderReference.value = item.orderReference || "";
+  form.elements.trackingNumber.value = item.trackingNumber || "";
   form.elements.purchasedAt.value = item.purchasedAt || "";
   form.elements.deadline.value = item.deadline || "";
   form.elements.reason.value = item.reason || "";
