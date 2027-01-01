@@ -101,28 +101,94 @@ const popularRetailers = [
   "Lands' End",
   "LL Bean"
 ];
-const retailerVisuals = {
-  Amazon: {
-    logo: "https://cdn.simpleicons.org/amazon/111111",
-    product: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=240&h=180&fit=crop",
-    alt: "Wireless over-ear headphones",
-  },
-  Walmart: {
-    logo: "https://cdn.simpleicons.org/walmart/0071CE",
-    product: "https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=240&h=180&fit=crop",
-    alt: "Kitchen coffee maker",
-  },
-  eBay: {
-    logo: "https://cdn.simpleicons.org/ebay/E53238",
-    product: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=240&h=180&fit=crop",
-    alt: "Red running shoe",
-  },
-  Target: {
-    logo: "https://cdn.simpleicons.org/target/CC0000",
-    product: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=240&h=180&fit=crop",
-    alt: "Home storage organizer",
-  },
+const retailerIcons = {
+  amazon: ["amazon", "111111"],
+  walmart: ["walmart", "0071CE"],
+  ebay: ["ebay", "E53238"],
+  target: ["target", "CC0000"],
+  "best buy": ["bestbuy", "0046BE"],
+  costco: ["costco", "E31837"],
+  "home depot": ["homedepot", "F96302"],
+  "lowe s": ["lowes", "004990"],
+  "macy s": ["macys", "E21A2C"],
+  "kohls": ["kohls", "D71920"],
+  nordstrom: ["nordstrom", "000000"],
+  nike: ["nike", "111111"],
+  adidas: ["adidas", "000000"],
+  rei: ["rei", "4A7729"],
+  patagonia: ["patagonia", "000000"],
+  lululemon: ["lululemon", "D31334"],
+  sephora: ["sephora", "000000"],
+  "ulta beauty": ["ulta", "E31C79"],
+  ikea: ["ikea", "0051BA"],
+  wayfair: ["wayfair", "7B2D8B"],
+  chewy: ["chewy", "1C49C2"],
+  petco: ["petco", "001952"],
+  petsmart: ["petsmart", "EA1D2C"],
+  etsy: ["etsy", "F1641E"],
+  temu: ["temu", "FB7701"],
+  shein: ["shein", "000000"],
+  aliexpress: ["aliexpress", "E43225"],
+  apple: ["apple", "111111"],
+  samsung: ["samsung", "1428A0"],
+  dell: ["dell", "007DB8"],
+  hp: ["hp", "0096D6"],
+  kroger: ["kroger", "005DAA"],
+  aldi: ["aldi", "00005F"],
+  "trader joe s": ["traderjoes", "C8102E"],
+  "whole foods market": ["wholefoodsmarket", "00674B"],
+  cvs: ["cvs", "CC0000"],
+  walgreens: ["walgreens", "E31837"],
+  gamestop: ["gamestop", "E31837"],
+  newegg: ["newegg", "F15A22"],
+  sony: ["sony", "000000"],
+  "microsoft store": ["microsoft", "5E5E5E"],
+  nintendo: ["nintendo", "E60012"],
+  lenovo: ["lenovo", "E2231A"],
+  asus: ["asus", "000000"],
+  acer: ["acer", "83B81A"],
+  zara: ["zara", "000000"],
+  "h m": ["hm", "E50010"],
+  uniqlo: ["uniqlo", "FF0000"],
+  asos: ["asos", "000000"],
 };
+
+function normalizeRetailerName(retailer) {
+  return String(retailer || "").trim().toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function retailerInitials(retailer) {
+  const words = String(retailer || "Retailer").trim().split(/\s+/).filter(Boolean);
+  if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
+  return (words[0] || "R").slice(0, 2).toUpperCase();
+}
+
+function createRetailerIcon(retailer) {
+  const icon = createText("span", "retailer-icon");
+  const initials = createText("span", "retailer-fallback", retailerInitials(retailer));
+  const config = retailerIcons[normalizeRetailerName(retailer)];
+  if (!config) {
+    icon.append(initials);
+    return icon;
+  }
+
+  const logo = document.createElement("img");
+  logo.className = "retailer-logo";
+  logo.src = `https://cdn.simpleicons.org/${config[0]}/${config[1]}`;
+  logo.alt = "";
+  logo.loading = "lazy";
+  logo.decoding = "async";
+  logo.addEventListener("error", () => {
+    logo.remove();
+    icon.append(initials);
+  }, { once: true });
+  icon.append(logo);
+  return icon;
+}
 
 let returns = [];
 let currentUser = null;
@@ -359,27 +425,13 @@ function createReturnCard(item) {
 
   const main = createText("div", "return-main");
   const content = document.createElement("div");
-  const visual = retailerVisuals[item.retailer] || {};
+  const retailerName = String(item.retailer || "Retailer");
   const productRow = createText("div", "product-row");
-  const productImage = document.createElement("img");
-  productImage.className = "product-thumbnail";
-  productImage.src = visual.product || "";
-  productImage.alt = visual.alt || item.item;
-  productImage.loading = "lazy";
-  productImage.addEventListener("error", () => { productImage.hidden = true; }, { once: true });
   const productInfo = createText("div", "product-info");
   const retailerLine = createText("div", "retailer-line");
-  const retailerLogo = document.createElement("img");
-  retailerLogo.className = "retailer-logo";
-  retailerLogo.src = visual.logo || "";
-  retailerLogo.alt = "";
-  retailerLogo.loading = "lazy";
-  retailerLogo.addEventListener("error", () => {
-    retailerLogo.replaceWith(createText("span", "retailer-fallback", item.retailer.slice(0, 1)));
-  }, { once: true });
-  retailerLine.append(retailerLogo, createText("span", "retailer-name", item.retailer));
+  retailerLine.append(createRetailerIcon(retailerName), createText("span", "retailer-name", retailerName));
   productInfo.append(retailerLine, createText("h3", "return-title", item.item || "Return item"));
-  productRow.append(productImage, productInfo);
+  productRow.append(productInfo);
   content.append(productRow);
 
   const meta = createText("div", "return-meta");
