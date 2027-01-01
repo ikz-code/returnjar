@@ -1136,3 +1136,11 @@ main { padding-top:38px; padding-bottom:56px; }
   .smart-reminder { align-items: flex-start; }
   .smart-reminder-action { min-height: 34px; padding-inline: 9px; }
 }
+
+
+/* Item category icons: preserve card balance on narrow phones. */
+@media (max-width: 520px) {
+  .product-row { gap: 10px; }
+  .item-category-icon { width: 44px; height: 44px; border-radius: 10px; }
+  .item-category-icon svg { width: 23px; height: 23px; }
+}
