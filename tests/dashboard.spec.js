@@ -632,7 +632,7 @@ test("renders public footer links and crawlable policy pages in the sitemap", as
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy.html");
   await expect(page.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms.html");
-  await expect(page.getByRole("link", { name: "Contact / Support" })).toHaveAttribute("href", /mailto:orders@returnjar.com/);
+  await expect(page.getByRole("link", { name: "Contact / Support" })).toHaveAttribute("href", "#contact-dialog");
   await expect(page.getByRole("link", { name: "Frequently asked questions" })).toHaveAttribute("href", "#faq-dialog");
   const sitemap = await page.request.get("/sitemap.xml");
   expect(sitemap.ok()).toBeTruthy();
@@ -656,6 +656,20 @@ test("shows legal links only on registration and keeps forgot password on sign-i
   expect(headingFont).not.toContain("Georgia");
   const logoOutline = await page.locator(".auth-brand").evaluate((element) => getComputedStyle(element).outlineStyle);
   expect(logoOutline).toBe("none");
+});
+
+
+test("Contact / Support opens a contact card with a working email link", async ({ page }) => {
+  await page.goto("/");
+  const dialog = page.locator("#contact-dialog");
+  await expect(dialog).toBeHidden();
+  await page.getByRole("link", { name: "Contact / Support" }).click();
+  await expect(dialog).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Contact ReturnJar" })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "orders@returnjar.com" })).toHaveAttribute("href", "mailto:orders@returnjar.com?subject=ReturnJar%20Support");
+  await expect(dialog.getByRole("link", { name: "Email ReturnJar support" })).toHaveAttribute("href", "mailto:orders@returnjar.com?subject=ReturnJar%20Support");
+  await page.getByRole("button", { name: "Close contact details" }).click();
+  await expect(dialog).toBeHidden();
 });
 
 
