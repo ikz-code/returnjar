@@ -1021,7 +1021,8 @@ test("shows a consistent local item-category icon for different product types an
   for (const icon of await page.locator(".item-category-icon").all()) {
     await expect(icon.locator("svg")).toBeVisible();
     const box = await icon.boundingBox();
-    expect(box.width).toBe(52);
-    expect(box.height).toBe(52);
+    const expectedSize = page.viewportSize().width <= 520 ? 44 : 52;
+    expect(box.width).toBe(expectedSize);
+    expect(box.height).toBe(expectedSize);
   }
 });
