@@ -1051,3 +1051,86 @@ main { padding-top:38px; padding-bottom:56px; }
   .timeline .milestone-label { font-size: 11px; }
   .timeline .milestone strong { font-size: 10px; }
 }
+
+
+/* Smart reminders: compact dashboard panel, responsive and hidden when there are no returns. */
+.smart-reminders {
+  margin: 0 0 22px;
+  padding: clamp(16px, 2.4vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.smart-reminders[hidden] { display: none; }
+.smart-reminders-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.smart-reminders-heading .eyebrow { margin: 0 0 4px; }
+.smart-reminders-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  line-height: 1.2;
+}
+.smart-reminders-count {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+}
+.smart-reminders-intro {
+  margin: 8px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.smart-reminders-list { display: grid; gap: 8px; }
+.smart-reminder {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.smart-reminder-copy { display: grid; min-width: 0; gap: 2px; }
+.smart-reminder-item { color: var(--ink); font-size: 14px; }
+.smart-reminder-retailer,.smart-reminder-deadline {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.smart-reminder-deadline { color: var(--ink); }
+.smart-reminder-action {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--green);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.smart-reminder-action:hover { background: var(--green-soft); }
+.smart-reminders-clear,.smart-reminders-more {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+@media (max-width: 480px) {
+  .smart-reminder { align-items: flex-start; }
+  .smart-reminder-action { min-height: 34px; padding-inline: 9px; }
+}
