@@ -913,7 +913,7 @@ async function loadEmailActivity() {
             row.append(action);
           }
         });
-        panel.append(row);
+        list.append(row);
   
       });
     }
