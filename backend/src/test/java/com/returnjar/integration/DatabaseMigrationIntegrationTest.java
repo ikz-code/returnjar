@@ -53,7 +53,44 @@ class DatabaseMigrationIntegrationTest {
         assertThat(tableCount).isEqualTo(5);
         assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success = true", Integer.class))
-                .isEqualTo(5);
+                .isEqualTo(6);
+    }
+
+    @Test
+    void supportsSellerCaseFieldsAndKeepsExistingReturnsPersonalByDefault() {
+        UUID userId = createUser("seller@example.com");
+        UUID orderId = createOrder(userId, "Etsy", "ETSY-1001");
+        UUID personalReturn = createReturn(orderId, "Ceramic mug", "2027-01-10", "TO_RETURN", "24.00");
+
+        assertThat(jdbc.queryForObject(
+                "SELECT workflow_type FROM returns WHERE id = ?", String.class, personalReturn))
+                .isEqualTo("PERSONAL");
+
+        UUID sellerCase = jdbc.queryForObject("""
+                INSERT INTO returns (order_id, item_name, workflow_type, issue_type,
+                    requested_resolution, response_due_at, customer_name, customer_email,
+                    customer_message)
+                VALUES (?, ?, 'SELLER', 'DAMAGED', 'REPLACEMENT',
+                    now() + interval '2 days', 'Taylor Customer',
+                    'taylor@example.com', 'The item arrived damaged.')
+                RETURNING id
+                """, UUID.class, orderId, "Damaged ceramic mug");
+
+        assertThat(jdbc.queryForMap("""
+                SELECT workflow_type, issue_type, requested_resolution, customer_email
+                FROM returns WHERE id = ?
+                """, sellerCase))
+                .containsEntry("workflow_type", "SELLER")
+                .containsEntry("issue_type", "DAMAGED")
+                .containsEntry("requested_resolution", "REPLACEMENT")
+                .containsEntry("customer_email", "taylor@example.com");
+
+        assertThatThrownBy(() -> jdbc.update(
+                "UPDATE returns SET issue_type = 'UNSUPPORTED' WHERE id = ?", sellerCase))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(
+                "UPDATE returns SET customer_email = 'Taylor@Example.com' WHERE id = ?", sellerCase))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
