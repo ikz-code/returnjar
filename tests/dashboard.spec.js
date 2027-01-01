@@ -1002,3 +1002,27 @@ test("renders the ReturnJar logo proportionally without clipping on desktop and 
     expect(box.width / box.height).toBeLessThan(3.05);
   }
 });
+
+ 
+test("shows a consistent local item-category icon for different product types and retailers", async ({ page }) => {
+  const initialReturns = [
+    { id: "shoe-1", retailer: "Amazon", itemName: "Running shoes", status: "TO_RETURN", version: 1 },
+    { id: "phone-1", retailer: "Walmart", itemName: "iPhone 16", status: "TO_RETURN", version: 1 },
+    { id: "jacket-1", retailer: "eBay", itemName: "Winter jacket", status: "TO_RETURN", version: 1 },
+    { id: "unknown-1", retailer: "Target", itemName: "Mystery item", status: "TO_RETURN", version: 1 },
+  ];
+  await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns });
+  const cards = page.locator(".return-card");
+  await expect(cards).toHaveCount(4);
+  await expect(cards.nth(0).locator(".item-category-icon")).toHaveAttribute("data-category", "shoes");
+  await expect(cards.nth(1).locator(".item-category-icon")).toHaveAttribute("data-category", "electronics");
+  await expect(cards.nth(2).locator(".item-category-icon")).toHaveAttribute("data-category", "clothing");
+  await expect(cards.nth(3).locator(".item-category-icon")).toHaveAttribute("data-category", "package");
+  for (const icon of await page.locator(".item-category-icon").all()) {
+    await expect(icon.locator("svg")).toBeVisible();
+    const box = await icon.boundingBox();
+    const expectedSize = page.viewportSize().width <= 520 ? 44 : 52;
+    expect(box.width).toBe(expectedSize);
+    expect(box.height).toBe(expectedSize);
+  }
+});
