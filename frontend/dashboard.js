@@ -207,16 +207,16 @@ function retailerInitials(retailer) {
 }
 
 const itemCategoryIcons = [
-  { category: "clothing", terms: /\\b(shirt|t shirt|tshirt|jacket|coat|sweater|hoodie|dress|jeans|pants|shorts|clothing|apparel|socks|hat)\\b/i, paths: ["M8 4 12 6l4-2 4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3Z"] },
-  { category: "shoes", terms: /\\b(shoe|shoes|sneaker|sneakers|boots|boot|sandals|slippers|heels|footwear)\\b/i, paths: ["M3 16c2 0 4-1 5-3l2-5 3 2c1 2 3 3 5 3 2 0 3 1 3 3v2H3v-2Z", "M13 13l2 2"] },
-  { category: "electronics", terms: /\\b(phone|iphone|android|headphones|earbuds|laptop|computer|tablet|ipad|monitor|keyboard|mouse|camera|tv|television|charger|speaker|electronics|console)\\b/i, paths: ["M8 3h8v18H8z", "M11 18h2"] },
-  { category: "beauty", terms: /\\b(makeup|cosmetic|skincare|skin care|perfume|fragrance|lotion|serum|shampoo|conditioner|beauty|lipstick|mascara)\\b/i, paths: ["M9 3h6v4H9z", "M8 7h8l1 14H7L8 7Z", "M10 11h4"] },
-  { category: "home", terms: /\\b(sofa|couch|chair|table|lamp|bedding|pillow|blanket|furniture|home|kitchen|cookware|pan|pot|vacuum|decor)\\b/i, paths: ["M4 11h16v8H4z", "M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3", "M7 19v2m10-2v2"] },
-  { category: "grocery", terms: /\\b(food|grocery|groceries|snack|coffee|tea|drink|beverage|fruit|vegetable|milk|bread)\\b/i, paths: ["M5 8h14l-1 13H6L5 8Z", "M9 8a3 3 0 0 1 6 0", "M9 13v3m6-3v3"] },
-  { category: "pets", terms: /\\b(pet|dog|cat|puppy|kitten|pet food|leash|collar|litter|aquarium)\\b/i, paths: ["M8 12c-2 0-4 2-4 4s2 4 4 4c2 0 2-2 4-2s2 2 4 2c2 0 4-2 4-4s-2-4-4-4c-2 0-2 1-4 1s-2-1-4-1Z", "M7 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm5-2a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm5 2a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"] },
-  { category: "sports", terms: /\\b(sport|sports|fitness|gym|yoga|dumbbell|bike|bicycle|helmet|ball|racket|camping|hiking)\\b/i, paths: ["M12 3v18m-9-9h18", "M5 5l14 14M19 5 5 19"] },
-  { category: "books", terms: /\\b(book|books|novel|textbook|magazine|journal|notebook)\\b/i, paths: ["M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z", "M4 17.5A2.5 2.5 0 0 1 6.5 15H20", "M8 7h8"] },
-  { category: "toys", terms: /\\b(toy|toys|game|games|puzzle|lego|doll|stuffed animal|plush)\\b/i, paths: ["M8 8h8a4 4 0 0 1 4 4v5a2 2 0 0 1-3 1l-3-2h-2l-3 2a2 2 0 0 1-3-1v-5a4 4 0 0 1 4-4Z", "M8 12v4m-2-2h4m5-1h.01m2 2h.01"] },
+  { category: "clothing", terms: /\b(shirt|t shirt|tshirt|jacket|coat|sweater|hoodie|dress|jeans|pants|shorts|clothing|apparel|socks|hat)\b/i, paths: ["M8 4 12 6l4-2 4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3Z"] },
+  { category: "shoes", terms: /\b(shoe|shoes|sneaker|sneakers|boots|boot|sandals|slippers|heels|footwear)\b/i, paths: ["M3 16c2 0 4-1 5-3l2-5 3 2c1 2 3 3 5 3 2 0 3 1 3 3v2H3v-2Z", "M13 13l2 2"] },
+  { category: "electronics", terms: /\b(phone|iphone|android|headphones|earbuds|laptop|computer|tablet|ipad|monitor|keyboard|mouse|camera|tv|television|charger|speaker|electronics|console)\b/i, paths: ["M8 3h8v18H8z", "M11 18h2"] },
+  { category: "beauty", terms: /\b(makeup|cosmetic|skincare|skin care|perfume|fragrance|lotion|serum|shampoo|conditioner|beauty|lipstick|mascara)\b/i, paths: ["M9 3h6v4H9z", "M8 7h8l1 14H7L8 7Z", "M10 11h4"] },
+  { category: "home", terms: /\b(sofa|couch|chair|table|lamp|bedding|pillow|blanket|furniture|home|kitchen|cookware|pan|pot|vacuum|decor)\b/i, paths: ["M4 11h16v8H4z", "M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3", "M7 19v2m10-2v2"] },
+  { category: "grocery", terms: /\b(food|grocery|groceries|snack|coffee|tea|drink|beverage|fruit|vegetable|milk|bread)\b/i, paths: ["M5 8h14l-1 13H6L5 8Z", "M9 8a3 3 0 0 1 6 0", "M9 13v3m6-3v3"] },
+  { category: "pets", terms: /\b(pet|dog|cat|puppy|kitten|pet food|leash|collar|litter|aquarium)\b/i, paths: ["M8 12c-2 0-4 2-4 4s2 4 4 4c2 0 2-2 4-2s2 2 4 2c2 0 4-2 4-4s-2-4-4-4c-2 0-2 1-4 1s-2-1-4-1Z", "M7 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm5-2a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm5 2a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"] },
+  { category: "sports", terms: /\b(sport|sports|fitness|gym|yoga|dumbbell|bike|bicycle|helmet|ball|racket|camping|hiking)\b/i, paths: ["M12 3v18m-9-9h18", "M5 5l14 14M19 5 5 19"] },
+  { category: "books", terms: /\b(book|books|novel|textbook|magazine|journal|notebook)\b/i, paths: ["M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z", "M4 17.5A2.5 2.5 0 0 1 6.5 15H20", "M8 7h8"] },
+  { category: "toys", terms: /\b(toy|toys|game|games|puzzle|lego|doll|stuffed animal|plush)\b/i, paths: ["M8 8h8a4 4 0 0 1 4 4v5a2 2 0 0 1-3 1l-3-2h-2l-3 2a2 2 0 0 1-3-1v-5a4 4 0 0 1 4-4Z", "M8 12v4m-2-2h4m5-1h.01m2 2h.01"] },
 ];
 
 function createItemCategoryIcon(itemName) {
