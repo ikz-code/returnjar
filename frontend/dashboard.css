@@ -1051,3 +1051,17 @@ main { padding-top:38px; padding-bottom:56px; }
   .timeline .milestone-label { font-size: 11px; }
   .timeline .milestone strong { font-size: 10px; }
 }
+
+
+/* Accessibility refinement: respect the visitor's reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
