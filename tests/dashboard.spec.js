@@ -985,3 +985,20 @@ test("shows a calm all-clear state when saved returns have no upcoming deadlines
   await expect(reminders).toContainText("You’re all caught up.");
   await expect(reminders).not.toContainText("Due in");
 });
+
+
+test("renders the ReturnJar logo proportionally without clipping on desktop and mobile", async ({ page }) => {
+  for (const path of ["/", "/landing-v2.html"]) {
+    await page.goto(path);
+    const logo = page.locator(path === "/" ? ".brand img" : ".logo img");
+    await expect(logo).toBeVisible();
+    await expect.poll(() => logo.evaluate((image) => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0)).toBe(true);
+    const box = await logo.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box).not.toBeNull();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+    expect(box.width / box.height).toBeGreaterThan(2.75);
+    expect(box.width / box.height).toBeLessThan(3.05);
+  }
+});
