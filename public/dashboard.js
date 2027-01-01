@@ -527,6 +527,56 @@ function populateRetailers() {
   filter.value = returns.some((item) => item.retailer === selected) ? selected : "all";
 }
 
+function renderSmartReminders() {
+  const panel = element("#smart-reminders");
+  const list = element("#smart-reminders-list");
+  if (!panel || !list) return;
+  list.replaceChildren();
+  if (!returns.length) {
+    panel.hidden = true;
+    return;
+  }
+
+  // Only use dates saved on the return. Never infer a retailer policy or invent a deadline.
+  const attention = returns
+    .filter((item) => item.status === "TO_RETURN" && item.deadline)
+    .map((item) => ({ item, remaining: daysUntil(item.deadline) }))
+    .filter(({ remaining }) => remaining <= 14)
+    .sort((a, b) => a.remaining - b.remaining);
+  panel.hidden = false;
+  const count = element("#smart-reminders-count");
+  const intro = element("#smart-reminders-intro");
+  if (!attention.length) {
+    count.textContent = "All clear";
+    intro.textContent = "No return deadlines in the next 14 days. Keep your order details up to date and you’re all set.";
+    list.append(createText("p", "smart-reminders-clear", "You’re all caught up."));
+    return;
+  }
+
+  count.textContent = `${attention.length} need attention`;
+  intro.textContent = "Returns due soon are shown first. Open an item to review its details and next step.";
+  attention.slice(0, 3).forEach(({ item, remaining }) => {
+    const row = createText("article", "smart-reminder");
+    const copy = createText("div", "smart-reminder-copy");
+    copy.append(
+      createText("strong", "smart-reminder-item", item.item || "Return item"),
+      createText("span", "smart-reminder-retailer", item.retailer || "Retailer"),
+      createText("span", "smart-reminder-deadline", remaining < 0
+        ? `Overdue by ${Math.abs(remaining)} day${remaining === -1 ? "" : "s"} · deadline ${formatDate(item.deadline)}`
+        : remaining === 0 ? `Due today · ${formatDate(item.deadline)}`
+          : `Due in ${remaining} day${remaining === 1 ? "" : "s"} · ${formatDate(item.deadline)}`)
+    );
+    const action = createText("button", "smart-reminder-action", "View return");
+    action.type = "button";
+    action.addEventListener("click", () => openReturnDetails(item));
+    row.append(copy, action);
+    list.append(row);
+  });
+  if (attention.length > 3) {
+    list.append(createText("p", "smart-reminders-more", `+${attention.length - 3} more returns need attention. See them in Your orders below.`));
+  }
+}
+
 function render() {
   const retailer = element("#retailer-filter").value;
   const sort = element("#sort-order").value;
@@ -548,6 +598,7 @@ function render() {
   element("#completed-count").textContent = returns.filter((item) => item.status === "COMPLETED").length;
   const dueSoon = returns.filter((item) => item.status === "TO_RETURN" && daysUntil(item.deadline) !== null && daysUntil(item.deadline) <= 7).length;
   element("#due-soon").textContent = `${dueSoon} due in the next 7 days`;
+  renderSmartReminders();
 
   const list = element("#returns");
   list.replaceChildren();
