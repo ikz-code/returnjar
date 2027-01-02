@@ -248,11 +248,11 @@ class DatabaseMigrationIntegrationTest {
                 .isEqualTo("RETURNED");
         assertThat(events.findForReturn(aliceReturn, workspaceFor(alice))).hasSize(2);
 
-        assertThat(returns.updateStatus(aliceReturn, alice, "REFUND_RECEIVED")).isEqualTo(1);
+        assertThat(returns.updateStatus(aliceReturn, workspaceFor(alice), "REFUND_RECEIVED")).isEqualTo(1);
         assertThat(jdbc.queryForObject(
                 "SELECT refund_received_at FROM returns WHERE id = ?",
                 java.time.OffsetDateTime.class, aliceReturn)).isNotNull();
-        assertThat(events.findForReturn(aliceReturn, alice)).hasSize(3);
+        assertThat(events.findForReturn(aliceReturn, workspaceFor(alice))).hasSize(3);
     }
 
     
@@ -279,7 +279,11 @@ class DatabaseMigrationIntegrationTest {
                 """, UUID.class, "workspace-message")).isEqualTo(workspaceId);
     }
 
-    private UUID workspaceFor(UUID userId) {\n        return jdbc.queryForObject(\"SELECT id FROM workspaces WHERE owner_id = ? AND type = 'PERSONAL'\", UUID.class, userId);\n    }\n\n    private UUID createUser(String email) {
+    private UUID workspaceFor(UUID userId) {
+        return jdbc.queryForObject(\"SELECT id FROM workspaces WHERE owner_id = ? AND type = 'PERSONAL'\", UUID.class, userId);
+    }
+
+    private UUID createUser(String email) {
         return jdbc.queryForObject("""
                 INSERT INTO app_users (email, password_hash)
                 VALUES (?, 'test-only-hash')
