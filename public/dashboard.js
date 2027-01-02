@@ -463,7 +463,7 @@ function nextAction(item) {
   if (item.status === "TO_RETURN") {
     return item.deadline
       ? { title: `Hand off by ${deadlineText(item.deadline).toLowerCase()}`, button: "Mark as sent", action: "advance" }
-      : { title: "Confirm the return deadline", button: "Deadline needed", action: "" };
+      : { title: "Confirm the return deadline", button: "Deadline needed", action: "edit" };
   }
   if (item.status === "REFUND_PENDING") {
     return { title: "Waiting for your refund", button: "Mark refund received", action: "advance" };
@@ -1514,6 +1514,10 @@ element("#returns").addEventListener("click", async (event) => {
   if (!button || button.disabled) return;
   const item = returns.find((entry) => String(entry.id) === button.dataset.returnId);
   if (!item) return;
+  if (button.dataset.action === "edit") {
+    startEditingReturn(item);
+    return;
+  }
   const nextStatus = item.status === "TO_RETURN" ? "REFUND_PENDING"
     : item.status === "REFUND_PENDING" ? "COMPLETED" : null;
   if (!nextStatus) return;
