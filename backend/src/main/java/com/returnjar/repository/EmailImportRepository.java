@@ -15,12 +15,12 @@ public class EmailImportRepository {
         this.jdbc = jdbc;
     }
 
-    public List<Map<String, Object>> findAllForUser(UUID userId) {
+    public List<Map<String, Object>> findAllForWorkspace(UUID workspaceId) {
         return jdbc.queryForList("""
                 SELECT id, source, provider_message_id, status, parsed_data::text AS parsed_data, received_at, created_at
                 FROM email_imports
-                WHERE user_id = ?
+                WHERE workspace_id = ?
                 ORDER BY created_at DESC
-                """, userId);
+                """, workspaceId);
     }
 }
