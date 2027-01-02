@@ -5,7 +5,7 @@ CREATE TABLE workspaces (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     type VARCHAR(20) NOT NULL CHECK (type IN ('PERSONAL', 'BUSINESS')),
     name VARCHAR(160) NOT NULL,
-    owner_id UUID NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+    owner_id UUID NOT NULL REFERENCES app_users(id),
     logo_url TEXT,
     brand_color VARCHAR(7),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -33,7 +33,7 @@ CREATE TABLE workspace_invites (
     workspace_id UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
     email VARCHAR(320) NOT NULL,
     role VARCHAR(20) NOT NULL CHECK (role IN ('ADMIN', 'MEMBER', 'VIEWER')),
-    invited_by UUID NOT NULL REFERENCES app_users(id),
+    invited_by UUID REFERENCES app_users(id) ON DELETE SET NULL,
     token_hash CHAR(64) NOT NULL UNIQUE,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
         CHECK (status IN ('PENDING', 'ACCEPTED', 'REVOKED', 'EXPIRED')),
