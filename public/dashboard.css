@@ -1180,5 +1180,3 @@ main { padding-top:38px; padding-bottom:56px; }
 }
 
 
-/* Official retailer marks: preserve aspect ratio and original artwork. */
-.policy-card h3{display:flex;align-items:center;gap:12px}.retailer-logo{display:block;flex:0 0 auto;width:auto;height:34px;max-width:104px;object-fit:contain;object-position:left center}.retailer-logo-amazon{width:96px;height:34px}.retailer-logo-walmart{width:34px;height:34px}.retailer-logo-ebay{width:62px;height:34px}.retailer-logo-target{width:34px;height:34px}
