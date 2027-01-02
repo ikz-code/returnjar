@@ -128,5 +128,5 @@
   });
 
   window.returnjarWorkspaceUI = { initialize };
-  initialize();
+  if (!document.querySelector("#account-menu")?.hidden) initialize();
 })();
