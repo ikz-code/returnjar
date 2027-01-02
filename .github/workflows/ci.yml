@@ -22,8 +22,10 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Check dashboard JavaScript syntax
-        run: node --check public/dashboard.js
+      - name: Check application JavaScript syntax
+        run: |
+          node --check public/dashboard.js
+          node --check public/workspace-ui.js
       - name: Validate HTML entry point
         run: |
           python - <<'PY'
