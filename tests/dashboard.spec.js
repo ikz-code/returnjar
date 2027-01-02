@@ -1009,11 +1009,22 @@ test("shows a calm all-clear state when saved returns have no upcoming deadlines
 });
 
 
-test("renders the ReturnJar logo proportionally without clipping on desktop and mobile", async ({ page }) => {
-  for (const path of ["/", "/landing-v2.html"]) {
+test("uses the same ReturnJar wordmark sizing across public, preview, and sign-in pages", async ({ page }) => {
+  const pages = [
+    ["/", ".brand img"],
+    ["/landing-v2.html", ".logo img"],
+    ["/about.html", ".brand img"],
+    ["/return-policies.html", ".brand img"],
+    ["/privacy.html", ".brand img"],
+    ["/terms.html", ".brand img"],
+    ["/dashboard-preview.html", ".logo img"],
+    ["/app/", ".auth-brand img"],
+  ];
+  const widths = [];
+  for (const [path, selector] of pages) {
     await page.goto(path);
-    const logo = page.locator(path === "/" ? ".brand img" : ".logo img");
-    await expect(logo).toBeVisible();
+    const logo = page.locator(selector).first();
+    await expect(logo, `logo on ${path}`).toBeVisible();
     await expect.poll(() => logo.evaluate((image) => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0)).toBe(true);
     const box = await logo.boundingBox();
     const viewport = page.viewportSize();
@@ -1022,7 +1033,9 @@ test("renders the ReturnJar logo proportionally without clipping on desktop and 
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
     expect(box.width / box.height).toBeGreaterThan(2.75);
     expect(box.width / box.height).toBeLessThan(3.05);
+    widths.push(box.width);
   }
+  for (const width of widths) expect(Math.abs(width - widths[0])).toBeLessThanOrEqual(2);
 });
 
  
