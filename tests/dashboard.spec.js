@@ -38,7 +38,7 @@ async function mockApi(page, options = {}) {
       });
     }
 
-    if (url.pathname === "/api/auth/me" && method === "GET") {
+    if (url.pathname === "/api/account/me" && method === "GET") {
       if (!authenticatedEmail) {
         return route.fulfill({
           status: 401,
@@ -72,9 +72,9 @@ async function mockApi(page, options = {}) {
     }
 
     if (url.pathname === "/api/auth/login" && method === "POST") {
-      const payload = new URLSearchParams(request.postData() || "");
-      const email = (payload.get("email") || "").trim().toLowerCase();
-      if (accounts.get(email) !== payload.get("password")) {
+      const payload = request.postDataJSON();
+      const email = String(payload.email || "").trim().toLowerCase();
+      if (accounts.get(email) !== payload.password) {
         return route.fulfill({
           status: 401,
           contentType: "application/json",
@@ -85,7 +85,7 @@ async function mockApi(page, options = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ authenticated: true, email }),
+        body: JSON.stringify({ accessToken: "test-access-token", tokenType: "Bearer", expiresIn: 900, userId: "test-user" }),
       });
     }
 

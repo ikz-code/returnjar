@@ -276,8 +276,6 @@ let returns = [];
 let currentUser = null;
 let editingReturnId = null;
 let pendingImportDraft = null;
-let csrfToken = "";
-let csrfHeader = "X-XSRF-TOKEN";
 
 let authMode = "login";
 let activeStatus = "TO_RETURN";
@@ -377,20 +375,6 @@ function setMessage(message, isError = false) {
   node.classList.toggle("error-message", isError);
 }
 
-async function getCsrfToken() {
-  if (csrfToken) return;
-  let response;
-  try {
-    response = await fetch(`${API_BASE}/api/auth/csrf`, { credentials: "include" });
-  } catch {
-    throw new Error("We couldn't reach ReturnJar. Check your connection and try again.");
-  }
-  if (!response.ok) throw new Error("Could not start a secure session. Please refresh and try again.");
-  const data = await response.json();
-  csrfToken = data.token;
-  csrfHeader = data.headerName || "X-XSRF-TOKEN";
-}
-
 function apiErrorMessage(data, status, path) {
   if (status === 409 && path === "/api/auth/register") {
     return "An account with this email already exists. Sign in instead, or use a different email address.";
@@ -414,17 +398,21 @@ function apiErrorMessage(data, status, path) {
 async function apiRequest(path, options = {}) {
   const method = (options.method || "GET").toUpperCase();
   const headers = new Headers(options.headers || {});
-  if (["POST", "PATCH", "PUT", "DELETE"].includes(method)) {
-    await getCsrfToken();
-    headers.set(csrfHeader, csrfToken);
-  }
+  try {
+    const workspaceId = localStorage.getItem("returnjar-workspace-id");
+    if (workspaceId) headers.set("X-Workspace-Id", workspaceId);
+  } catch { /* Private browsing may disable local storage; backend safely falls back to Personal. */ }
+  try {
+    const token = sessionStorage.getItem("returnjar-access-token");
+    if (token) headers.set("Authorization", "Bearer " + token);
+  } catch { /* A disabled session store means the user must sign in again. */ }
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
       method,
       headers,
-      credentials: "include",
+      credentials: "omit",
     });
   } catch {
     throw new Error("We couldn't reach ReturnJar. Check your connection and try again.");
@@ -448,7 +436,7 @@ async function apiRequest(path, options = {}) {
         ? "Email or password is incorrect. Check your details and try again."
         : "Please sign in to continue.");
     }
-    if (response.status === 403 && path === "/api/auth/me") {
+    if (response.status === 403 && path === "/api/account/me") {
       throw new Error("Please sign in to continue.");
     }
     throw new Error(apiErrorMessage(data, response.status, path));
@@ -755,8 +743,23 @@ function render() {
   visible.forEach((item) => list.append(createReturnCard(item)));
 }
 
+function updateSignupAccountTypeFields() {
+  const selected = document.querySelector('input[name="accountType"]:checked')?.value || "PERSONAL";
+  const wrapper = element("#signup-business-name-wrap");
+  const input = element("#signup-business-name");
+  const businessSelected = selected === "BUSINESS";
+  if (wrapper) wrapper.hidden = !businessSelected;
+  if (input) {
+    input.required = businessSelected && authMode === "register";
+    if (!businessSelected) input.value = "";
+  }
+}
+
 function setAuthMode(mode) {
   authMode = mode;
+  const accountTypeFields = element("#account-type-fields");
+  if (accountTypeFields) accountTypeFields.hidden = mode !== "register";
+  updateSignupAccountTypeFields();
   element("#auth-title").textContent = mode === "login" ? "Sign in" : "Create your account";
   element("#auth-copy").textContent = mode === "login"
     ? "Sign in to see and manage your saved returns."
@@ -772,6 +775,10 @@ function setAuthMode(mode) {
   else password.removeAttribute("minlength");
 }
 
+document.querySelectorAll('input[name="accountType"]').forEach((input) => {
+  input.addEventListener("change", updateSignupAccountTypeFields);
+});
+
 function openAuthDialog() {
   const requestedMode = new URLSearchParams(window.location.search).get("mode");
   setAuthMode(requestedMode === "register" ? "register" : "login");
@@ -781,6 +788,7 @@ function openAuthDialog() {
 
 function setSignedIn(account) {
   currentUser = account;
+  window.returnjarWorkspaceUI?.initialize();
   if (!window.location.pathname.startsWith("/returns")) {
     syncStatusRoute("TO_RETURN", { replace: true });
   }
@@ -927,7 +935,21 @@ async function loadEmailActivity() {
 async function restoreSession() {
   const isPasswordReset = new URLSearchParams(window.location.search).has("resetToken");
   try {
-    const account = await apiRequest("/api/auth/me");
+    const account = await apiRequest("/api/account/me");
+    let businessWorkspaceSetupError = "";
+    if (authMode === "register" && signupAccountType === "BUSINESS") {
+      try {
+        const workspace = await apiRequest("/api/workspaces", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: signupBusinessName }),
+        });
+        if (!workspace?.id) throw new Error("Business workspace creation could not be confirmed.");
+        localStorage.setItem("returnjar-workspace-id", workspace.id);
+      } catch (error) {
+        businessWorkspaceSetupError = error.message || "Business workspace setup is temporarily unavailable.";
+      }
+    }
     setSignedIn(account);
     await loadReturns();
   } catch (error) {
@@ -1658,6 +1680,15 @@ element("#auth-form").addEventListener("submit", async (event) => {
   if (!password) { showAuthError("Enter your password."); element("#auth-password").focus(); return; }
   if (authMode === "register" && password.length < 12) { showAuthError("Your password must be at least 12 characters long."); return; }
   if (authMode === "register" && new TextEncoder().encode(password).length > 72) { showAuthError("Your password is too long. Use no more than 72 UTF-8 bytes."); return; }
+  const signupAccountType = authMode === "register"
+    ? (document.querySelector('input[name="accountType"]:checked')?.value || "PERSONAL")
+    : "PERSONAL";
+  const signupBusinessName = String(element("#signup-business-name")?.value || "").trim();
+  if (authMode === "register" && signupAccountType === "BUSINESS" && !signupBusinessName) {
+    showAuthError("Enter your business or store name.");
+    element("#signup-business-name").focus();
+    return;
+  }
   const submit = element("#auth-submit"); submit.disabled = true;
   try {
     if (authMode === "register") {
@@ -1669,15 +1700,20 @@ element("#auth-form").addEventListener("submit", async (event) => {
     }
     const session = await apiRequest("/api/auth/login", {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ email, password }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
     });
-    if (!session?.authenticated) throw new Error("Sign-in could not be confirmed. Please try again.");
-    csrfToken = "";
-    const account = await apiRequest("/api/auth/me");
+    if (!session?.accessToken) throw new Error("Sign-in could not be confirmed. Please try again.");
+    try { sessionStorage.setItem("returnjar-access-token", session.accessToken); }
+    catch { throw new Error("Your browser could not save the secure sign-in session. Enable session storage and try again."); }
+    const account = await apiRequest("/api/account/me");
     setSignedIn(account);
     await loadReturns();
-    if (authMode === "register") setMessage("Account created.");
+    if (authMode === "register") {
+      setMessage(businessWorkspaceSetupError
+        ? "Your account is ready, but the Business workspace could not be created. You can create it from the dashboard. " + businessWorkspaceSetupError
+        : "Account created.");
+    }
   } catch (error) { showAuthError(error.message || "We couldn't complete that request. Please try again."); }
   finally { submit.disabled = false; }
 });
@@ -1703,13 +1739,9 @@ window.addEventListener("popstate", () => {
   if (currentUser && window.location.pathname.startsWith("/returns")) applyStatusFromRoute();
 });
 
-element("#sign-out").addEventListener("click", async () => {
-  try {
-    await apiRequest("/api/auth/logout", { method: "POST" });
-  } catch (error) {
-    setMessage(error.message, true);
-    return;
-  }
+element("#sign-out").addEventListener("click", () => {
+  try { sessionStorage.removeItem("returnjar-access-token"); } catch { /* Session storage may be disabled. */ }
+  try { localStorage.removeItem("returnjar-workspace-id"); } catch { /* Personal remains the backend fallback. */ }
   currentUser = null;
   window.history.replaceState({}, "", "/app/");
   const brandLink = element(".site-header .brand");
@@ -1717,7 +1749,6 @@ element("#sign-out").addEventListener("click", async () => {
   element(".site-header").hidden = true;
   element("#dashboard").hidden = true;
   returns = [];
-  csrfToken = "";
   element("#account-menu").open = false;
   element("#account-menu").hidden = true;
   element("#account-button").hidden = false;

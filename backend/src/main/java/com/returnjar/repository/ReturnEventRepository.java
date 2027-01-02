@@ -15,15 +15,15 @@ public class ReturnEventRepository {
         this.jdbc = jdbc;
     }
 
-    public List<Map<String, Object>> findForReturn(UUID returnId, UUID userId) {
+    public List<Map<String, Object>> findForReturn(UUID returnId, UUID workspaceId) {
         return jdbc.queryForList("""
                 SELECT e.id, e.event_type, e.event_at, e.details::text AS details
                 FROM return_events e
                 JOIN returns r ON r.id = e.return_id
                 JOIN orders o ON o.id = r.order_id
                 WHERE r.id = ?
-                  AND o.user_id = ?
+                  AND r.workspace_id = ?
                 ORDER BY e.event_at
-                """, returnId, userId);
+                """, returnId, workspaceId);
     }
 }

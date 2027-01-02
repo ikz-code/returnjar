@@ -47,13 +47,13 @@ class DatabaseMigrationIntegrationTest {
         Integer tableCount = jdbc.queryForObject("""
                 SELECT count(*) FROM information_schema.tables
                 WHERE table_schema = 'public'
-                  AND table_name IN ('app_users', 'orders', 'returns', 'return_events', 'email_imports')
+                  AND table_name IN ('app_users', 'orders', 'returns', 'return_events', 'email_imports', 'workspaces', 'workspace_members', 'workspace_invites')
                 """, Integer.class);
 
-        assertThat(tableCount).isEqualTo(5);
+        assertThat(tableCount).isEqualTo(8);
         assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success = true", Integer.class))
-                .isEqualTo(6);
+                .isEqualTo(8);
     }
 
     @Test
@@ -230,29 +230,57 @@ class DatabaseMigrationIntegrationTest {
         ReturnEventRepository events = new ReturnEventRepository(jdbc);
         EmailImportRepository imports = new EmailImportRepository(jdbc);
 
-        assertThat(returns.findAllForUser(alice))
+        assertThat(returns.findAllForWorkspace(workspaceFor(alice)))
                 .extracting(row -> row.get("id"))
                 .containsExactly(aliceReturn)
                 .doesNotContain(bobReturn);
-        assertThat(returns.updateStatus(bobReturn, alice, "REFUND_RECEIVED")).isZero();
-        assertThat(returns.delete(bobReturn, alice)).isZero();
-        assertThat(events.findForReturn(bobReturn, alice)).isEmpty();
-        assertThat(events.findForReturn(aliceReturn, alice)).hasSize(1);
-        assertThat(imports.findAllForUser(alice))
+        assertThat(returns.updateStatus(bobReturn, workspaceFor(alice), "REFUND_RECEIVED")).isZero();
+        assertThat(returns.delete(bobReturn, workspaceFor(alice))).isZero();
+        assertThat(events.findForReturn(bobReturn, workspaceFor(alice))).isEmpty();
+        assertThat(events.findForReturn(aliceReturn, workspaceFor(alice))).hasSize(1);
+        assertThat(imports.findAllForWorkspace(workspaceFor(alice)))
                 .extracting(row -> row.get("provider_message_id"))
                 .containsExactly("alice-message")
                 .doesNotContain("bob-message");
-        assertThat(returns.updateStatus(aliceReturn, alice, "returned")).isEqualTo(1);
+        assertThat(returns.updateStatus(aliceReturn, workspaceFor(alice), "returned")).isEqualTo(1);
         assertThat(jdbc.queryForObject(
                 "SELECT status FROM returns WHERE id = ?", String.class, aliceReturn))
                 .isEqualTo("RETURNED");
-        assertThat(events.findForReturn(aliceReturn, alice)).hasSize(2);
+        assertThat(events.findForReturn(aliceReturn, workspaceFor(alice))).hasSize(2);
 
-        assertThat(returns.updateStatus(aliceReturn, alice, "REFUND_RECEIVED")).isEqualTo(1);
+        assertThat(returns.updateStatus(aliceReturn, workspaceFor(alice), "REFUND_RECEIVED")).isEqualTo(1);
         assertThat(jdbc.queryForObject(
                 "SELECT refund_received_at FROM returns WHERE id = ?",
                 java.time.OffsetDateTime.class, aliceReturn)).isNotNull();
-        assertThat(events.findForReturn(aliceReturn, alice)).hasSize(3);
+        assertThat(events.findForReturn(aliceReturn, workspaceFor(alice))).hasSize(3);
+    }
+
+    
+    @Test
+    void createsPersonalWorkspaceForNewUsersAndAssignsLegacyRecords() {
+        UUID userId = createUser("workspace-trigger@example.com");
+        UUID workspaceId = jdbc.queryForObject("""
+                SELECT id FROM workspaces WHERE owner_id = ? AND type = 'PERSONAL'
+                """, UUID.class, userId);
+        assertThat(jdbc.queryForObject("""
+                SELECT role FROM workspace_members WHERE workspace_id = ? AND user_id = ?
+                """, String.class, workspaceId, userId)).isEqualTo("OWNER");
+
+        UUID orderId = createOrder(userId, "Amazon", "WORKSPACE-100");
+        UUID returnId = createReturn(orderId, "Desk lamp", "2027-01-10", "TO_RETURN", "35.00");
+        insertEmailImport(userId, "gmail", "workspace-message");
+
+        assertThat(jdbc.queryForObject("SELECT workspace_id FROM orders WHERE id = ?",
+                UUID.class, orderId)).isEqualTo(workspaceId);
+        assertThat(jdbc.queryForObject("SELECT workspace_id FROM returns WHERE id = ?",
+                UUID.class, returnId)).isEqualTo(workspaceId);
+        assertThat(jdbc.queryForObject("""
+                SELECT workspace_id FROM email_imports WHERE provider_message_id = ?
+                """, UUID.class, "workspace-message")).isEqualTo(workspaceId);
+    }
+
+    private UUID workspaceFor(UUID userId) {
+        return jdbc.queryForObject("SELECT id FROM workspaces WHERE owner_id = ? AND type = 'PERSONAL'", UUID.class, userId);
     }
 
     private UUID createUser(String email) {
