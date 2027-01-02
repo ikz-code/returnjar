@@ -365,7 +365,7 @@ test("shows a consistent retailer icon for known, unsupported, and custom platfo
   await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns });
   const cards = page.locator(".return-card");
   await expect(cards).toHaveCount(3);
-  await expect(cards.nth(0).locator(".retailer-icon img")).toHaveAttribute("src", /simpleicons\.org\/amazon/);
+  await expect(cards.nth(0).locator(".retailer-icon .retailer-logo")).toHaveAttribute("src", /simpleicons\.org\/amazon/);
   await expect(cards.nth(1).locator(".retailer-icon img")).toHaveAttribute("src", /simpleicons\.org\/bestbuy/);
   await expect(cards.nth(2).locator(".retailer-fallback")).toHaveText("LB");
   await expect(page.locator(".product-thumbnail")).toHaveCount(0);
@@ -470,12 +470,11 @@ test("forgot password opens an email reset form and submits the request", async 
 });
 
 test("filters forwarded email imports by retailer platform", async ({ page }) => {
-  await mockApi(page, { imports: [
+  await signIn(page, "shopper@example.com", "a-strong-password", { imports: [
     { id: "import-amazon", source: "FORWARDED", status: "APPROVED", createdAt: "2027-01-01T12:00:00Z", items: [{ id: "a1", retailer: "Amazon", itemName: "Wireless headphones", reviewState: "APPROVED", returnId: "1" }] },
     { id: "import-target", source: "FORWARDED", status: "PARTIAL", createdAt: "2027-01-01T11:00:00Z", items: [{ id: "t1", retailer: "Target", itemName: "Desk lamp", reviewState: "REVIEW" }] },
     { id: "import-ebay", source: "FORWARDED", status: "RECEIVED", createdAt: "2027-01-01T10:00:00Z", items: [{ id: "e1", retailer: "eBay", itemName: "USB hub", reviewState: "REVIEW" }] }
   ] });
-  await signIn(page);
   await page.locator("#email-activity-tab").click();
   const filter = page.locator("#email-platform-filter");
   await expect(filter).toBeVisible();
