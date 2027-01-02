@@ -20,7 +20,10 @@
     @media(max-width:760px){.wrap{width:min(calc(100% - 28px),620px)}.top{padding:16px 0}.logo img{width:158px}.nav{gap:12px}.nav a:not(.signin):not(.cta){display:none}.nav .cta{padding:9px 11px}.hero{grid-template-columns:1fr;gap:25px;padding:35px 0 32px}.hero h1{font-size:clamp(38px,10vw,50px);letter-spacing:-1.9px}.lead{font-size:15px}.assistant{padding:15px;border-radius:17px}.section{padding:48px 0}.audiences,.steps{grid-template-columns:1fr}.audience{padding:19px}.closing{align-items:flex-start;flex-direction:column;padding:22px}.closing .btn{width:100%}.trustline{justify-content:flex-start;gap:10px 18px;font-size:11px}}
     @media(max-width:380px){.nav .signin{display:none}.actions{display:grid;grid-template-columns:1fr}.btn{width:100%}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-  </style>
+      /* Shared ReturnJar wordmark sizing used on every public page. */
+    .logo img { width: min(176px, 44vw); max-height: 60px; }
+    @media (max-width: 760px) { .logo img { width: min(148px, 44vw); max-height: 50px; } }
+</style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>

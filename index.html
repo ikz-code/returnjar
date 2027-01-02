@@ -294,11 +294,15 @@
 
       .guest-register{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 13px;border-radius:11px;text-decoration:none;font-size:13px;font-weight:750;white-space:nowrap;background:#fff;color:var(--ink);border:1px solid var(--line)}
     @media(max-width:390px){.guest-actions{gap:6px}.guest-actions a{padding:8px 9px;font-size:12px}}
-  </style>
+  /* Shared ReturnJar wordmark sizing used on every public page. */
+.brand img { width: min(176px, 44vw); max-height: 60px; object-fit: contain; object-position: left center; }
+@media (max-width: 650px) { .brand img { width: min(148px, 44vw); max-height: 50px; } }
+@media (max-width: 350px) { header { flex-wrap: wrap; row-gap: 10px; } header .brand img { width: min(132px, 42vw); } .guest-actions { width: 100%; justify-content: flex-end; } }
+</style>
 </head>
 <body>
   <main class="shell">
-    <header><a class="brand" href="/" aria-label="ReturnJar home"><img src="/returnjar-logo.svg" alt="returnjar"></a><div class="guest-actions" id="guest-actions"><a class="guest-signin" href="/app/">Sign in</a><a class="guest-register" href="/app/?mode=register">Create account</a></div></header>
+    <header><a class="brand" href="/" aria-label="ReturnJar home"><img src="/returnjar-logo.svg" alt="ReturnJar"></a><div class="guest-actions" id="guest-actions"><a class="guest-signin" href="/app/">Sign in</a><a class="guest-register" href="/app/?mode=register">Create account</a></div></header>
     <section class="landing-intro" aria-labelledby="landing-title">
       <div class="landing-copy">
         <h1 id="landing-title">Know which returns expire this week</h1>

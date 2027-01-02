@@ -251,24 +251,9 @@ function createItemCategoryIcon(itemName) {
 
 function createRetailerIcon(retailer) {
   const icon = createText("span", "retailer-icon");
-  const initials = createText("span", "retailer-fallback", retailerInitials(retailer));
-  const config = retailerIcons[normalizeRetailerName(retailer)];
-  if (!config) {
-    icon.append(initials);
-    return icon;
-  }
-
-  const logo = document.createElement("img");
-  logo.className = "retailer-logo";
-  logo.src = `https://cdn.simpleicons.org/${config[0]}/${config[1]}`;
-  logo.alt = "";
-  logo.loading = "lazy";
-  logo.decoding = "async";
-  logo.addEventListener("error", () => {
-    logo.remove();
-    icon.append(initials);
-  }, { once: true });
-  icon.append(logo);
+  // Use a neutral monogram instead of third-party brand artwork. This avoids
+  // incorrect, recolored, or outdated retailer marks and makes no endorsement claim.
+  icon.append(createText("span", "retailer-fallback", retailerInitials(retailer)));
   return icon;
 }
 
@@ -698,7 +683,8 @@ function renderSmartReminders() {
       createText("span", "smart-reminder-deadline", remaining < 0
         ? `Overdue by ${Math.abs(remaining)} day${remaining === -1 ? "" : "s"} · deadline ${formatDate(item.deadline)}`
         : remaining === 0 ? `Due today · ${formatDate(item.deadline)}`
-          : `Due in ${remaining} day${remaining === 1 ? "" : "s"} · ${formatDate(item.deadline)}`)
+          : remaining === 1 ? `Due tomorrow · ${formatDate(item.deadline)}`
+            : `Due in ${remaining} days · ${formatDate(item.deadline)}`)
     );
     const action = createText("button", "smart-reminder-action", "View return");
     action.type = "button";

@@ -1158,3 +1158,23 @@ main { padding-top:38px; padding-bottom:56px; }
 .email-activity-detail{margin:7px 0 0;color:var(--ink);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .email-activity-empty{padding:16px;border:1px dashed var(--line);border-radius:10px}
 @media(max-width:560px){.email-activity-toolbar{align-items:stretch;flex-direction:column;gap:8px}.email-activity-filter{min-width:0}.email-activity-count{padding:0}.email-activity-card{padding:12px}.email-activity-card-heading{align-items:flex-start}}
+
+
+/* Shared ReturnJar brand lockup sizing across the authenticated app and auth dialog. */
+.site-header .brand-logo,
+.auth-brand img {
+  display: block;
+  width: min(176px, 44vw);
+  max-width: 176px;
+  max-height: 60px;
+  height: auto;
+  object-fit: contain;
+  object-position: left center;
+}
+@media (max-width: 650px) {
+  .site-header .brand-logo,
+  .auth-brand img {
+    width: min(148px, 44vw);
+    max-height: 50px;
+  }
+}

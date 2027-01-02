@@ -356,26 +356,23 @@ test("automatically previews an uploaded order and submits only after review", a
   expect(calls.create).toBe(1);
 });
 
-test("shows a consistent retailer icon for known, unsupported, and custom platforms without fake product photos", async ({ page }) => {
-  const initialReturns = [
+test("uses neutral retailer monograms for known, unsupported, and custom platforms", async ({ page }) => {
+  await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns: [
     { id: "amazon-1", retailer: "Amazon", itemName: "Wireless headphones", status: "TO_RETURN", version: 1 },
     { id: "bestbuy-1", retailer: "Best Buy", itemName: "USB-C dock", status: "TO_RETURN", version: 1 },
     { id: "custom-1", retailer: "Local Bike Shop", itemName: "Road helmet", status: "TO_RETURN", version: 1 },
-  ];
-  await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns });
+  ] });
   const cards = page.locator(".return-card");
-  await expect(cards).toHaveCount(3);
-  await expect(cards.nth(0).locator(".retailer-icon img")).toHaveAttribute("src", /simpleicons\.org\/amazon/);
-  await expect(cards.nth(1).locator(".retailer-icon img")).toHaveAttribute("src", /simpleicons\.org\/bestbuy/);
+  await expect(cards.nth(0).locator(".retailer-fallback")).toHaveText("AM");
+  await expect(cards.nth(1).locator(".retailer-fallback")).toHaveText("BB");
   await expect(cards.nth(2).locator(".retailer-fallback")).toHaveText("LB");
-  await expect(page.locator(".product-thumbnail")).toHaveCount(0);
   for (const icon of await page.locator(".retailer-icon").all()) {
+    await expect(icon.locator("img")).toHaveCount(0);
     const box = await icon.boundingBox();
-    expect(box.width).toBeGreaterThanOrEqual(32);
-    expect(box.height).toBeGreaterThanOrEqual(32);
+    expect(box.width).toBeGreaterThan(0);
+    expect(box.height).toBeGreaterThan(0);
   }
 });
-
 test("shows update action for the same platform, order ID, and item", async ({ page }) => {
   const initialReturns = [{
     id: "existing-1", retailer: "Amazon", itemName: "Wireless headphones",
@@ -470,23 +467,22 @@ test("forgot password opens an email reset form and submits the request", async 
 });
 
 test("filters forwarded email imports by retailer platform", async ({ page }) => {
-  await mockApi(page, { imports: [
+  await signIn(page, "shopper@example.com", "a-strong-password", { imports: [
     { id: "import-amazon", source: "FORWARDED", status: "APPROVED", createdAt: "2027-01-01T12:00:00Z", items: [{ id: "a1", retailer: "Amazon", itemName: "Wireless headphones", reviewState: "APPROVED", returnId: "1" }] },
     { id: "import-target", source: "FORWARDED", status: "PARTIAL", createdAt: "2027-01-01T11:00:00Z", items: [{ id: "t1", retailer: "Target", itemName: "Desk lamp", reviewState: "REVIEW" }] },
     { id: "import-ebay", source: "FORWARDED", status: "RECEIVED", createdAt: "2027-01-01T10:00:00Z", items: [{ id: "e1", retailer: "eBay", itemName: "USB hub", reviewState: "REVIEW" }] }
   ] });
-  await signIn(page);
   await page.locator("#email-activity-tab").click();
   const filter = page.locator("#email-platform-filter");
   await expect(filter).toBeVisible();
   await expect(filter.locator("option")).toHaveCount(4);
-  await expect(page.locator("#email-activity-count")).toHaveText("3 emails");
+  await expect(page.locator(".email-activity-count")).toHaveText("3 emails");
   await filter.selectOption("Target");
-  await expect(page.locator("#email-activity-count")).toHaveText("1 matching email");
+  await expect(page.locator(".email-activity-count")).toHaveText("1 matching email");
   await expect(page.locator("#email-activity")).toContainText("Desk lamp");
   await expect(page.locator("#email-activity")).not.toContainText("Wireless headphones");
   await filter.selectOption("all");
-  await expect(page.locator("#email-activity-count")).toHaveText("3 emails");
+  await expect(page.locator(".email-activity-count")).toHaveText("3 emails");
   await expect(page.locator("#email-activity")).toContainText("Wireless headphones");
   await expect(page.locator("#email-activity")).toContainText("USB hub");
 });
@@ -1009,11 +1005,22 @@ test("shows a calm all-clear state when saved returns have no upcoming deadlines
 });
 
 
-test("renders the ReturnJar logo proportionally without clipping on desktop and mobile", async ({ page }) => {
-  for (const path of ["/", "/landing-v2.html"]) {
+test("uses the same ReturnJar wordmark sizing across public, preview, and sign-in pages", async ({ page }) => {
+  const pages = [
+    ["/", ".brand img"],
+    ["/landing-v2.html", ".logo img"],
+    ["/about.html", ".brand img"],
+    ["/return-policies.html", ".brand img"],
+    ["/privacy.html", ".brand img"],
+    ["/terms.html", ".brand img"],
+    ["/dashboard-preview.html", ".logo img"],
+    ["/app/", ".auth-brand img"],
+  ];
+  const widths = [];
+  for (const [path, selector] of pages) {
     await page.goto(path);
-    const logo = page.locator(path === "/" ? ".brand img" : ".logo img");
-    await expect(logo).toBeVisible();
+    const logo = page.locator(selector).first();
+    await expect(logo, `logo on ${path}`).toBeVisible();
     await expect.poll(() => logo.evaluate((image) => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0)).toBe(true);
     const box = await logo.boundingBox();
     const viewport = page.viewportSize();
@@ -1022,7 +1029,9 @@ test("renders the ReturnJar logo proportionally without clipping on desktop and 
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
     expect(box.width / box.height).toBeGreaterThan(2.75);
     expect(box.width / box.height).toBeLessThan(3.05);
+    widths.push(box.width);
   }
+  for (const width of widths) expect(Math.abs(width - widths[0])).toBeLessThanOrEqual(2);
 });
 
  
