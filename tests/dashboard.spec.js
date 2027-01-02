@@ -357,13 +357,11 @@ test("automatically previews an uploaded order and submits only after review", a
 });
 
 test("uses neutral retailer monograms for known, unsupported, and custom platforms", async ({ page }) => {
-  await mockApi(page, { initialReturns: [
+  await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns: [
     { id: "amazon-1", retailer: "Amazon", itemName: "Wireless headphones", status: "TO_RETURN", version: 1 },
     { id: "bestbuy-1", retailer: "Best Buy", itemName: "USB-C dock", status: "TO_RETURN", version: 1 },
     { id: "custom-1", retailer: "Local Bike Shop", itemName: "Road helmet", status: "TO_RETURN", version: 1 },
   ] });
-  await page.goto("/app/");
-  await signIn(page);
   const cards = page.locator(".return-card");
   await expect(cards.nth(0).locator(".retailer-fallback")).toHaveText("AM");
   await expect(cards.nth(1).locator(".retailer-fallback")).toHaveText("BB");
