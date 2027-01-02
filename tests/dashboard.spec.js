@@ -424,6 +424,25 @@ test("opens return details and edits the saved return", async ({ page }) => {
   expect(calls.update).toBe(1);
 });
 
+test("opens the edit form from Deadline needed and saves the missing return deadline", async ({ page }) => {
+  const calls = await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns: [
+    { id: "missing-deadline", retailer: "Best Buy", itemName: "Wireless headphones", orderReference: "ORDER-456", purchasedAt: "2026-12-20", returnDeadline: "", status: "TO_RETURN", refundAmount: 121, currency: "USD", version: 1 },
+  ] });
+
+  const deadlineButton = page.getByRole("button", { name: "Deadline needed for Wireless headphones" });
+  await expect(deadlineButton).toBeEnabled();
+  await deadlineButton.click();
+
+  await expect(page.getByRole("heading", { name: "Edit return" })).toBeVisible();
+  await expect(page.locator('#return-form input[name="item"]')).toHaveValue("Wireless headphones");
+  await page.locator('#return-form input[name="deadline"]').fill("2027-02-01");
+  await page.getByRole("button", { name: "Save changes" }).click();
+
+  await expect(page.locator("#returns")).toContainText("Feb 1, 2027");
+  await expect(page.locator("#app-message")).toContainText("Return details updated");
+  expect(calls.update).toBe(1);
+});
+
 test("keeps the simplified email forwarding card aligned on mobile", async ({ page, isMobile }) => {
   test.skip(!isMobile, "iPhone layout check");
   await signIn(page);
