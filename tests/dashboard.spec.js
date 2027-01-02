@@ -925,6 +925,24 @@ test("shows a searchable 50-retailer policy picker and only the selected retaile
 });
 
 
+test("public return policies page shows only the selected platform policy", async ({ page }) => {
+  await page.goto("/return-policies.html");
+  const select = page.locator("#platform-policy-select");
+  const status = page.locator("#platform-policy-status");
+  const cards = page.locator("#platform-policy-results [data-policy-retailer]");
+  await expect(select).toBeVisible();
+  await expect(cards).toHaveCount(4);
+  await expect(cards).toBeHidden();
+  await expect(status).toContainText("Select a platform");
+  await select.selectOption("Walmart");
+  await expect(page.locator('.retailer[data-policy-retailer="Walmart"]')).toBeVisible();
+  await expect(page.locator('.retailer[data-policy-retailer="Amazon"]')).toBeHidden();
+  await expect(status).toContainText("Showing Walmart");
+  await expect(page.locator('.retailer[data-policy-retailer="Walmart"] a')).toHaveAttribute("href", /walmart\.com/);
+  await select.selectOption("");
+  await expect(cards).toBeHidden();
+});
+
 test("shows accurate timeline states and never invents missing dates across all status tabs", async ({ page }) => {
   await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns: [
     { id: "to-return", retailer: "Amazon", itemName: "Not sent item", status: "TO_RETURN", returnDeadline: "2027-01-10", version: 1 },
