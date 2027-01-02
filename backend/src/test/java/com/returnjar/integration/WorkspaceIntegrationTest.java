@@ -120,15 +120,19 @@ class WorkspaceIntegrationTest {
                 ? null
                 : java.util.UUID.fromString(com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
                     .readTree(businessJson).get("id").asText());
-        java.util.UUID ownerId = userId("workspace-owner@shop.example");
-        java.util.UUID orderId = jdbc.queryForObject("""
-                INSERT INTO orders(workspace_id, user_id, retailer, order_number)
-                VALUES (?, ?, 'Etsy', 'SCOPED-100') RETURNING id
-                """, java.util.UUID.class, workspaceId, ownerId);
-        java.util.UUID returnId = jdbc.queryForObject("""
-                INSERT INTO returns(workspace_id, order_id, item_name, return_deadline)
-                VALUES (?, ?, 'Handmade vase', CURRENT_DATE + 7) RETURNING id
-                """, java.util.UUID.class, workspaceId, orderId);
+        String createdReturn = mvc.perform(post("/api/returns")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .header("X-Workspace-Id", workspaceId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"retailer":"Etsy","itemName":"Handmade vase","orderReference":"SCOPED-100"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.workflowType").value("SELLER"))
+                .andReturn().getResponse().getContentAsString();
+        java.util.UUID returnId = java.util.UUID.fromString(
+                com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+                        .readTree(createdReturn).get("id").asText());
 
         mvc.perform(get("/api/returns")
                         .header("Authorization", "Bearer " + ownerToken)
