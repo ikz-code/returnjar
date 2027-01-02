@@ -280,7 +280,7 @@ class DatabaseMigrationIntegrationTest {
     }
 
     private UUID workspaceFor(UUID userId) {
-        return jdbc.queryForObject(\"SELECT id FROM workspaces WHERE owner_id = ? AND type = 'PERSONAL'\", UUID.class, userId);
+        return jdbc.queryForObject("SELECT id FROM workspaces WHERE owner_id = ? AND type = 'PERSONAL'", UUID.class, userId);
     }
 
     private UUID createUser(String email) {
