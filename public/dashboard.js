@@ -207,6 +207,8 @@ function retailerInitials(retailer) {
 }
 
 const itemCategoryIcons = [
+  { category: "audio", terms: /\b(headphones?|earbuds?|earphones?|headsets?)\b/i, paths: ["M4 13v-2a8 8 0 0 1 16 0v2", "M4 12h3v7H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 1-2Zm16 0h-3v7h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-1-2Z"] },
+  { category: "lighting", terms: /\b(lamps?|chandeliers?|light fixtures?|desk lights?|floor lights?)\b/i, paths: ["M5 9a7 7 0 0 1 14 0l-2 5H7L5 9Z", "M12 14v6", "M8 21h8"] },
   { category: "clothing", terms: /\b(shirt|t shirt|tshirt|jacket|coat|sweater|hoodie|dress|jeans|pants|shorts|clothing|apparel|socks|hat)\b/i, paths: ["M8 4 12 6l4-2 4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3Z"] },
   { category: "shoes", terms: /\b(shoe|shoes|sneaker|sneakers|boots|boot|sandals|slippers|heels|footwear)\b/i, paths: ["M3 16c2 0 4-1 5-3l2-5 3 2c1 2 3 3 5 3 2 0 3 1 3 3v2H3v-2Z", "M13 13l2 2"] },
   { category: "electronics", terms: /\b(phone|iphone|android|headphones|earbuds|laptop|computer|tablet|ipad|monitor|keyboard|mouse|camera|tv|television|charger|speaker|electronics|console)\b/i, paths: ["M8 3h8v18H8z", "M11 18h2"] },
