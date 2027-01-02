@@ -2,7 +2,7 @@
 
 # Business Account Flow – Detailed Design Proposal
 
-> **Status**: Foundation in PR #114; first workspace switcher and Business creation UI slice implemented on `feat/082-business-workspaces`. Signup choice, workspace-aware data validation tests, team collaboration, and production hardening remain open.  
+> **Status**: Foundation in PR #114; workspace switcher, Business creation, and distinct Business dashboard context implemented on `feat/082-business-workspaces`. Signup choice, workspace-aware data validation tests, team collaboration, and production hardening remain open.  
 > **Date**: 2027-01-01 (updated)  
 > **Branch**: `docs/business-account-flow`  
 > **Goal**: Existing accounts become **Personal**. Introduce proper **Business** workspaces while preserving every current personal workflow, data, and API contract.
