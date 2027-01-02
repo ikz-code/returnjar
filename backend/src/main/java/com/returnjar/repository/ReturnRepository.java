@@ -31,7 +31,7 @@ public class ReturnRepository {
                 WHERE r.workspace_id = ?
                 ORDER BY CASE WHEN r.workflow_type = 'SELLER' THEN r.response_due_at END NULLS LAST,
                          r.return_deadline NULLS LAST, r.created_at DESC
-                """, userId);
+                """, workspaceId);
     }
 
     @Transactional
