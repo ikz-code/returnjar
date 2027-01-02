@@ -31,13 +31,10 @@
   async function request(path, options = {}) {
     const headers = new Headers(options.headers || {});
     if (options.body) headers.set("Content-Type", "application/json");
-    if (["POST", "PATCH", "PUT", "DELETE"].includes((options.method || "GET").toUpperCase())) {
-      const csrfResponse = await fetch(API + "/api/auth/csrf", { credentials: "include" });
-      if (!csrfResponse.ok) throw new Error("Could not start a secure session. Refresh and try again.");
-      const csrf = await csrfResponse.json();
-      headers.set(csrf.headerName || "X-XSRF-TOKEN", csrf.token);
-    }
-    const response = await fetch(API + path, { ...options, headers, credentials: "include" });
+    let token = "";
+    try { token = sessionStorage.getItem("returnjar-access-token") || ""; } catch { token = ""; }
+    if (token) headers.set("Authorization", "Bearer " + token);
+    const response = await fetch(API + path, { ...options, headers, credentials: "omit" });
     const body = await response.text();
     let data = null;
     try { data = body ? JSON.parse(body) : null; } catch { data = null; }
