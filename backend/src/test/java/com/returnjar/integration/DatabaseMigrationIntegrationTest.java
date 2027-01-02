@@ -47,13 +47,13 @@ class DatabaseMigrationIntegrationTest {
         Integer tableCount = jdbc.queryForObject("""
                 SELECT count(*) FROM information_schema.tables
                 WHERE table_schema = 'public'
-                  AND table_name IN ('app_users', 'orders', 'returns', 'return_events', 'email_imports')
+                  AND table_name IN ('app_users', 'orders', 'returns', 'return_events', 'email_imports', 'workspaces', 'workspace_members', 'workspace_invites')
                 """, Integer.class);
 
-        assertThat(tableCount).isEqualTo(5);
+        assertThat(tableCount).isEqualTo(8);
         assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success = true", Integer.class))
-                .isEqualTo(6);
+                .isEqualTo(7);
     }
 
     @Test
@@ -253,6 +253,30 @@ class DatabaseMigrationIntegrationTest {
                 "SELECT refund_received_at FROM returns WHERE id = ?",
                 java.time.OffsetDateTime.class, aliceReturn)).isNotNull();
         assertThat(events.findForReturn(aliceReturn, alice)).hasSize(3);
+    }
+
+    
+    @Test
+    void createsPersonalWorkspaceForNewUsersAndAssignsLegacyRecords() {
+        UUID userId = createUser("workspace-trigger@example.com");
+        UUID workspaceId = jdbc.queryForObject("""
+                SELECT id FROM workspaces WHERE owner_id = ? AND type = 'PERSONAL'
+                """, UUID.class, userId);
+        assertThat(jdbc.queryForObject("""
+                SELECT role FROM workspace_members WHERE workspace_id = ? AND user_id = ?
+                """, String.class, workspaceId, userId)).isEqualTo("OWNER");
+
+        UUID orderId = createOrder(userId, "Amazon", "WORKSPACE-100");
+        UUID returnId = createReturn(orderId, "Desk lamp", "2027-01-10", "TO_RETURN", "35.00");
+        insertEmailImport(userId, "gmail", "workspace-message");
+
+        assertThat(jdbc.queryForObject("SELECT workspace_id FROM orders WHERE id = ?",
+                UUID.class, orderId)).isEqualTo(workspaceId);
+        assertThat(jdbc.queryForObject("SELECT workspace_id FROM returns WHERE id = ?",
+                UUID.class, returnId)).isEqualTo(workspaceId);
+        assertThat(jdbc.queryForObject("""
+                SELECT workspace_id FROM email_imports WHERE provider_message_id = ?
+                """, UUID.class, "workspace-message")).isEqualTo(workspaceId);
     }
 
     private UUID createUser(String email) {
