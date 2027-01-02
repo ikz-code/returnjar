@@ -366,7 +366,7 @@ test("shows a consistent retailer icon for known, unsupported, and custom platfo
   const cards = page.locator(".return-card");
   await expect(cards).toHaveCount(3);
   await expect(cards.nth(0).locator(".retailer-icon .retailer-logo")).toHaveAttribute("src", /simpleicons\.org\/amazon/);
-  await expect(cards.nth(1).locator(".retailer-icon img")).toHaveAttribute("src", /simpleicons\.org\/bestbuy/);
+  await expect(cards.nth(1).locator(".retailer-icon .retailer-logo")).toHaveAttribute("src", /simpleicons\.org\/bestbuy/);
   await expect(cards.nth(2).locator(".retailer-fallback")).toHaveText("LB");
   await expect(page.locator(".product-thumbnail")).toHaveCount(0);
   for (const icon of await page.locator(".retailer-icon").all()) {
