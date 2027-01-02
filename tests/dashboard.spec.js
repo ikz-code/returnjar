@@ -168,6 +168,16 @@ async function signIn(page, email = "shopper@example.com", password = "a-strong-
   return calls;
 }
 
+test("uses accurate dedicated icons for headphones and lamps", async ({ page }) => {
+  await page.goto("/app/");
+  const categories = await page.evaluate(() => ({
+    headphones: createItemCategoryIcon("Ear Headphones - Black Save 9121").dataset.category,
+    lamp: createItemCategoryIcon("Threshold Ceramic Table Lamp - Matte White").dataset.category,
+    phone: createItemCategoryIcon("iPhone 16").dataset.category,
+  }));
+  expect(categories).toEqual({ headphones: "audio", lamp: "lighting", phone: "electronics" });
+});
+
 test("shows the guest preview without a guest label and links to sign-in and registration", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("GUEST DEMO")).toHaveCount(0);
