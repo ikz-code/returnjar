@@ -937,14 +937,13 @@ test("public return policies page shows only the selected platform policy", asyn
   for (const platform of ["Amazon", "Walmart", "eBay", "Target"]) {
     await select.selectOption(platform);
     const card = page.locator(`.retailer[data-policy-retailer="${platform}"]`);
-    const logo = card.locator(".retailer-logo");
     await expect(card).toBeVisible();
-    await expect(logo).toBeVisible();
-    await expect.poll(() => logo.evaluate((image) => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0)).toBe(true);
+    await expect(card.locator("h3")).toHaveText(platform);
+    await expect(card.locator("img")).toHaveCount(0);
   }
   await select.selectOption("Walmart");
   await expect(page.locator('.retailer[data-policy-retailer="Walmart"]')).toBeVisible();
-  await expect(page.locator('.retailer[data-policy-retailer="Walmart"] .retailer-logo')).toHaveAttribute("alt", "Walmart Spark logo");
+  await expect(page.locator('.retailer[data-policy-retailer="Walmart"] img')).toHaveCount(0);
   await expect(page.locator('.retailer[data-policy-retailer="Amazon"]')).toBeHidden();
   await expect(status).toContainText("Showing Walmart");
   await expect(page.locator('.retailer[data-policy-retailer="Walmart"] a')).toHaveAttribute("href", /walmart\.com/);
@@ -1086,14 +1085,13 @@ test("shows a consistent local item-category icon for different product types an
 });
 
 
-test("shows official retailer marks in the in-app policy cards", async ({ page }) => {
+test("uses plain retailer names without third-party logos in the in-app policy cards", async ({ page }) => {
   await signIn(page);
   await page.getByRole("button", { name: "Return policies" }).click();
   const dialog = page.locator("#return-policies");
   await dialog.locator("#policy-retailer-search").fill("Amazon");
   await dialog.locator("#policy-retailer-select").selectOption("Amazon");
   const selected = dialog.locator('.policy-card[data-policy-retailer="Amazon"]');
-  const logo = selected.locator(".retailer-logo");
-  await expect(logo).toHaveAttribute("alt", "Amazon logo");
-  await expect.poll(() => logo.evaluate((image) => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0)).toBe(true);
+  await expect(selected.locator("h3")).toHaveText("Amazon");
+  await expect(selected.locator("img")).toHaveCount(0);
 });
