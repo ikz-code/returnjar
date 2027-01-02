@@ -54,6 +54,20 @@
       picker.append(option);
     });
     picker.value = activeId;
+    const active = list.find((item) => item.id === activeId) || list[0];
+    window.returnjarActiveWorkspace = active;
+    const isBusiness = active.type === "BUSINESS";
+    document.body.classList.toggle("business-workspace-active", isBusiness);
+    const title = document.querySelector(".topbar h1");
+    const intro = document.querySelector(".topbar .intro-copy");
+    const addButton = document.querySelector("#add-return");
+    const listLabel = document.querySelector(".list-label .sample-label");
+    if (title) title.textContent = isBusiness ? "Business returns" : "Your returns";
+    if (intro) intro.textContent = isBusiness
+      ? "Track customer returns, seller issues, and response deadlines for " + active.name + "."
+      : "Your deadlines and refunds, all in one place.";
+    if (addButton) addButton.textContent = isBusiness ? "+ Add case" : "+ Add order";
+    if (listLabel) listLabel.textContent = isBusiness ? "BUSINESS CASES" : "YOUR ORDERS";
     controls.hidden = false;
   }
 
