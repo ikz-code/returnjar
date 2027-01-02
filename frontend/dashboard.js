@@ -414,6 +414,10 @@ function apiErrorMessage(data, status, path) {
 async function apiRequest(path, options = {}) {
   const method = (options.method || "GET").toUpperCase();
   const headers = new Headers(options.headers || {});
+  try {
+    const workspaceId = localStorage.getItem("returnjar-workspace-id");
+    if (workspaceId) headers.set("X-Workspace-Id", workspaceId);
+  } catch { /* Private browsing may disable local storage; backend safely falls back to Personal. */ }
   if (["POST", "PATCH", "PUT", "DELETE"].includes(method)) {
     await getCsrfToken();
     headers.set(csrfHeader, csrfToken);
@@ -781,6 +785,7 @@ function openAuthDialog() {
 
 function setSignedIn(account) {
   currentUser = account;
+  window.returnjarWorkspaceUI?.initialize();
   if (!window.location.pathname.startsWith("/returns")) {
     syncStatusRoute("TO_RETURN", { replace: true });
   }
