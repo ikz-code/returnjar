@@ -16,6 +16,9 @@ async function signedInPage(page, options = {}) {
     if (url.pathname === "/api/auth/csrf" && method === "GET") {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ headerName: "X-XSRF-TOKEN", token: "workspace-test-csrf" }) });
     }
+    if (url.pathname === "/api/auth/register" && method === "POST") {
+      return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ accessToken: "registration-token" }) });
+    }
     if (url.pathname === "/api/auth/login" && method === "POST") {
       authenticated = true;
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ accessToken: "workspace-test-token", tokenType: "Bearer", expiresIn: 900, userId: "owner-1" }) });
@@ -96,4 +99,72 @@ test("keeps workspace controls usable without horizontal overflow on mobile", as
     await expect(page.locator("#workspace-picker")).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   }
+});
+
+test("registers a business account with a business workspace and opens it", async ({ page }) => {
+  const workspaces = [{ id: "personal-1", type: "PERSONAL", name: "Personal", role: "OWNER" }];
+  const returnHeaders = [];
+  let authenticated = false;
+  await page.route("https://api.returnjar.com/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.pathname === "/api/account/me" && request.method() === "GET") {
+      return route.fulfill({ status: authenticated ? 200 : 401, contentType: "application/json", body: JSON.stringify(authenticated ? { email: "new-owner@example.com" } : { error: "Authentication required" }) });
+    }
+    if (url.pathname === "/api/auth/register" && request.method() === "POST") {
+      return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ accessToken: "registration-token" }) });
+    }
+    if (url.pathname === "/api/auth/login" && request.method() === "POST") {
+      authenticated = true;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ accessToken: "business-signup-token", tokenType: "Bearer", expiresIn: 900 }) });
+    }
+    if (url.pathname === "/api/workspaces" && request.method() === "GET") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(workspaces) });
+    }
+    if (url.pathname === "/api/workspaces" && request.method() === "POST") {
+      const payload = request.postDataJSON();
+      const created = { id: "business-signup-1", type: "BUSINESS", name: payload.name, role: "OWNER" };
+      workspaces.push(created);
+      return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify(created) });
+    }
+    if (url.pathname === "/api/returns" && request.method() === "GET") {
+      returnHeaders.push(request.headers()["x-workspace-id"] || "");
+      return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    }
+    if (url.pathname === "/api/imports" && request.method() === "GET") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    }
+    return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ message: "Not found" }) });
+  });
+
+  await page.goto("/app/?mode=register");
+  await expect(page.locator("#account-type-fields")).toBeVisible();
+  await expect(page.locator("#signup-business-name-wrap")).toBeHidden();
+  await page.locator('input[name="accountType"][value="BUSINESS"]').check();
+  await expect(page.locator("#signup-business-name-wrap")).toBeVisible();
+  await page.locator("#signup-business-name").fill("New Store Co");
+  await page.locator("#auth-email").fill("new-owner@example.com");
+  await page.locator("#auth-password").fill("a-strong-password");
+  await page.locator("#auth-submit").click();
+
+  await expect(page.locator("#account-menu")).toBeVisible();
+  await expect(page.locator("#workspace-picker")).toHaveValue("business-signup-1");
+  await expect(page.locator(".topbar h1")).toHaveText("Business returns");
+  await expect.poll(() => returnHeaders.includes("business-signup-1")).toBe(true);
+  expect(workspaces.map((workspace) => workspace.type)).toEqual(["PERSONAL", "BUSINESS"]);
+});
+
+test("requires a business name before creating a business account", async ({ page }) => {
+  await page.route("https://api.returnjar.com/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/api/account/me") return route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "Authentication required" }) });
+    return route.fulfill({ status: 404, body: "Not found" });
+  });
+  await page.goto("/app/?mode=register");
+  await page.locator('input[name="accountType"][value="BUSINESS"]').check();
+  await page.locator("#auth-email").fill("new-owner@example.com");
+  await page.locator("#auth-password").fill("a-strong-password");
+  await page.locator("#auth-submit").click();
+  await expect(page.locator("#auth-error")).toContainText("Enter your business or store name");
+  await expect(page.locator("#account-menu")).toBeHidden();
 });
