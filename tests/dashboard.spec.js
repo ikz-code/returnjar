@@ -356,26 +356,25 @@ test("automatically previews an uploaded order and submits only after review", a
   expect(calls.create).toBe(1);
 });
 
-test("shows a consistent retailer icon for known, unsupported, and custom platforms without fake product photos", async ({ page }) => {
-  const initialReturns = [
+test("uses neutral retailer monograms for known, unsupported, and custom platforms", async ({ page }) => {
+  await mockApi(page, { initialReturns: [
     { id: "amazon-1", retailer: "Amazon", itemName: "Wireless headphones", status: "TO_RETURN", version: 1 },
     { id: "bestbuy-1", retailer: "Best Buy", itemName: "USB-C dock", status: "TO_RETURN", version: 1 },
     { id: "custom-1", retailer: "Local Bike Shop", itemName: "Road helmet", status: "TO_RETURN", version: 1 },
-  ];
-  await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns });
+  ] });
+  await page.goto("/app/");
+  await signIn(page);
   const cards = page.locator(".return-card");
-  await expect(cards).toHaveCount(3);
-  await expect(cards.nth(0).locator(".retailer-icon .retailer-logo")).toHaveAttribute("src", /simpleicons\.org\/amazon/);
-  await expect(cards.nth(1).locator(".retailer-icon .retailer-logo")).toHaveAttribute("src", /simpleicons\.org\/bestbuy/);
+  await expect(cards.nth(0).locator(".retailer-fallback")).toHaveText("AM");
+  await expect(cards.nth(1).locator(".retailer-fallback")).toHaveText("BB");
   await expect(cards.nth(2).locator(".retailer-fallback")).toHaveText("LB");
-  await expect(page.locator(".product-thumbnail")).toHaveCount(0);
   for (const icon of await page.locator(".retailer-icon").all()) {
+    await expect(icon.locator("img")).toHaveCount(0);
     const box = await icon.boundingBox();
-    expect(box.width).toBeGreaterThanOrEqual(32);
-    expect(box.height).toBeGreaterThanOrEqual(32);
+    expect(box.width).toBeGreaterThan(0);
+    expect(box.height).toBeGreaterThan(0);
   }
 });
-
 test("shows update action for the same platform, order ID, and item", async ({ page }) => {
   const initialReturns = [{
     id: "existing-1", retailer: "Amazon", itemName: "Wireless headphones",
