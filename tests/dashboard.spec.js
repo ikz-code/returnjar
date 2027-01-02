@@ -479,13 +479,13 @@ test("filters forwarded email imports by retailer platform", async ({ page }) =>
   const filter = page.locator("#email-platform-filter");
   await expect(filter).toBeVisible();
   await expect(filter.locator("option")).toHaveCount(4);
-  await expect(page.locator("#email-activity-count")).toHaveText("3 emails");
+  await expect(page.locator(".email-activity-count")).toHaveText("3 emails");
   await filter.selectOption("Target");
-  await expect(page.locator("#email-activity-count")).toHaveText("1 matching email");
+  await expect(page.locator(".email-activity-count")).toHaveText("1 matching email");
   await expect(page.locator("#email-activity")).toContainText("Desk lamp");
   await expect(page.locator("#email-activity")).not.toContainText("Wireless headphones");
   await filter.selectOption("all");
-  await expect(page.locator("#email-activity-count")).toHaveText("3 emails");
+  await expect(page.locator(".email-activity-count")).toHaveText("3 emails");
   await expect(page.locator("#email-activity")).toContainText("Wireless headphones");
   await expect(page.locator("#email-activity")).toContainText("USB hub");
 });
