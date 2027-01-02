@@ -276,8 +276,6 @@ let returns = [];
 let currentUser = null;
 let editingReturnId = null;
 let pendingImportDraft = null;
-let csrfToken = "";
-let csrfHeader = "X-XSRF-TOKEN";
 
 let authMode = "login";
 let activeStatus = "TO_RETURN";
@@ -377,20 +375,6 @@ function setMessage(message, isError = false) {
   node.classList.toggle("error-message", isError);
 }
 
-async function getCsrfToken() {
-  if (csrfToken) return;
-  let response;
-  try {
-    response = await fetch(`${API_BASE}/api/auth/csrf`, { credentials: "include" });
-  } catch {
-    throw new Error("We couldn't reach ReturnJar. Check your connection and try again.");
-  }
-  if (!response.ok) throw new Error("Could not start a secure session. Please refresh and try again.");
-  const data = await response.json();
-  csrfToken = data.token;
-  csrfHeader = data.headerName || "X-XSRF-TOKEN";
-}
-
 function apiErrorMessage(data, status, path) {
   if (status === 409 && path === "/api/auth/register") {
     return "An account with this email already exists. Sign in instead, or use a different email address.";
@@ -418,17 +402,17 @@ async function apiRequest(path, options = {}) {
     const workspaceId = localStorage.getItem("returnjar-workspace-id");
     if (workspaceId) headers.set("X-Workspace-Id", workspaceId);
   } catch { /* Private browsing may disable local storage; backend safely falls back to Personal. */ }
-  if (["POST", "PATCH", "PUT", "DELETE"].includes(method)) {
-    await getCsrfToken();
-    headers.set(csrfHeader, csrfToken);
-  }
+  try {
+    const token = sessionStorage.getItem("returnjar-access-token");
+    if (token) headers.set("Authorization", "Bearer " + token);
+  } catch { /* A disabled session store means the user must sign in again. */ }
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
       method,
       headers,
-      credentials: "include",
+      credentials: "omit",
     });
   } catch {
     throw new Error("We couldn't reach ReturnJar. Check your connection and try again.");
@@ -452,7 +436,7 @@ async function apiRequest(path, options = {}) {
         ? "Email or password is incorrect. Check your details and try again."
         : "Please sign in to continue.");
     }
-    if (response.status === 403 && path === "/api/auth/me") {
+    if (response.status === 403 && path === "/api/account/me") {
       throw new Error("Please sign in to continue.");
     }
     throw new Error(apiErrorMessage(data, response.status, path));
@@ -932,7 +916,7 @@ async function loadEmailActivity() {
 async function restoreSession() {
   const isPasswordReset = new URLSearchParams(window.location.search).has("resetToken");
   try {
-    const account = await apiRequest("/api/auth/me");
+    const account = await apiRequest("/api/account/me");
     setSignedIn(account);
     await loadReturns();
   } catch (error) {
@@ -1674,12 +1658,13 @@ element("#auth-form").addEventListener("submit", async (event) => {
     }
     const session = await apiRequest("/api/auth/login", {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ email, password }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
     });
-    if (!session?.authenticated) throw new Error("Sign-in could not be confirmed. Please try again.");
-    csrfToken = "";
-    const account = await apiRequest("/api/auth/me");
+    if (!session?.accessToken) throw new Error("Sign-in could not be confirmed. Please try again.");
+    try { sessionStorage.setItem("returnjar-access-token", session.accessToken); }
+    catch { throw new Error("Your browser could not save the secure sign-in session. Enable session storage and try again."); }
+    const account = await apiRequest("/api/account/me");
     setSignedIn(account);
     await loadReturns();
     if (authMode === "register") setMessage("Account created.");
@@ -1708,13 +1693,9 @@ window.addEventListener("popstate", () => {
   if (currentUser && window.location.pathname.startsWith("/returns")) applyStatusFromRoute();
 });
 
-element("#sign-out").addEventListener("click", async () => {
-  try {
-    await apiRequest("/api/auth/logout", { method: "POST" });
-  } catch (error) {
-    setMessage(error.message, true);
-    return;
-  }
+element("#sign-out").addEventListener("click", () => {
+  try { sessionStorage.removeItem("returnjar-access-token"); } catch { /* Session storage may be disabled. */ }
+  try { localStorage.removeItem("returnjar-workspace-id"); } catch { /* Personal remains the backend fallback. */ }
   currentUser = null;
   window.history.replaceState({}, "", "/app/");
   const brandLink = element(".site-header .brand");
@@ -1722,7 +1703,6 @@ element("#sign-out").addEventListener("click", async () => {
   element(".site-header").hidden = true;
   element("#dashboard").hidden = true;
   returns = [];
-  csrfToken = "";
   element("#account-menu").open = false;
   element("#account-menu").hidden = true;
   element("#account-button").hidden = false;
