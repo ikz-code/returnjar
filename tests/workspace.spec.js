@@ -67,6 +67,8 @@ test("creates a business workspace and switches the signed-in dashboard into it"
 
   await expect.poll(() => page.locator("#workspace-picker").inputValue()).toBe("business-1");
   await expect(page.locator("#workspace-picker")).toContainText("Acme Store · Business");
+  await expect(page.locator(".topbar h1")).toHaveText("Business returns");
+  await expect(page.locator("#add-return")).toHaveText("+ Add case");
   await expect.poll(() => state.returnHeaders.includes("business-1")).toBe(true);
   expect(state.workspaces.map((item) => item.type)).toEqual(["PERSONAL", "BUSINESS"]);
 });
@@ -80,6 +82,7 @@ test("switches workspace context without changing the signed-in identity", async
   await page.locator("#workspace-picker").selectOption("business-1");
   await expect.poll(() => page.locator("#workspace-picker").inputValue()).toBe("business-1");
   await expect.poll(() => state.returnHeaders.includes("business-1")).toBe(true);
+  await expect(page.locator(".topbar h1")).toHaveText("Business returns");
   await expect(page.locator("#account-email")).toHaveText("owner@example.com");
 });
 
