@@ -698,7 +698,8 @@ function renderSmartReminders() {
       createText("span", "smart-reminder-deadline", remaining < 0
         ? `Overdue by ${Math.abs(remaining)} day${remaining === -1 ? "" : "s"} · deadline ${formatDate(item.deadline)}`
         : remaining === 0 ? `Due today · ${formatDate(item.deadline)}`
-          : `Due in ${remaining} day${remaining === 1 ? "" : "s"} · ${formatDate(item.deadline)}`)
+          : remaining === 1 ? `Due tomorrow · ${formatDate(item.deadline)}`
+            : `Due in ${remaining} days · ${formatDate(item.deadline)}`)
     );
     const action = createText("button", "smart-reminder-action", "View return");
     action.type = "button";
