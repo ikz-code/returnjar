@@ -109,3 +109,37 @@ Preparation and handoff are separate milestones. A checklist being complete is n
 - Seller/business workspace scoping and role authorization.
 - Keyboard navigation, screen-reader labels, small mobile viewport, no horizontal overflow.
 - Public/frontend source mirrors remain identical; backend migration and integration tests pass.
+
+
+## Label printing helper
+
+Printing should be a first-class recovery path for returns that require a physical label, but it must not assume every return needs one.
+
+### User choices
+
+When the provider requires a printed label, offer:
+
+1. **Print at home** — download/open the original provider label, show a print checklist (correct page, readable barcode, do not scale/crop unless provider says otherwise), and let the user confirm it is attached.
+2. **Print nearby** — help the user find a nearby public library or print shop. A library can be a low-cost option, but availability, hours, fees, printer access, and membership rules vary by location. Show these as unverified until confirmed from the library's official source.
+3. **No printer?** — check whether the provider offers a QR-code / printer-free drop-off option. Do not promise that a QR alternative exists; send the user back to the return authorization/provider instructions to switch only if supported.
+
+### Library-specific experience
+
+- Explain that some libraries require a library card/member account, while others allow guest printing or paid public access.
+- Show the official library printing page, current hours and fee details only when sourced from the library itself; otherwise label details “Please confirm with the library.”
+- Do not imply a library membership is universally required or that a library will print shipping labels.
+- Do not upload or transmit a user's label to a third-party print service automatically. Let the user open/download the label and choose what to share.
+- Warn users that labels contain personal/order information; recommend using a trusted printer, signing out of public computers, and collecting every printed page.
+- Offer a nearby print shop as a fallback when library printing is unavailable or the user does not have a qualifying membership.
+
+### UX placement and completion
+
+Show “Need to print your label?” only when label type is `PRINTED_LABEL` or the user says a label is required. Present “Print at home” and “Find a place to print” as distinct actions. The latter can open a location search for libraries and print shops; it must not invent a destination or claim a facility offers printing without confirmation.
+
+Track printing separately from package readiness:
+- Label needed
+- Label opened/downloaded
+- Label printed (user-confirmed)
+- Label attached (user-confirmed)
+
+Printing or attaching a label does not mark the package ready or the return handed off. For pickup, only show label printing if the pickup provider explicitly requires a printed label; many pickup workflows may use a driver-provided label or no label.
