@@ -743,8 +743,23 @@ function render() {
   visible.forEach((item) => list.append(createReturnCard(item)));
 }
 
+function updateSignupAccountTypeFields() {
+  const selected = document.querySelector('input[name="accountType"]:checked')?.value || "PERSONAL";
+  const wrapper = element("#signup-business-name-wrap");
+  const input = element("#signup-business-name");
+  const businessSelected = selected === "BUSINESS";
+  if (wrapper) wrapper.hidden = !businessSelected;
+  if (input) {
+    input.required = businessSelected && authMode === "register";
+    if (!businessSelected) input.value = "";
+  }
+}
+
 function setAuthMode(mode) {
   authMode = mode;
+  const accountTypeFields = element("#account-type-fields");
+  if (accountTypeFields) accountTypeFields.hidden = mode !== "register";
+  updateSignupAccountTypeFields();
   element("#auth-title").textContent = mode === "login" ? "Sign in" : "Create your account";
   element("#auth-copy").textContent = mode === "login"
     ? "Sign in to see and manage your saved returns."
@@ -759,6 +774,10 @@ function setAuthMode(mode) {
   if (mode === "register") password.setAttribute("minlength", "12");
   else password.removeAttribute("minlength");
 }
+
+document.querySelectorAll('input[name="accountType"]').forEach((input) => {
+  input.addEventListener("change", updateSignupAccountTypeFields);
+});
 
 function openAuthDialog() {
   const requestedMode = new URLSearchParams(window.location.search).get("mode");
@@ -917,6 +936,20 @@ async function restoreSession() {
   const isPasswordReset = new URLSearchParams(window.location.search).has("resetToken");
   try {
     const account = await apiRequest("/api/account/me");
+    let businessWorkspaceSetupError = "";
+    if (authMode === "register" && signupAccountType === "BUSINESS") {
+      try {
+        const workspace = await apiRequest("/api/workspaces", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: signupBusinessName }),
+        });
+        if (!workspace?.id) throw new Error("Business workspace creation could not be confirmed.");
+        localStorage.setItem("returnjar-workspace-id", workspace.id);
+      } catch (error) {
+        businessWorkspaceSetupError = error.message || "Business workspace setup is temporarily unavailable.";
+      }
+    }
     setSignedIn(account);
     await loadReturns();
   } catch (error) {
@@ -1647,6 +1680,15 @@ element("#auth-form").addEventListener("submit", async (event) => {
   if (!password) { showAuthError("Enter your password."); element("#auth-password").focus(); return; }
   if (authMode === "register" && password.length < 12) { showAuthError("Your password must be at least 12 characters long."); return; }
   if (authMode === "register" && new TextEncoder().encode(password).length > 72) { showAuthError("Your password is too long. Use no more than 72 UTF-8 bytes."); return; }
+  const signupAccountType = authMode === "register"
+    ? (document.querySelector('input[name="accountType"]:checked')?.value || "PERSONAL")
+    : "PERSONAL";
+  const signupBusinessName = String(element("#signup-business-name")?.value || "").trim();
+  if (authMode === "register" && signupAccountType === "BUSINESS" && !signupBusinessName) {
+    showAuthError("Enter your business or store name.");
+    element("#signup-business-name").focus();
+    return;
+  }
   const submit = element("#auth-submit"); submit.disabled = true;
   try {
     if (authMode === "register") {
@@ -1667,7 +1709,11 @@ element("#auth-form").addEventListener("submit", async (event) => {
     const account = await apiRequest("/api/account/me");
     setSignedIn(account);
     await loadReturns();
-    if (authMode === "register") setMessage("Account created.");
+    if (authMode === "register") {
+      setMessage(businessWorkspaceSetupError
+        ? "Your account is ready, but the Business workspace could not be created. You can create it from the dashboard. " + businessWorkspaceSetupError
+        : "Account created.");
+    }
   } catch (error) { showAuthError(error.message || "We couldn't complete that request. Please try again."); }
   finally { submit.disabled = false; }
 });
