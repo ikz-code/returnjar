@@ -67,8 +67,13 @@
       let activeId = "";
       try { activeId = localStorage.getItem(storageKey) || ""; } catch { activeId = ""; }
       if (!workspaces.some((item) => item.id === activeId)) {
+        const hadStaleSelection = Boolean(activeId);
         activeId = workspaces.find((item) => item.type === "PERSONAL")?.id || workspaces[0].id;
         try { localStorage.setItem(storageKey, activeId); } catch { /* session still works with Personal fallback */ }
+        if (hadStaleSelection) {
+          window.location.reload();
+          return;
+        }
       }
       render(workspaces, activeId);
     } catch {
@@ -122,5 +127,6 @@
     }
   });
 
+  window.returnjarWorkspaceUI = { initialize };
   initialize();
 })();
