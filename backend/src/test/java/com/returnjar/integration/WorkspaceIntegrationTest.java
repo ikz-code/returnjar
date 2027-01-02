@@ -106,6 +106,76 @@ class WorkspaceIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void workspaceHeaderScopesReturnsAndEnforcesViewerPermissions() throws Exception {
+        String ownerToken = register("workspace-owner@shop.example");
+        String businessJson = mvc.perform(post("/api/workspaces")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Scoped Store\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        java.util.UUID workspaceId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(businessJson).get("id").asText().isBlank()
+                ? null
+                : java.util.UUID.fromString(com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+                    .readTree(businessJson).get("id").asText());
+        java.util.UUID ownerId = userId("workspace-owner@shop.example");
+        java.util.UUID orderId = jdbc.queryForObject("""
+                INSERT INTO orders(workspace_id, user_id, retailer, order_number)
+                VALUES (?, ?, 'Etsy', 'SCOPED-100') RETURNING id
+                """, java.util.UUID.class, workspaceId, ownerId);
+        java.util.UUID returnId = jdbc.queryForObject("""
+                INSERT INTO returns(workspace_id, order_id, item_name, return_deadline)
+                VALUES (?, ?, 'Handmade vase', CURRENT_DATE + 7) RETURNING id
+                """, java.util.UUID.class, workspaceId, orderId);
+
+        mvc.perform(get("/api/returns")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .header("X-Workspace-Id", workspaceId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].itemName").value("Handmade vase"));
+        mvc.perform(get("/api/returns").header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        String viewerToken = register("workspace-viewer@shop.example");
+        java.util.UUID viewerId = userId("workspace-viewer@shop.example");
+        jdbc.update("""
+                INSERT INTO workspace_members(workspace_id, user_id, role)
+                VALUES (?, ?, 'VIEWER')
+                """, workspaceId, viewerId);
+        mvc.perform(get("/api/returns")
+                        .header("Authorization", "Bearer " + viewerToken)
+                        .header("X-Workspace-Id", workspaceId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/returns/" + returnId + "/status")
+                        .header("Authorization", "Bearer " + viewerToken)
+                        .header("X-Workspace-Id", workspaceId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"RETURNED\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/api/returns/" + returnId)
+                        .header("Authorization", "Bearer " + viewerToken)
+                        .header("X-Workspace-Id", workspaceId.toString()))
+                .andExpect(status().isForbidden());
+
+        String outsiderToken = register("workspace-outsider@shop.example");
+        mvc.perform(get("/api/returns")
+                        .header("Authorization", "Bearer " + outsiderToken)
+                        .header("X-Workspace-Id", workspaceId.toString()))
+                .andExpect(status().isForbidden());
+    }
+
+    private java.util.UUID userId(String email) {
+        return jdbc.queryForObject("SELECT id FROM app_users WHERE email = ?",
+                java.util.UUID.class, email);
+    }
+
     private String register(String email) throws Exception {
         String response = mvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
