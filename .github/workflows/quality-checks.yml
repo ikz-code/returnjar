@@ -25,10 +25,14 @@ jobs:
       - name: Check syntax and mirrored files
         run: |
           node --check public/dashboard.js
+          node --check public/workspace-ui.js
           node --check public/demo-add-return.js
           cmp public/index.html frontend/index.html
+          cmp public/app/index.html frontend/app/index.html
           cmp public/dashboard.css frontend/dashboard.css
           cmp public/dashboard.js frontend/dashboard.js
+          cmp public/workspace-ui.js frontend/workspace-ui.js
+          cmp public/workspace-ui.css frontend/workspace-ui.css
           cmp public/demo-overrides.css frontend/demo-overrides.css
           cmp public/demo-add-return.js frontend/demo-add-return.js
           cmp public/favicon.svg frontend/favicon.svg
