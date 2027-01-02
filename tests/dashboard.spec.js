@@ -932,12 +932,16 @@ test("public return policies page shows only the selected platform policy", asyn
   const cards = page.locator("#platform-policy-results [data-policy-retailer]");
   await expect(select).toBeVisible();
   await expect(cards).toHaveCount(4);
-  for (const logo of await page.locator("#platform-policy-results .retailer-logo").all()) {
+  await expect(cards).toBeHidden();
+  await expect(status).toContainText("Select a platform");
+  for (const platform of ["Amazon", "Walmart", "eBay", "Target"]) {
+    await select.selectOption(platform);
+    const card = page.locator(`.retailer[data-policy-retailer="${platform}"]`);
+    const logo = card.locator(".retailer-logo");
+    await expect(card).toBeVisible();
     await expect(logo).toBeVisible();
     await expect.poll(() => logo.evaluate((image) => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0)).toBe(true);
   }
-  await expect(cards).toBeHidden();
-  await expect(status).toContainText("Select a platform");
   await select.selectOption("Walmart");
   await expect(page.locator('.retailer[data-policy-retailer="Walmart"]')).toBeVisible();
   await expect(page.locator('.retailer[data-policy-retailer="Walmart"] .retailer-logo')).toHaveAttribute("alt", "Walmart Spark logo");
