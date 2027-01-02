@@ -925,6 +925,33 @@ test("shows a searchable 50-retailer policy picker and only the selected retaile
 });
 
 
+test("public return policies page shows only the selected platform policy", async ({ page }) => {
+  await page.goto("/return-policies.html");
+  const select = page.locator("#platform-policy-select");
+  const status = page.locator("#platform-policy-status");
+  const cards = page.locator("#platform-policy-results [data-policy-retailer]");
+  await expect(select).toBeVisible();
+  await expect(cards).toHaveCount(4);
+  await expect(cards).toBeHidden();
+  await expect(status).toContainText("Select a platform");
+  for (const platform of ["Amazon", "Walmart", "eBay", "Target"]) {
+    await select.selectOption(platform);
+    const card = page.locator(`.retailer[data-policy-retailer="${platform}"]`);
+    const logo = card.locator(".retailer-logo");
+    await expect(card).toBeVisible();
+    await expect(logo).toBeVisible();
+    await expect.poll(() => logo.evaluate((image) => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0)).toBe(true);
+  }
+  await select.selectOption("Walmart");
+  await expect(page.locator('.retailer[data-policy-retailer="Walmart"]')).toBeVisible();
+  await expect(page.locator('.retailer[data-policy-retailer="Walmart"] .retailer-logo')).toHaveAttribute("alt", "Walmart Spark logo");
+  await expect(page.locator('.retailer[data-policy-retailer="Amazon"]')).toBeHidden();
+  await expect(status).toContainText("Showing Walmart");
+  await expect(page.locator('.retailer[data-policy-retailer="Walmart"] a')).toHaveAttribute("href", /walmart\.com/);
+  await select.selectOption("");
+  await expect(cards).toBeHidden();
+});
+
 test("shows accurate timeline states and never invents missing dates across all status tabs", async ({ page }) => {
   await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns: [
     { id: "to-return", retailer: "Amazon", itemName: "Not sent item", status: "TO_RETURN", returnDeadline: "2027-01-10", version: 1 },
@@ -1056,4 +1083,17 @@ test("shows a consistent local item-category icon for different product types an
     expect(box.width).toBe(expectedSize);
     expect(box.height).toBe(expectedSize);
   }
+});
+
+
+test("shows official retailer marks in the in-app policy cards", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "Return policies" }).click();
+  const dialog = page.locator("#return-policies");
+  await dialog.locator("#policy-retailer-search").fill("Amazon");
+  await dialog.locator("#policy-retailer-select").selectOption("Amazon");
+  const selected = dialog.locator('.policy-card[data-policy-retailer="Amazon"]');
+  const logo = selected.locator(".retailer-logo");
+  await expect(logo).toHaveAttribute("alt", "Amazon logo");
+  await expect.poll(() => logo.evaluate((image) => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0)).toBe(true);
 });
