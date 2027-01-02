@@ -15,7 +15,7 @@ public class ReturnRepository {
 
     public ReturnRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    public List<Map<String, Object>> findAllForUser(UUID userId) {
+    public List<Map<String, Object>> findAllForWorkspace(UUID workspaceId) {
         return jdbc.queryForList("""
                 SELECT r.id, o.retailer, r.item_name AS "itemName",
                        o.order_number AS "orderReference", r.return_deadline AS "returnDeadline",
@@ -28,21 +28,21 @@ public class ReturnRepository {
                        'USD' AS currency, r.updated_at AS "updatedAt"
                 FROM returns r
                 JOIN orders o ON o.id = r.order_id
-                WHERE o.user_id = ?
+                WHERE r.workspace_id = ?
                 ORDER BY CASE WHEN r.workflow_type = 'SELLER' THEN r.response_due_at END NULLS LAST,
                          r.return_deadline NULLS LAST, r.created_at DESC
                 """, userId);
     }
 
     @Transactional
-    public Map<String, Object> create(UUID userId, String retailer, String itemName,
+    public Map<String, Object> create(UUID userId, UUID workspaceId, String retailer, String itemName,
             String orderNumber, LocalDate orderedAt, LocalDate deadline, String reason,
             Integer quantity, java.math.BigDecimal refundAmount, String workflowType,
             String issueType, String requestedResolution, java.time.OffsetDateTime responseDueAt,
             String customerName, String customerEmail, String customerMessage) {
         String normalizedRetailer = retailer.trim();
         String normalizedItem = itemName.trim();
-        String lockKey = userId + "|" + normalizedRetailer.toLowerCase(java.util.Locale.ROOT)
+        String lockKey = workspaceId + "|" + normalizedRetailer.toLowerCase(java.util.Locale.ROOT)
                 + "|" + (orderNumber == null ? "" : orderNumber.trim()) + "|"
                 + normalizedItem.toLowerCase(java.util.Locale.ROOT);
         jdbc.queryForObject("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", Object.class, lockKey);
@@ -51,26 +51,26 @@ public class ReturnRepository {
         if (orderNumber == null || orderNumber.isBlank()) {
             List<UUID> matchingOrders = jdbc.query("""
                     SELECT id FROM orders
-                    WHERE user_id = ? AND lower(retailer) = lower(?) AND order_number IS NULL
+                    WHERE workspace_id = ? AND lower(retailer) = lower(?) AND order_number IS NULL
                     ORDER BY created_at DESC LIMIT 1
-                    """, (rs, row) -> rs.getObject(1, UUID.class), userId, normalizedRetailer);
+                    """, (rs, row) -> rs.getObject(1, UUID.class), workspaceId, normalizedRetailer);
             orderId = matchingOrders.isEmpty() ? null : matchingOrders.get(0);
             if (orderId == null) {
                 orderId = jdbc.queryForObject("""
-                        INSERT INTO orders (user_id, retailer, ordered_at)
-                        VALUES (?, ?, ?) RETURNING id
-                        """, (rs, row) -> rs.getObject(1, UUID.class), userId, normalizedRetailer, orderedAt);
+                        INSERT INTO orders (workspace_id, user_id, retailer, ordered_at)
+                        VALUES (?, ?, ?, ?) RETURNING id
+                        """, (rs, row) -> rs.getObject(1, UUID.class), workspaceId, userId, normalizedRetailer, orderedAt);
             }
         } else {
             orderId = jdbc.queryForObject("""
-                    INSERT INTO orders (user_id, retailer, order_number, ordered_at)
-                    VALUES (?, ?, ?, ?)
-                    ON CONFLICT (user_id, lower(retailer), order_number)
+                    INSERT INTO orders (workspace_id, user_id, retailer, order_number, ordered_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT (workspace_id, lower(retailer), order_number)
                     WHERE order_number IS NOT NULL
                     DO UPDATE SET retailer = EXCLUDED.retailer
                     RETURNING id
                     """, (rs, row) -> rs.getObject(1, UUID.class),
-                    userId, normalizedRetailer, orderNumber.trim(), orderedAt);
+                    workspaceId, userId, normalizedRetailer, orderNumber.trim(), orderedAt);
         }
 
         List<Map<String, Object>> existing = jdbc.queryForList("""
@@ -119,7 +119,7 @@ public class ReturnRepository {
     }
 
     @Transactional
-    public int updateStatus(UUID returnId, UUID userId, String status) {
+    public int updateStatus(UUID returnId, UUID workspaceId, String status) {
         String normalizedStatus = status.trim().toUpperCase(java.util.Locale.ROOT);
         if ("COMPLETED".equals(normalizedStatus)) normalizedStatus = "REFUND_RECEIVED";
         int updated = jdbc.update("""
@@ -127,8 +127,8 @@ public class ReturnRepository {
                     refund_received_at = CASE WHEN ? = 'REFUND_RECEIVED'
                         THEN COALESCE(r.refund_received_at, now()) ELSE r.refund_received_at END,
                     updated_at = now()
-                FROM orders o WHERE r.order_id = o.id AND o.user_id = ? AND r.id = ?
-                """, normalizedStatus, normalizedStatus, userId, returnId);
+                FROM orders o WHERE r.order_id = o.id AND r.workspace_id = ? AND r.id = ?
+                """, normalizedStatus, normalizedStatus, workspaceId, returnId);
         if (updated == 1) jdbc.update("""
                 INSERT INTO return_events (return_id, event_type, details)
                 VALUES (?, 'STATUS_CHANGED', jsonb_build_object('status', ?))
@@ -136,10 +136,10 @@ public class ReturnRepository {
         return updated;
     }
 
-    public int delete(UUID returnId, UUID userId) {
+    public int delete(UUID returnId, UUID workspaceId) {
         return jdbc.update("""
                 DELETE FROM returns r USING orders o
-                WHERE r.order_id = o.id AND o.user_id = ? AND r.id = ?
-                """, userId, returnId);
+                WHERE r.order_id = o.id AND r.workspace_id = ? AND r.id = ?
+                """, workspaceId, returnId);
     }
 }
