@@ -818,68 +818,107 @@ async function loadEmailActivity() {
   if (!panel || !currentUser) return;
   try {
     const imports = await apiRequest("/api/imports");
-    panel.replaceChildren();
     const messages = (imports || []).filter((entry) => entry.source === "FORWARDED")
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    panel.replaceChildren();
     if (!messages.length) {
       panel.append(createText("p", "empty-state", "No forwarded emails yet. Forward a retailer order, return, or refund email to your private ReturnJar address."));
       return;
     }
-    messages.forEach((entry) => {
-      const row = document.createElement("article");
-      row.className = "email-activity-card";
-      const heading = document.createElement("div");
-      heading.className = "email-activity-card-heading";
-      const title = createText("strong", "", entry.items?.[0]?.itemName || entry.items?.[0]?.retailer || "Forwarded email");
-      const status = String(entry.status || "RECEIVED").toUpperCase();
-      const label = status === "APPROVED" ? "Imported" : status === "PARTIAL" ? "Needs details" : status === "REJECTED" ? "Couldn't process" : "Received";
-      const badge = createText("span", "email-activity-status", label);
-      heading.append(title, badge);
-      row.append(heading);
-      row.append(createText("p", "helper-copy", new Date(entry.createdAt).toLocaleString()));
-      (entry.items || []).forEach((item) => {
-        const details = [item.retailer, item.itemName, item.orderReference].filter(Boolean).join(" · ");
-        if (details) row.append(createText("p", "email-activity-detail", details));
-        if (item.reviewState === "REVIEW") {
-          const action = createText("button", "secondary-button", "Add missing details");
-          action.type = "button";
-          action.addEventListener("click", () => {
-            pendingImportDraft = { importId: entry.id, itemId: item.id, expectedVersion: item.version };
-            const form = element("#return-form");
-            form.reset();
-            const retailer = form.elements.retailer;
-            if (item.retailer && ![...retailer.options].some((option) => option.value === item.retailer)) {
-              retailer.add(new Option(item.retailer, item.retailer));
-            }
-            retailer.value = item.retailer === "Unknown retailer" ? "" : (item.retailer || "");
-            form.elements.namedItem("item").value = item.itemName || "";
-            form.elements.orderReference.value = item.orderReference || "";
-            form.elements.deadline.value = item.returnDeadline || "";
-            form.elements.value.value = item.refundAmount == null ? "" : String(item.refundAmount);
-            element("#add-title").textContent = "Complete forwarded email";
-            form.querySelector('button[type="submit"]').textContent = "Save and add return";
-            setEntryTab("manual");
-            updateCustomRetailerField();
-            element("#add-dialog").showModal();
-          });
-          row.append(action);
-        } else if (item.reviewState === "APPROVED" && item.returnId) {
-          const action = createText("button", "text-link", "View return");
-          action.type = "button";
-          action.addEventListener("click", () => {
-            const found = returns.find((item) => String(item.id) === String(item.returnId));
-            if (found) {
-              activeStatus = found.status;
-              document.querySelectorAll("[data-status-tab]").forEach((tab) => tab.classList.toggle("active", tab.dataset.statusTab === activeStatus));
-              render();
-              element("#returns").scrollIntoView({ behavior: "smooth", block: "start" });
-            }
-          });
-          row.append(action);
-        }
+
+    const platforms = [...new Set(messages.flatMap((entry) =>
+      (entry.items || []).map((item) => String(item.retailer || "Unknown retailer").trim()).filter(Boolean)
+    ))].sort((a, b) => a.localeCompare(b));
+    const toolbar = document.createElement("div");
+    toolbar.className = "email-activity-toolbar";
+    const filterLabel = document.createElement("label");
+    filterLabel.className = "email-activity-filter";
+    filterLabel.htmlFor = "email-platform-filter";
+    filterLabel.append(createText("span", "", "Platform"));
+    const filter = document.createElement("select");
+    filter.id = "email-platform-filter";
+    filter.setAttribute("aria-label", "Filter email imports by platform");
+    filter.add(new Option("All platforms", "all"));
+    platforms.forEach((platform) => filter.add(new Option(platform, platform)));
+    filterLabel.append(filter);
+    const count = createText("span", "email-activity-count", "");
+    count.setAttribute("aria-live", "polite");
+    toolbar.append(filterLabel, count);
+    const list = document.createElement("div");
+    list.className = "email-activity-results";
+    panel.append(toolbar, list);
+
+    function renderFilteredMessages() {
+      const selectedPlatform = filter.value;
+      const visibleMessages = messages.filter((entry) => selectedPlatform === "all"
+        || (entry.items || []).some((item) => String(item.retailer || "Unknown retailer").trim() === selectedPlatform));
+      list.replaceChildren();
+      count.textContent = selectedPlatform === "all"
+        ? `${visibleMessages.length} ${visibleMessages.length === 1 ? "email" : "emails"}`
+        : `${visibleMessages.length} matching ${visibleMessages.length === 1 ? "email" : "emails"}`;
+      if (!visibleMessages.length) {
+        list.append(createText("p", "empty-state email-activity-empty", "No email imports found for this platform."));
+        return;
+      }
+      visibleMessages.forEach((entry) => {
+        const row = document.createElement("article");
+        row.className = "email-activity-card";
+        const heading = document.createElement("div");
+        heading.className = "email-activity-card-heading";
+        const title = createText("strong", "", entry.items?.[0]?.itemName || entry.items?.[0]?.retailer || "Forwarded email");
+        const status = String(entry.status || "RECEIVED").toUpperCase();
+        const label = status === "APPROVED" ? "Imported" : status === "PARTIAL" ? "Needs details" : status === "REJECTED" ? "Couldn't process" : "Received";
+        const badge = createText("span", "email-activity-status", label);
+        heading.append(title, badge);
+        row.append(heading);
+        row.append(createText("p", "helper-copy", new Date(entry.createdAt).toLocaleString()));
+        (entry.items || []).forEach((item) => {
+          const details = [item.retailer, item.itemName, item.orderReference].filter(Boolean).join(" · ");
+          if (details) row.append(createText("p", "email-activity-detail", details));
+          if (item.reviewState === "REVIEW") {
+            const action = createText("button", "secondary-button", "Add missing details");
+            action.type = "button";
+            action.addEventListener("click", () => {
+              pendingImportDraft = { importId: entry.id, itemId: item.id, expectedVersion: item.version };
+              const form = element("#return-form");
+              form.reset();
+              const retailer = form.elements.retailer;
+              if (item.retailer && ![...retailer.options].some((option) => option.value === item.retailer)) {
+                retailer.add(new Option(item.retailer, item.retailer));
+              }
+              retailer.value = item.retailer === "Unknown retailer" ? "" : (item.retailer || "");
+              form.elements.namedItem("item").value = item.itemName || "";
+              form.elements.orderReference.value = item.orderReference || "";
+              form.elements.deadline.value = item.returnDeadline || "";
+              form.elements.value.value = item.refundAmount == null ? "" : String(item.refundAmount);
+              element("#add-title").textContent = "Complete forwarded email";
+              form.querySelector('button[type="submit"]').textContent = "Save and add return";
+              setEntryTab("manual");
+              updateCustomRetailerField();
+              element("#add-dialog").showModal();
+            });
+            row.append(action);
+          } else if (item.reviewState === "APPROVED" && item.returnId) {
+            const action = createText("button", "text-link", "View return");
+            action.type = "button";
+            action.addEventListener("click", () => {
+              const found = returns.find((item) => String(item.id) === String(item.returnId));
+              if (found) {
+                activeStatus = found.status;
+                document.querySelectorAll("[data-status-tab]").forEach((tab) => tab.classList.toggle("active", tab.dataset.statusTab === activeStatus));
+                render();
+                element("#returns").scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            });
+            row.append(action);
+          }
+        });
+        list.append(row);
+  
       });
-      panel.append(row);
-    });
+    }
+    filter.addEventListener("change", renderFilteredMessages);
+    renderFilteredMessages();
   } catch (error) {
     panel.replaceChildren(createText("p", "empty-state", error.message || "Email activity is temporarily unavailable."));
   }

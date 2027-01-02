@@ -469,6 +469,28 @@ test("forgot password opens an email reset form and submits the request", async 
   expect(calls.reset).toBe(1);
 });
 
+test("filters forwarded email imports by retailer platform", async ({ page }) => {
+  await mockApi(page, { imports: [
+    { id: "import-amazon", source: "FORWARDED", status: "APPROVED", createdAt: "2027-01-01T12:00:00Z", items: [{ id: "a1", retailer: "Amazon", itemName: "Wireless headphones", reviewState: "APPROVED", returnId: "1" }] },
+    { id: "import-target", source: "FORWARDED", status: "PARTIAL", createdAt: "2027-01-01T11:00:00Z", items: [{ id: "t1", retailer: "Target", itemName: "Desk lamp", reviewState: "REVIEW" }] },
+    { id: "import-ebay", source: "FORWARDED", status: "RECEIVED", createdAt: "2027-01-01T10:00:00Z", items: [{ id: "e1", retailer: "eBay", itemName: "USB hub", reviewState: "REVIEW" }] }
+  ] });
+  await signIn(page);
+  await page.locator("#email-activity-tab").click();
+  const filter = page.locator("#email-platform-filter");
+  await expect(filter).toBeVisible();
+  await expect(filter.locator("option")).toHaveCount(4);
+  await expect(page.locator("#email-activity-count")).toHaveText("3 emails");
+  await filter.selectOption("Target");
+  await expect(page.locator("#email-activity-count")).toHaveText("1 matching email");
+  await expect(page.locator("#email-activity")).toContainText("Desk lamp");
+  await expect(page.locator("#email-activity")).not.toContainText("Wireless headphones");
+  await filter.selectOption("all");
+  await expect(page.locator("#email-activity-count")).toHaveText("3 emails");
+  await expect(page.locator("#email-activity")).toContainText("Wireless headphones");
+  await expect(page.locator("#email-activity")).toContainText("USB hub");
+});
+
 test("does not show a forwarded email draft review queue", async ({ page }) => {
   await signIn(page);
   await page.getByRole("button", { name: "+ Add order" }).click();

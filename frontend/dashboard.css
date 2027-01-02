@@ -1144,3 +1144,17 @@ main { padding-top:38px; padding-bottom:56px; }
   .item-category-icon { width: 44px; height: 44px; border-radius: 10px; }
   .item-category-icon svg { width: 23px; height: 23px; }
 }
+
+
+/* Email imports: clear platform filter and compact inbox-style result cards. */
+.email-activity-toolbar{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:4px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.email-activity-filter{display:grid;gap:5px;min-width:min(220px,60%);color:var(--muted);font-size:12px;font-weight:650}
+.email-activity-filter select{width:100%;min-height:42px;padding:8px 34px 8px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:14px}
+.email-activity-count{padding-bottom:10px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.email-activity-results{display:grid;gap:10px}
+.email-activity-card{min-width:0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.email-activity-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.email-activity-card-heading strong{min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.email-activity-detail{margin:7px 0 0;color:var(--ink);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.email-activity-empty{padding:16px;border:1px dashed var(--line);border-radius:10px}
+@media(max-width:560px){.email-activity-toolbar{align-items:stretch;flex-direction:column;gap:8px}.email-activity-filter{min-width:0}.email-activity-count{padding:0}.email-activity-card{padding:12px}.email-activity-card-heading{align-items:flex-start}}
