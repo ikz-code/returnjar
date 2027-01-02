@@ -40,6 +40,8 @@
     </section>
     <h2 id="platform-policy-heading">Choose a platform to view its return policy</h2>
     <section class="platform-policy-picker" aria-labelledby="platform-policy-heading">
+      <label for="platform-policy-search">Find a platform</label>
+      <input id="platform-policy-search" type="search" placeholder="Search 50 platforms" autocomplete="off" aria-controls="platform-policy-select">
       <label for="platform-policy-select">Platform</label>
       <select id="platform-policy-select" aria-controls="platform-policy-results">
         <option value="">Select a platform</option>
@@ -47,33 +49,122 @@
         <option value="Walmart">Walmart</option>
         <option value="eBay">eBay</option>
         <option value="Target">Target</option>
+        <option value="Best Buy">Best Buy</option>
+        <option value="Costco">Costco</option>
+        <option value="Sam's Club">Sam's Club</option>
+        <option value="Home Depot">Home Depot</option>
+        <option value="Lowe's">Lowe's</option>
+        <option value="Macy's">Macy's</option>
+        <option value="Kohl's">Kohl's</option>
+        <option value="Nordstrom">Nordstrom</option>
+        <option value="Nordstrom Rack">Nordstrom Rack</option>
+        <option value="TJ Maxx">TJ Maxx</option>
+        <option value="Marshalls">Marshalls</option>
+        <option value="Ross">Ross</option>
+        <option value="Burlington">Burlington</option>
+        <option value="JCPenney">JCPenney</option>
+        <option value="Dillard's">Dillard's</option>
+        <option value="Neiman Marcus">Neiman Marcus</option>
+        <option value="Saks Fifth Avenue">Saks Fifth Avenue</option>
+        <option value="Bloomingdale's">Bloomingdale's</option>
+        <option value="Gap">Gap</option>
+        <option value="Old Navy">Old Navy</option>
+        <option value="Banana Republic">Banana Republic</option>
+        <option value="Athleta">Athleta</option>
+        <option value="Nike">Nike</option>
+        <option value="Adidas">Adidas</option>
+        <option value="Foot Locker">Foot Locker</option>
+        <option value="Dick's Sporting Goods">Dick's Sporting Goods</option>
+        <option value="REI">REI</option>
+        <option value="Patagonia">Patagonia</option>
+        <option value="Lululemon">Lululemon</option>
+        <option value="Sephora">Sephora</option>
+        <option value="Ulta Beauty">Ulta Beauty</option>
+        <option value="Bath &amp; Body Works">Bath &amp; Body Works</option>
+        <option value="Victoria's Secret">Victoria's Secret</option>
+        <option value="IKEA">IKEA</option>
+        <option value="Wayfair">Wayfair</option>
+        <option value="Chewy">Chewy</option>
+        <option value="Petco">Petco</option>
+        <option value="PetSmart">PetSmart</option>
+        <option value="Etsy">Etsy</option>
+        <option value="Temu">Temu</option>
+        <option value="Shein">Shein</option>
+        <option value="AliExpress">AliExpress</option>
+        <option value="Apple">Apple</option>
+        <option value="Samsung">Samsung</option>
+        <option value="Dell">Dell</option>
+        <option value="HP">HP</option>
       </select>
-      <p id="platform-policy-status" role="status" aria-live="polite">Select a platform to see its return guidance and official policy link.</p>
+      <p id="platform-policy-empty" role="status" aria-live="polite" hidden>No platforms match your search.</p>
+      <p id="platform-policy-status" role="status" aria-live="polite">Search or select from 50 popular platforms to see return guidance.</p>
     </section>
-    <section id="platform-policy-results" class="retailers" aria-live="polite">
+    <section id="platform-policy-results" class="retailers" aria-live="polite" hidden>
       <article class="retailer" data-policy-retailer="Amazon" hidden><h3>Amazon</h3><p>Many items have a standard return window, but eligibility and timing vary by product and seller. Check the order’s “Return or replace items” option for the exact deadline, return method, and any exceptions.</p><a href="https://www.amazon.com/gp/help/customer/display.html?nodeId=GKM69DUUYKQWKWX7" target="_blank" rel="noopener noreferrer">Amazon return help ↗</a></article>
       <article class="retailer" data-policy-retailer="Walmart" hidden><h3>Walmart</h3><p>Return windows and methods can differ for items sold by Walmart and Marketplace sellers. Your purchase history shows item-specific eligibility and the available return options.</p><a href="https://www.walmart.com/help/article/returns/4f_getting_started" target="_blank" rel="noopener noreferrer">Walmart return help ↗</a></article>
       <article class="retailer" data-policy-retailer="eBay" hidden><h3>eBay</h3><p>Return terms depend on the listing and seller policy. If an item arrives damaged, faulty, or not as described, eBay’s Money Back Guarantee may provide additional protection when its requirements are met.</p><a href="https://www.ebay.com/help/buying/returns-refunds/returning-item?id=4041" target="_blank" rel="noopener noreferrer">eBay return help ↗</a></article>
       <article class="retailer" data-policy-retailer="Target" hidden><h3>Target</h3><p>Many items have a standard return period, while some categories and Target Plus partner items have different rules. Check the item in your Target account or receipt for its return-by date.</p><a href="https://help.target.com/help/targetguesthelparticledetail?articleId=ka95d000000L8Q6AAK" target="_blank" rel="noopener noreferrer">Target return help ↗</a></article>
+      <article class="retailer" id="platform-policy-generic" hidden><h3 id="platform-policy-generic-title"></h3><p>Return windows, eligibility, refund methods, and return shipping costs can vary by product, seller, order date, membership, and location. Check the retailer’s official website and your order details for the current terms and exact return-by date.</p><p class="policy-generic-note">A verified retailer-specific summary and direct return-help link are not available here yet. ReturnJar will not guess at policy terms; use the retailer’s official order page for the rules that apply to your purchase.</p></article>
     </section>
+    <p class="disclaimer">ReturnJar is an independent tracking tool and is not affiliated with these retailers. This page provides general information, not a guarantee of eligibility or a substitute for a retailer’s current policy. Retailer rules can change; verify the latest terms directly with the retailer before acting. Refund timing may also depend on the carrier, retailer inspection, and payment provider.</p>
     <p class="disclaimer">ReturnJar is an independent tracking tool and is not affiliated with these retailers. This page provides general information, not a guarantee of eligibility or a substitute for a retailer’s current policy. Retailer rules can change; verify the latest terms directly with the retailer before acting. Refund timing may also depend on the carrier, retailer inspection, and payment provider.</p>
   </main>
   <footer class="site-footer" aria-label="Footer"><span>© 2027 ReturnJar</span><nav class="nav" aria-label="Footer links"><a href="/about.html">About ReturnJar</a><a href="/return-policies.html">Return policies</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a><a href="mailto:orders@returnjar.com?subject=ReturnJar%20Support">Contact / Support</a><a href="/faq.html">Frequently asked questions</a></nav></footer>
 </div>  <script>
     (function () {
+      var search = document.getElementById("platform-policy-search");
       var select = document.getElementById("platform-policy-select");
       var status = document.getElementById("platform-policy-status");
+      var empty = document.getElementById("platform-policy-empty");
+      var results = document.getElementById("platform-policy-results");
       var cards = Array.prototype.slice.call(document.querySelectorAll("#platform-policy-results [data-policy-retailer]"));
-      if (!select || !status) return;
-      select.addEventListener("change", function () {
-        var platform = select.value;
-        cards.forEach(function (card) {
-          card.hidden = !platform || card.dataset.policyRetailer !== platform;
+      var generic = document.getElementById("platform-policy-generic");
+      var genericTitle = document.getElementById("platform-policy-generic-title");
+      if (!search || !select || !status || !results) return;
+      var platforms = Array.prototype.slice.call(select.options).map(function (option) {
+        return option.value;
+      }).filter(Boolean);
+      function renderOptions() {
+        var query = search.value.trim().toLowerCase();
+        var matches = platforms.filter(function (platform) { return platform.toLowerCase().includes(query); });
+        var selected = select.value;
+        select.replaceChildren();
+        var placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = matches.length ? "Select a platform" : "No matching platforms";
+        select.appendChild(placeholder);
+        matches.forEach(function (platform) {
+          var option = document.createElement("option");
+          option.value = platform;
+          option.textContent = platform;
+          select.appendChild(option);
         });
-        status.textContent = platform
-          ? "Showing " + platform + " return guidance. Confirm the exact return-by date and exceptions in your order."
-          : "Select a platform to see its return guidance and official policy link.";
+        select.disabled = matches.length === 0;
+        if (matches.indexOf(selected) !== -1) select.value = selected;
+        else if (selected) {
+          results.hidden = true;
+          status.textContent = "Select a platform to see its return guidance.";
+        }
+        if (empty) empty.hidden = matches.length > 0;
+      }
+      function showPolicy(platform) {
+        var matchingCard = cards.find(function (card) {
+          return card.dataset.policyRetailer.toLowerCase() === platform.toLowerCase();
+        });
+        cards.forEach(function (card) { card.hidden = card !== matchingCard; });
+        if (generic) {
+          generic.hidden = Boolean(matchingCard);
+          if (!matchingCard && genericTitle) genericTitle.textContent = platform + " return policy guidance";
+        }
+        results.hidden = false;
+        status.textContent = "Showing " + platform + " guidance. Confirm the exact return-by date and exceptions in your order.";
+      }
+      search.addEventListener("input", renderOptions);
+      select.addEventListener("change", function () {
+        if (select.value) showPolicy(select.value);
+        else results.hidden = true;
       });
+      renderOptions();
     })();
   </script>
 </body></html>
