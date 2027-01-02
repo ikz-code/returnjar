@@ -936,6 +936,7 @@ test("public return policies page shows only the selected platform policy", asyn
   await expect(status).toContainText("Select a platform");
   await select.selectOption("Walmart");
   await expect(page.locator('.retailer[data-policy-retailer="Walmart"]')).toBeVisible();
+  await expect(page.locator('.retailer[data-policy-retailer="Walmart"] .platform-mark')).toHaveText("W");
   await expect(page.locator('.retailer[data-policy-retailer="Amazon"]')).toBeHidden();
   await expect(status).toContainText("Showing Walmart");
   await expect(page.locator('.retailer[data-policy-retailer="Walmart"] a')).toHaveAttribute("href", /walmart\.com/);
