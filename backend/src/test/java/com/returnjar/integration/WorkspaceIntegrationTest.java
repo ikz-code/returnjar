@@ -115,11 +115,9 @@ class WorkspaceIntegrationTest {
                         .content("{\"name\":\"Scoped Store\"}"))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        java.util.UUID workspaceId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
-                .readTree(businessJson).get("id").asText().isBlank()
-                ? null
-                : java.util.UUID.fromString(com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
-                    .readTree(businessJson).get("id").asText());
+        java.util.UUID workspaceId = java.util.UUID.fromString(
+                com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+                        .readTree(businessJson).get("id").asText());
         String createdReturn = mvc.perform(post("/api/returns")
                         .header("Authorization", "Bearer " + ownerToken)
                         .header("X-Workspace-Id", workspaceId.toString())
