@@ -925,32 +925,35 @@ test("shows a searchable 50-retailer policy picker and only the selected retaile
 });
 
 
-test("public return policies page shows only the selected platform policy", async ({ page }) => {
+test("public return policies page searches all 50 platforms and shows only the selected guidance", async ({ page }) => {
   await page.goto("/return-policies.html");
+  const search = page.locator("#platform-policy-search");
   const select = page.locator("#platform-policy-select");
   const status = page.locator("#platform-policy-status");
-  const cards = page.locator("#platform-policy-results [data-policy-retailer]");
-  await expect(select).toBeVisible();
-  await expect(cards).toHaveCount(4);
-  await expect(cards).toBeHidden();
-  await expect(status).toContainText("Select a platform");
-  for (const platform of ["Amazon", "Walmart", "eBay", "Target"]) {
-    await select.selectOption(platform);
-    const card = page.locator(`.retailer[data-policy-retailer="${platform}"]`);
-    await expect(card).toBeVisible();
-    await expect(card.locator("h3")).toHaveText(platform);
-    await expect(card.locator("img")).toHaveCount(0);
-  }
-  await select.selectOption("Walmart");
-  await expect(page.locator('.retailer[data-policy-retailer="Walmart"]')).toBeVisible();
-  await expect(page.locator('.retailer[data-policy-retailer="Walmart"] img')).toHaveCount(0);
-  await expect(page.locator('.retailer[data-policy-retailer="Amazon"]')).toBeHidden();
-  await expect(status).toContainText("Showing Walmart");
-  await expect(page.locator('.retailer[data-policy-retailer="Walmart"] a')).toHaveAttribute("href", /walmart\.com/);
-  await select.selectOption("");
-  await expect(cards).toBeHidden();
-});
+  const results = page.locator("#platform-policy-results");
+  await expect(select.locator("option")).toHaveCount(51);
+  await expect(results).toBeHidden();
 
+  await search.fill("Walmart");
+  await expect(select.locator("option")).toHaveCount(2);
+  await select.selectOption("Walmart");
+  await expect(results).toBeVisible();
+  await expect(page.locator('.retailer[data-policy-retailer="Walmart"]')).toBeVisible();
+  await expect(page.locator('.retailer[data-policy-retailer="Amazon"]')).toBeHidden();
+  await expect(page.locator('.retailer[data-policy-retailer="Walmart"] a')).toHaveAttribute("href", /walmart\\.com/);
+
+  await search.fill("Dell");
+  await expect(select.locator("option")).toHaveCount(2);
+  await select.selectOption("Dell");
+  await expect(page.locator("#platform-policy-generic")).toBeVisible();
+  await expect(page.locator("#platform-policy-generic-title")).toHaveText("Dell return policy guidance");
+  await expect(status).toContainText("Dell");
+
+  await search.fill("not-a-platform");
+  await expect(select).toBeDisabled();
+  await expect(page.locator("#platform-policy-empty")).toBeVisible();
+  await expect(results).toBeHidden();
+});
 test("shows accurate timeline states and never invents missing dates across all status tabs", async ({ page }) => {
   await signIn(page, "shopper@example.com", "a-strong-password", { initialReturns: [
     { id: "to-return", retailer: "Amazon", itemName: "Not sent item", status: "TO_RETURN", returnDeadline: "2027-01-10", version: 1 },
