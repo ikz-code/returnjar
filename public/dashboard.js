@@ -785,6 +785,7 @@ function openAuthDialog() {
 
 function setSignedIn(account) {
   currentUser = account;
+  window.returnjarWorkspaceUI?.initialize();
   if (!window.location.pathname.startsWith("/returns")) {
     syncStatusRoute("TO_RETURN", { replace: true });
   }
