@@ -18,9 +18,9 @@ async function signedInPage(page, options = {}) {
     }
     if (url.pathname === "/api/auth/login" && method === "POST") {
       authenticated = true;
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ accessToken: "workspace-test-token", tokenType: "Bearer", expiresIn: 900, userId: "owner-1" }) });
     }
-    if (url.pathname === "/api/auth/me" && method === "GET") {
+    if (url.pathname === "/api/account/me" && method === "GET") {
       return route.fulfill({
         status: authenticated ? 200 : 401,
         contentType: "application/json",
