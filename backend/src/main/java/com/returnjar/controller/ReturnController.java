@@ -60,7 +60,7 @@ public class ReturnController {
         if (!context.canWrite()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your workspace role is read-only");
         }
-        String workflow = normalizedOptional(request.workflowType(), "PERSONAL");
+        String workflow = normalizedOptional(request.workflowType(), "BUSINESS".equals(context.type()) ? "SELLER" : "PERSONAL");
         String issue = normalizedOptional(request.issueType(), null);
         String resolution = normalizedOptional(request.requestedResolution(), null);
         if (!ALLOWED_WORKFLOWS.contains(workflow)
