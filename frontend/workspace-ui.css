@@ -24,3 +24,6 @@
 .workspace-dialog-actions button:disabled{opacity:.6;cursor:wait}
 @media(max-width:680px){.account-actions{flex-wrap:wrap;justify-content:flex-end;gap:6px}.workspace-controls{max-width:min(100%,260px)}.workspace-picker{max-width:145px;min-width:90px}.workspace-create-button{padding-inline:8px;font-size:11px}}
 @media(max-width:390px){.workspace-controls{order:3;width:100%;justify-content:space-between}.workspace-picker{max-width:none;flex:1}.account-actions{max-width:calc(100vw - 120px)}}
+.business-workspace-active .topbar h1{color:var(--green)}
+.business-workspace-active .workspace-controls{border-color:#b9d1be;background:#f2f7f1}
+.business-workspace-active .workspace-picker{color:var(--green)}
