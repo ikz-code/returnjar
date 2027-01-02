@@ -230,15 +230,15 @@ class DatabaseMigrationIntegrationTest {
         ReturnEventRepository events = new ReturnEventRepository(jdbc);
         EmailImportRepository imports = new EmailImportRepository(jdbc);
 
-        assertThat(returns.findAllForUser(alice))
+        assertThat(returns.findAllForWorkspace(workspaceFor(alice)))
                 .extracting(row -> row.get("id"))
                 .containsExactly(aliceReturn)
                 .doesNotContain(bobReturn);
-        assertThat(returns.updateStatus(bobReturn, alice, "REFUND_RECEIVED")).isZero();
-        assertThat(returns.delete(bobReturn, alice)).isZero();
-        assertThat(events.findForReturn(bobReturn, alice)).isEmpty();
-        assertThat(events.findForReturn(aliceReturn, alice)).hasSize(1);
-        assertThat(imports.findAllForUser(alice))
+        assertThat(returns.updateStatus(bobReturn, workspaceFor(alice), "REFUND_RECEIVED")).isZero();
+        assertThat(returns.delete(bobReturn, workspaceFor(alice))).isZero();
+        assertThat(events.findForReturn(bobReturn, workspaceFor(alice))).isEmpty();
+        assertThat(events.findForReturn(aliceReturn, workspaceFor(alice))).hasSize(1);
+        assertThat(imports.findAllForWorkspace(workspaceFor(alice)))
                 .extracting(row -> row.get("provider_message_id"))
                 .containsExactly("alice-message")
                 .doesNotContain("bob-message");
@@ -279,7 +279,7 @@ class DatabaseMigrationIntegrationTest {
                 """, UUID.class, "workspace-message")).isEqualTo(workspaceId);
     }
 
-    private UUID createUser(String email) {
+    private UUID workspaceFor(UUID userId) {\n        return jdbc.queryForObject(\"SELECT id FROM workspaces WHERE owner_id = ? AND type = 'PERSONAL'\", UUID.class, userId);\n    }\n\n    private UUID createUser(String email) {
         return jdbc.queryForObject("""
                 INSERT INTO app_users (email, password_hash)
                 VALUES (?, 'test-only-hash')
