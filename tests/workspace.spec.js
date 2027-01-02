@@ -62,7 +62,7 @@ test("creates a business workspace and switches the signed-in dashboard into it"
   await page.getByRole("button", { name: "Create business" }).click();
   await expect(page.getByRole("dialog", { name: "Create a business workspace" })).toBeVisible();
   await page.locator("#business-workspace-name").fill("Acme Store");
-  await page.locator("#business-workspace-color").fill("#335577");
+  await page.locator("#business-workspace-color").evaluate((input) => { input.value = "#335577"; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); });
   await page.getByRole("button", { name: "Create workspace" }).click();
 
   await expect.poll(() => page.locator("#workspace-picker").inputValue()).toBe("business-1");
